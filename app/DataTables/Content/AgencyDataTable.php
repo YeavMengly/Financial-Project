@@ -91,7 +91,7 @@ class AgencyDataTable extends DataTable
             Column::computed('DT_RowIndex', __('tables.th.no'))
                 ->width(30)->addClass('text-center align-middle')->orderable(false),
 
-            Column::make('no_program')->title(__('tables.th.program.code'))->addClass('align-middle'),
+            // Column::make('no_program')->title(__('tables.th.program.code'))->addClass('align-middle'),
             Column::make('agencies_no')->title(__('tables.th.title_entity.code'))->addClass('align-middle'),
             Column::make('name')->title(__('tables.th.agency'))->addClass('align-middle'),
             Column::make('nick_name')->title(__('tables.th.nick_name'))->addClass('align-middle'),
