@@ -46,7 +46,7 @@ class BeginVoucherController extends Controller
     {
         $id   = decode_params($params);
         $ministry = Ministry::where('id', $id)->first();
-        $agency = Agency::where('ministry_id', $ministry->id)->get();
+        $agency = Agency::where('ministry_id', $ministry->id)->orderBy('no', 'asc')->get();
         $chapter = Chapter::where('ministry_id', $ministry->id)
             ->get();
         $account = Account::where('ministry_id', $ministry->id)->get();
@@ -316,7 +316,7 @@ class BeginVoucherController extends Controller
 
             $beginCredit = BeginVoucher::create([
                 'ministry_id'       => $ministry->id,
-                'type_id'           => $chapter->type_id ?? null,
+                'type_id'           => $chapter->type_id,
                 'agency_id'         => $validatedData['cboAgency'],
                 'program_id'        => $validatedData['cboProgram'],
                 'program_sub_id'    => $validatedData['cboProgramSub'],
@@ -339,7 +339,7 @@ class BeginVoucherController extends Controller
 
             $BeginMandate = BeginMandate::create([
                 'ministry_id'       => $ministry->id,
-                'type_id'           => $chapter->type_id ?? null,
+                'type_id'           => $chapter->type_id,
                 'agency_id'         => $validatedData['cboAgency'],
                 'program_id'        => $validatedData['cboProgram'],
                 'program_sub_id'    => $validatedData['cboProgramSub'],
@@ -509,8 +509,13 @@ class BeginVoucherController extends Controller
                 ? ($deadline_balance / $new_credit_status) * 100
                 : 0;
 
+            $chapter = Chapter::where('no', substr($validatedData['cboSubAccount'], 0, 2))
+                ->where('ministry_id', $ministry->id)
+                ->first();
+            // dd($chapter);
             $beginVoucher->update([
                 'ministry_id'       => $ministry->id,
+                'type_id'           => $chapter->type_id,
                 'agency_id'         => $validatedData['cboAgency'],
                 'program_id'        => $validatedData['cboProgram'],
                 'program_sub_id'    => $validatedData['cboProgramSub'],
@@ -534,6 +539,7 @@ class BeginVoucherController extends Controller
             if ($beginMandate) {
                 $beginMandate->update([
                     'ministry_id'       => $ministry->id,
+                    'type_id'           => $chapter->type_id,
                     'agency_id'         => $validatedData['cboAgency'],
                     'program_id'        => $validatedData['cboProgram'],
                     'program_sub_id'    => $validatedData['cboProgramSub'],
@@ -588,7 +594,16 @@ class BeginVoucherController extends Controller
         $id = decode_params($id);
 
         $beginVoucher = BeginVoucher::where('id', $id)->first();
-        $beginMandate = BeginMandate::where('id', $id)->first();
+        $beginMandate = BeginMandate::where('ministry_id', $beginVoucher->ministry_id)
+            ->where('agency_id', $beginVoucher->agency_id)
+            ->where('program_id', $beginVoucher->program_id)
+            ->where('program_sub_id', $beginVoucher->program_sub_id)
+            ->where('chapter_id', $beginVoucher->chapter_id)
+            ->where('account_id', $beginVoucher->account_id)
+            ->where('account_sub_id', $beginVoucher->account_sub_id)
+            ->where('cluster_id', $beginVoucher->cluster_id)
+            ->where('no', $beginVoucher->no)
+            ->first();
 
         $beginVoucher->delete();
         $beginMandate->delete();
@@ -610,6 +625,7 @@ class BeginVoucherController extends Controller
         $newApplyTotal = BudgetVoucher::where('no', $data->no)
             ->where('account_sub_id', $data->account_sub_id)
             ->where('agency_id', $data->agency_id)
+            ->where('ministry_id', $data->ministry_id)
             ->latest('created_at')
             ->value('budget') ?? 0;
 
@@ -631,6 +647,7 @@ class BeginVoucherController extends Controller
         $newApplyTotal = BudgetMandate::where('no', $data->no)
             ->where('account_sub_id', $data->account_sub_id)
             ->where('agency_id', $data->agency_id)
+            ->where('ministry_id', $data->ministry_id)
             ->latest('created_at')
             ->value('budget') ?? 0;
 
@@ -723,9 +740,9 @@ class BeginVoucherController extends Controller
             $ministryId = decode_params($params);
 
             $query = BeginVoucher::query()
-                ->join('types', 'begin_vouchers.type_id', '=', 'types.id')
+                // ->join('types', 'begin_vouchers.type_id', '=', 'types.id')
                 ->where('begin_vouchers.ministry_id', $ministryId)
-                ->select('begin_vouchers.*', 'types.name as type_name',);
+                ->select('begin_vouchers.*');
 
             if ($request->filled('agency')) {
                 $query->where('agency_id', $request->agency);
