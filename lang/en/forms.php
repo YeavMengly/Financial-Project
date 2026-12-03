@@ -63,6 +63,7 @@ return [
     'service.name' => 'ឈ្មោះសេវា',
     'service.price' => 'តម្លៃឯកតានៃសេវា',
     'max.service.time' => 'រយៈពេលអតិបរមានៃការផ្ដល់សេវា',
+    'expired_as_month' => 'សុពលភាព (ខែ)',
     'expired' => 'សុពលភាព',
     'percentage.national' => 'ថវិកាជាតិ',
     'percentage.mlvt' => 'រង្វាន់ក្រសួងការងារនិងបណ្ដុះបណ្ដាលវិជ្ជាជីវៈ',

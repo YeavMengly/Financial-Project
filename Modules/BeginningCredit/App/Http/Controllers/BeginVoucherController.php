@@ -740,10 +740,10 @@ class BeginVoucherController extends Controller
             $ministryId = decode_params($params);
 
             $query = BeginVoucher::query()
-                // ->join('types', 'begin_vouchers.type_id', '=', 'types.id')
+                ->join('types', 'begin_vouchers.type_id', '=', 'types.id')
                 ->where('begin_vouchers.ministry_id', $ministryId)
                 ->select('begin_vouchers.*');
-
+dd($query->toSql());
             if ($request->filled('agency')) {
                 $query->where('agency_id', $request->agency);
             }

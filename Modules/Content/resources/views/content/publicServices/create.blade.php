@@ -40,13 +40,9 @@
 
                                         <option value="">{{ __('forms.search...') }}</option>
 
-                                        @foreach ($publicServiceCategory as $psc)
-                                            <option value="{{ $psc['id'] }}"
-                                                {{ old('cboCate') == $psc['id'] ? 'selected' : '' }}>
-
-                                                {{ str_repeat('— ', $psc['level']) }}
-                                                {{ $psc['code'] }} - {{ $psc['name'] }}
-
+                                        @foreach ($publicServiceCategory as $category)
+                                            <option value="{{ $category->id }}">
+                                                {{ $category->code . ' - ' . $category->service_cate_name }}
                                             </option>
                                         @endforeach
 
@@ -64,7 +60,7 @@
                                         data-pristine-required-message="{{ __('messages.required') }}" />
                                 </div>
                             </div>
-                            
+
                             <div class="col-md-12">
                                 <div class="form-group mb-3">
                                     <label>{{ __('forms.service.name') }}</label>
@@ -78,7 +74,7 @@
                             <div class="col-md-6">
                                 <div class="form-group mb-3">
                                     <label>{{ __('forms.service.price') }}</label>
-                                    <input type="text" class="form-control" name="service_price" required
+                                    <input type="number" class="form-control" name="service_price" required
                                         data-pristine-required-message="{{ __('messages.required') }}" />
                                 </div>
                             </div>
@@ -86,8 +82,16 @@
                             <div class="col-md-6">
                                 <div class="form-group mb-3">
                                     <label>{{ __('forms.max.service.time') }}</label>
-                                    <input type="text" class="form-control" name="max_service_time" required
+                                    <input type="number" class="form-control" name="max_service_time" required
                                         data-pristine-required-message="{{ __('messages.required') }}" />
+                                </div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <div class="form-group mb-3">
+                                    <label>{{ __('forms.expired_as_month') }}</label>
+                                    <input type="number" class="form-control" name="expired_as_month" min="0"
+                                        required data-pristine-required-message="{{ __('messages.required') }}" />
                                 </div>
                             </div>
 
@@ -140,7 +144,8 @@
                             <div class="col-md-6">
                                 <div class="form-group mb-3">
                                     <label>{{ __('forms.percentage.mef') }}</label>
-                                    <input type="text" class="form-control" name="percentage.mef" min="0" required
+                                    <input type="number" class="form-control" name="percentage_mef" min="0"
+                                        max="100" step="0.01" required
                                         data-pristine-required-message="{{ __('messages.required') }}" />
                                 </div>
                             </div>

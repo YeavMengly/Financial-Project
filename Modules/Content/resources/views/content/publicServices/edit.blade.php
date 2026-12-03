@@ -36,21 +36,16 @@
                                     <label for="cboCate" class="form-label font-size-13 text-muted">
                                         {{ __('forms.public.service.agency') }}
                                     </label>
-                                   <select class="form-select" id="cboCate" name="cboCate" required
-    data-pristine-required-message="{{ __('messages.required') }}">
+                                    <select class="form-select" id="cboCate" name="cboCate" required>
+                                        <option value="">{{ __('forms.search...') }}</option>
 
-    <option value="">{{ __('forms.search...') }}</option>
-
-    @foreach ($publicServiceCategory as $psc)
-        <option value="{{ $psc['id'] }}"
-            {{ old('cboCate', $publicService->categories_id) == $psc['id'] ? 'selected' : '' }}>
-
-            {{ str_repeat('— ', $psc['level']) }}
-            {{ $psc['code'] }} - {{ $psc['name'] }}
-
-        </option>
-    @endforeach
-</select>
+                                        @foreach ($publicServiceCategory as $category)
+                                            <option value="{{ $category->id }}"
+                                                {{ old('cboCate', $publicService->categories_id) == $category->id ? 'selected' : '' }}>
+                                                {{ $category->code . ' - ' . $category->service_cate_name }}
+                                            </option>
+                                        @endforeach
+                                    </select>
                                     @error('cboCate')
                                         <div class="pristine-error text-help">{{ $message }}</div>
                                     @enderror
@@ -87,6 +82,15 @@
                                     <label>{{ __('forms.max.service.time') }}</label>
                                     <input type="text" class="form-control" name="max_service_time"
                                         value="{{ old('max_service_time', $publicService->max_service_time) }}" required />
+                                </div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <div class="form-group mb-3">
+                                    <label>{{ __('forms.expired_as_month') }}</label>
+                                    <input type="number" class="form-control" name="expired_as_month" min="0"
+                                        value="{{ old('expired_as_month', $publicService->expired_as_month) }}" required
+                                        data-pristine-required-message="{{ __('messages.required') }}" />
                                 </div>
                             </div>
 
@@ -143,8 +147,8 @@
                                 <div class="form-group mb-3">
                                     <label>{{ __('forms.percentage.mef') }}</label>
                                     <input type="text" class="form-control" name="percentage_mef"
-                                        value="{{ old('percentage_mef', $publicService->percentage_mef) }}" min="0"
-                                        required />
+                                        value="{{ old('percentage_mef', $publicService->percentage_mef) }}"
+                                        min="0" required />
                                 </div>
                             </div>
 
