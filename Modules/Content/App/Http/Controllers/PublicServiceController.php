@@ -234,8 +234,9 @@ class PublicServiceController extends Controller
             flash()
                 ->translate('en')
                 ->option('timeout', 2000)
-                ->success('success_msg', 'successful')
+                ->error('delete_msg', 'delete')
                 ->flash();
+
 
             return redirect()->route('publicServices.index');
         } catch (\Throwable $e) {
