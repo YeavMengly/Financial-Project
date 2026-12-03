@@ -17,17 +17,17 @@ class PublicService extends Model
     protected $table = 'public_services';
 
     protected $fillable = [
-        'service_code',
-        'service_prefix_name',
-        'service_name',
         'categories_id',
+        'service_code',
+        'service_name',
         'service_price',
         'max_service_time',
+        'expired_as_month',
         'expired',
         'percentage_national',
         'percentage_mlvt',
         'percentage_interior',
-        'percentage_mef'
+        'percentage_mef',
     ];
 
     /* -----------------------------------------------------------------
@@ -41,7 +41,7 @@ class PublicService extends Model
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
-            ->useLogName(trans('content.public.service'))
+            ->useLogName(trans('menus.content.public.service'))
             ->logOnly(['service_code', 'service_name'])
             ->logOnlyDirty()
             ->dontSubmitEmptyLogs()
@@ -55,7 +55,7 @@ class PublicService extends Model
     {
         $agent = new Agent();
         $activity->default_field    = "{$this->service_name} ";
-        $activity->log_name         = trans('content.public.service');
+        $activity->log_name         = trans('menus.content.public.service');
         $platform = $agent->platform();
         $browser = $agent->browser();
         $activity->ip_address = request()->ip();

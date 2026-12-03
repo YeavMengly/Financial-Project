@@ -653,7 +653,7 @@
                         </li>
                     @endif
 
-                     {{-- @if (hasPermission('ministries.index'))
+                     @if (hasPermission('ministries.index'))
                         <li>
                             <a href="{{ route('publicServices.index') }}"
                                 class="{{ Request::routeIs('publicServices.*') ? 'active' : '' }}">
@@ -661,7 +661,7 @@
                                 {{ __('menus.content.public.service') }}
                             </a>
                         </li>
-                    @endif --}}
+                    @endif
 
                 </ul>
             </li>

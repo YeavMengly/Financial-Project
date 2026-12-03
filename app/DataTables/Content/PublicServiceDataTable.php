@@ -33,12 +33,12 @@ class PublicServiceDataTable extends DataTable
             ->addColumn("dateTime", function ($module) {
                 return Carbon::parse($module->created_at)->format('Y-m-d  h:i:s A');
             })
-            ->addColumn('service_name', function ($module) {
-                return '<strong>'
-                    . e($module->service_prefix_name)
-                    . '</strong><br/><hr/>'
-                    . e($module->service_name);
-            })
+            // ->addColumn('service_name', function ($module) {
+            //     return '<strong>'
+            //         . e($module->service_prefix_name)
+            //         . '</strong><br/><hr/>'
+            //         . e($module->service_name);
+            // })
             ->addColumn('category', function ($row) {
                 return $row->category_code . ' - ' . $row->service_cate_name;
             })
@@ -112,7 +112,7 @@ class PublicServiceDataTable extends DataTable
 
                 // Service information
                 'public_services.service_code',
-                'public_services.service_prefix_name',
+                // 'public_services.service_prefix_name',
                 'public_services.service_name',
                 'public_services.service_price',
                 'public_services.max_service_time',

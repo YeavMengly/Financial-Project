@@ -38,42 +38,9 @@ class PublicServiceController extends Controller
     public function create()
     {
         // Retrieve all categories
-        $allCategories = PublicServiceCategory::orderBy('code')->get();
+        $publicServiceCategory = PublicServiceCategory::where('parent', 0)
+            ->where('service_is_ministry', 1)->orderBy('code')->get();
 
-        // Get main ministry categories (parent = 0)
-        $mainCategories = $allCategories
-            ->where('parent', 0)
-            ->where('service_is_ministry', 1);
-
-        // Build hierarchical category list
-        $publicServiceCategory = collect();
-
-        $buildTree = function ($categories, $level = 0) use (
-            &$buildTree,
-            $allCategories,
-            $publicServiceCategory
-        ) {
-            foreach ($categories as $category) {
-
-                $publicServiceCategory->push([
-                    'id'   => $category->id,
-                    'code' => $category->code,
-                    'name' => $category->service_cate_name,
-                    'level' => $level,
-                ]);
-
-                // Find children using parent ID
-                $children = $allCategories
-                    ->where('parent', $category->id)
-                    ->sortBy('code', SORT_NATURAL);
-
-                if ($children->isNotEmpty()) {
-                    $buildTree($children, $level + 1);
-                }
-            }
-        };
-
-        $buildTree($mainCategories->sortBy('code', SORT_NATURAL));
 
         return view('content::content.publicServices.create')
             ->with('publicServiceCategory', $publicServiceCategory);
@@ -85,33 +52,37 @@ class PublicServiceController extends Controller
 
     public function store(Request $request)
     {
+        // 1. Validate request
         $validated = $request->validate([
-            'cboCate'             => 'required',
-            'service_code'        => 'required',
-            'service_name'        => 'required',
-            'service_price'       => 'required',
-            'max_service_time'    => 'required',
-            'expired'             => 'required',
-            'percentage_national'  => 'nullable|numeric',
-            'percentage_mlvt'      => 'nullable|numeric',
-            'percentage_interior'  => 'nullable|numeric',
-            'percentage_mef'       => 'nullable|numeric',
+            'cboCate'             => 'required|exists:public_service_categories,id',
+            'service_code'        => 'required|string|max:100',
+            'service_name'        => 'required|string',
+            'service_price'       => 'required|numeric|min:0',
+            'max_service_time'    => 'required|integer|min:0',
+            'expired_as_month'    => 'required|integer|min:0',
+            'expired'             => 'nullable|string|max:50',
+
+            // Revenue Distribution
+            'percentage_national' => 'nullable|numeric|min:0|max:100',
+            'percentage_mlvt'     => 'nullable|numeric|min:0|max:100',
+            'percentage_interior' => 'nullable|numeric|min:0|max:100',
+            'percentage_mef'      => 'nullable|numeric|min:0|max:100',
         ]);
 
         DB::beginTransaction();
 
         try {
 
-            $servicePrefix = PublicServiceCategory::where('id', $validated['cboCate'])->first();
 
+            // 2. Create public service
             PublicService::create([
                 'categories_id'       => $validated['cboCate'],
                 'service_code'        => $validated['service_code'],
-                'service_prefix_name'        => $servicePrefix->service_cate_name ?? null,
                 'service_name'        => strip_tags($validated['service_name']),
                 'service_price'       => $validated['service_price'],
                 'max_service_time'    => $validated['max_service_time'],
-                'expired'             => $validated['expired'],
+                'expired_as_month'    => $validated['expired_as_month'],
+                'expired'             => $validated['expired'] ?? null,
 
                 // Revenue Distribution
                 'percentage_national' => $validated['percentage_national'] ?? 0,
@@ -141,9 +112,7 @@ class PublicServiceController extends Controller
                 ->error($e->getMessage(), 'បញ្ហា')
                 ->flash();
 
-            return redirect()
-                ->back()
-                ->withInput();
+            return redirect()->back()->withInput();
         }
     }
 
@@ -164,44 +133,10 @@ class PublicServiceController extends Controller
 
         $id =  decode_params($params);
         $publicService = PublicService::where('id', $id)->first();
-
-        // dd($publicService);
         // Retrieve all categories
-        $allCategories = PublicServiceCategory::orderBy('code')->get();
+        $publicServiceCategory = PublicServiceCategory::where('parent', 0)
+            ->where('service_is_ministry', 1)->orderBy('code')->get();
 
-        // Get main ministry categories
-        $mainCategories = $allCategories
-            ->where('parent', 0)
-            ->where('service_is_ministry', 1);
-
-        // Build hierarchical category list
-        $publicServiceCategory = collect();
-
-        $buildTree = function ($categories, $level = 0) use (
-            &$buildTree,
-            $allCategories,
-            $publicServiceCategory
-        ) {
-            foreach ($categories as $category) {
-
-                $publicServiceCategory->push([
-                    'id'    => $category->id,
-                    'code'  => $category->code,
-                    'name'  => $category->service_cate_name,
-                    'level' => $level,
-                ]);
-
-                $children = $allCategories
-                    ->where('parent', $category->id)
-                    ->sortBy('code', SORT_NATURAL);
-
-                if ($children->isNotEmpty()) {
-                    $buildTree($children, $level + 1);
-                }
-            }
-        };
-
-        $buildTree($mainCategories->sortBy('code', SORT_NATURAL));
 
         return view('content::content.publicServices.edit')
             ->with('params', $params)
@@ -220,7 +155,8 @@ class PublicServiceController extends Controller
             'service_name'         => 'required|string',
             'service_price'        => 'required',
             'max_service_time'     => 'required',
-            'expired'              => 'required',
+            'expired_as_month'     => 'required|integer|min:0',
+            'expired'             => 'nullable|string|max:50',
 
             'percentage_national'  => 'nullable|numeric|min:0|max:100',
             'percentage_mlvt'      => 'nullable|numeric|min:0|max:100',
@@ -235,15 +171,10 @@ class PublicServiceController extends Controller
             $publicService = PublicService::where('id', decode_params($params))->first();
 
             // Retrieve selected category
-            $servicePrefix = PublicServiceCategory::findOrFail(
-                $validated['cboCate']
-            );
-
             // Update existing service
             $publicService->update([
                 'categories_id'       => $validated['cboCate'],
                 'service_code'        => $validated['service_code'],
-                'service_prefix_name' => $servicePrefix->service_cate_name,
                 'service_name'        => strip_tags($validated['service_name']),
                 'service_price'       => $validated['service_price'],
                 'max_service_time'    => $validated['max_service_time'],

@@ -14,12 +14,12 @@ return new class extends Migration
         Schema::create('public_services', function (Blueprint $table) {
             $table->id();
             $table->string('service_code');
-            $table->string('service_prefix_name')->nullable();
             $table->string('service_name');
             $table->unsignedBigInteger('categories_id');
             $table->integer('service_price');
             $table->tinyInteger('max_service_time')->default(0);
-            $table->string('expired');
+            $table->integer('expired_as_month')->default(0);
+            $table->string('expired', 50)->nullable();
             $table->decimal('percentage_national', 10, 2)->default(0);
             $table->decimal('percentage_mlvt', 10, 2)->default(0);
             $table->decimal('percentage_interior', 10, 2)->default(0);
