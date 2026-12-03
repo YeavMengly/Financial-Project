@@ -377,7 +377,7 @@ class BudgetMandateController extends Controller
 
     public function store(Request $request, $params)
     {
-        // dd($request->all());
+
         $validated = $request->validate([
             'cboPaymentVoucherNumber' =>   'required',
             'legalName' =>  'nullable',
@@ -386,7 +386,7 @@ class BudgetMandateController extends Controller
             'cboProgram'       => 'required',
             'cboProgramSub'       => 'required',
             'cboCluster'       => 'required',
-            'cboAgency'       => 'required',
+            'cboAgency'               => 'nullable',
             'cboSubAccount'   => 'required',
             'budget'          => 'required|numeric|min:0',
             'cboHeaderExpenseType'       => 'nullable',
@@ -396,7 +396,7 @@ class BudgetMandateController extends Controller
             'transactionDate'            => 'required|date',
             'requestDate'            => 'required|date',
         ]);
-// dd($validated);
+
         DB::beginTransaction();
         try {
             $ministryId = decode_params($params);
@@ -468,7 +468,7 @@ class BudgetMandateController extends Controller
 
                 return back();
             }
-           
+
             $filePath = null;
 
             if ($request->hasFile('attachments')) {
@@ -481,29 +481,31 @@ class BudgetMandateController extends Controller
 
                 $filePath = $request->file('attachments')->store($path_store, 'public');
             }
-
+            $rawLegalDate = $budgetVoucher->legal_date ?? null;
+            $legalDate    = ($rawLegalDate && $rawLegalDate !== '0000-00-00') ? $rawLegalDate : null;
             BudgetMandate::create([
-                'ministry_id'    => $ministry->id,
-                'agency_id'      => $validated['cboAgency'],
-                'program_id'      => $validated['cboProgram'],
-                'program_sub_id'      => $validated['cboProgramSub'],
-                'cluster_id'      => $validated['cboCluster'],
-                'account_sub_id' => $validated['cboSubAccount'],
-                'no'             => $beginMandate->no,
-                'budget'         => $applyValue,
-                'expense_type_id'      => (int) $validated['cboExpenseType'],
-                'header_expense_type_id'      => (int) $validated['cboHeaderExpenseType'] ?? null,
-                'legal_id'      => $budgetVoucher->legal_id,
-                'legal_name'      => $validated['legalName'] ?? null,
-                'temporary_id'      => $validated['cboTemporaryId'] ?? null,
-                'payment_voucher_number'      => $validated['cboPaymentVoucherNumber'],
-                'day_of_number'      => $validated['cbodayOfNumber'],
-                'status' => 'done',
-                'is_archived' => 2,
-                'description' => strip_tags($validated['txtDescription']),
+                'ministry_id'            => $ministry->id,
+                'agency_id'              => $beginVoucher->agency_id,
+                'program_id'             => $validated['cboProgram'],
+                'program_sub_id'         => $validated['cboProgramSub'],
+                'cluster_id'             => $validated['cboCluster'],
+                'account_sub_id'         => $validated['cboSubAccount'],
+                'no'                     => $beginMandate->no,
+                'budget'                 => $applyValue,
+                'expense_type_id'        => (int) $validated['cboExpenseType'],
+                'header_expense_type_id' => !empty($validated['cboHeaderExpenseType']) ? (int) $validated['cboHeaderExpenseType'] : null,
+                'legal_id'               => $budgetVoucher->legal_id,
+                'legal_name'             => $validated['legalName'] ?? null,
+                'temporary_id'           => $validated['cboTemporaryId'] ?? null,
+                'payment_voucher_number' => $validated['cboPaymentVoucherNumber'],
+                'day_of_number'          => $validated['cbodayOfNumber'],
+                'status'                 => 'done',
+                'is_archived'            => 2,
+                'description'            => strip_tags($validated['txtDescription']),
                 'attachments'            => $filePath,
-                'transaction_date'           => $validated['transactionDate'],
+                'transaction_date'       => $validated['transactionDate'],
                 'request_date'           => $validated['requestDate'],
+                'legal_date'             => $budgetVoucher->legal_date ?? null,
             ]);
 
             $this->recalculateAndSaveReport($beginMandate);
@@ -642,35 +644,53 @@ class BudgetMandateController extends Controller
         $validated = $request->validate([
             'cboPaymentVoucherNumber' => 'required',
             'legalName'               => 'nullable',
-            'cboTemporaryId'         => 'nullable',
-            'cbodayOfNumber'         => 'nullable', // Changed to nullable because disabled fields are not sent in HTTP request
-            'cboProgram'             => 'required',
-            'cboProgramSub'          => 'required',
-            'cboCluster'             => 'required',
-            'cboAgency'              => 'required',
-            'cboSubAccount'          => 'required',
-            'budget'                 => 'required|numeric|min:0',
-            'cboExpenseType'         => 'required',
-            'cboHeaderExpenseType'         => 'nullable',
-            'txtDescription'         => 'required',
-            'transactionDate'        => 'required|date',
-            'requestDate'            => 'required|date',
+            'cboTemporaryId'          => 'nullable',
+            'cbodayOfNumber'          => 'nullable', 
+            'cboProgramSub'           => 'required',
+            'cboCluster'              => 'required',
+            'cboAgency'               => 'nullable',
+            'cboSubAccount'           => 'required',
+            'budget'                  => 'required|numeric|min:0',
+            'cboExpenseType'          => 'required',
+            'cboHeaderExpenseType'    => 'nullable',
+            'txtDescription'          => 'required',
+            'transactionDate'         => 'required|date',
+            'requestDate'             => 'required|date',
         ]);
 
         DB::beginTransaction();
         try {
             $ministry = Ministry::where('id', decode_params($params))->first();
+
+            if (!$ministry) {
+                flash()->translate('en')->option('timeout', 2000)
+                    ->error('មិនមានទិន្ន័យ', 'បញ្ហា')->flash();
+                return redirect()->route('budgetMandate.index', $params);
+            }
+
             $mandate = BudgetMandate::where('id', $id)
                 ->where('ministry_id', $ministry->id)
                 ->where('is_archived', 2)
                 ->where('status', 'done')
                 ->firstOrFail();
 
+            $beginVoucher = BeginVoucher::where('account_sub_id', $validated['cboSubAccount'])
+                ->where('program_id', $validated['cboProgram'])
+                ->where('program_sub_id', $validated['cboProgramSub'])
+                ->where('cluster_id', $validated['cboCluster'])
+                ->where('ministry_id', $ministry->id)
+                ->first();
+
+            if (!$beginVoucher || empty($beginVoucher->agency_id)) {
+                flash()->translate('en')->option('timeout', 2000)
+                    ->error('មិនមានទិន្ន័យ', 'បញ្ហា')->flash();
+                return back()->withInput();
+            }
+
             $beginCredit = BeginMandate::where('account_sub_id', $validated['cboSubAccount'])
                 ->where('program_id', $validated['cboProgram'])
                 ->where('program_sub_id', $validated['cboProgramSub'])
                 ->where('cluster_id', $validated['cboCluster'])
-                ->where('agency_id', $validated['cboAgency'])
                 ->where('ministry_id', $ministry->id)
                 ->first();
 
@@ -680,11 +700,11 @@ class BudgetMandateController extends Controller
                 return back()->withInput();
             }
 
-            $applyValue = $validated['budget'];
+            $applyValue = (float) $validated['budget'];
 
             $mandate->update([
                 'ministry_id'            => $ministry->id,
-                'agency_id'              => $validated['cboAgency'],
+                'agency_id'              => $beginVoucher->agency_id,
                 'program_id'             => $validated['cboProgram'],
                 'program_sub_id'         => $validated['cboProgramSub'],
                 'cluster_id'             => $validated['cboCluster'],
@@ -692,7 +712,7 @@ class BudgetMandateController extends Controller
                 'no'                     => $beginCredit->no,
                 'budget'                 => $applyValue,
                 'expense_type_id'        => $validated['cboExpenseType'],
-                'header_expense_type_id'        => $validated['cboHeaderExpenseType'] ?? null,
+                'header_expense_type_id' => $validated['cboHeaderExpenseType'] ?? null,
                 'payment_voucher_number' => $validated['cboPaymentVoucherNumber'],
                 'temporary_id'           => $validated['cboTemporaryId'],
                 'day_of_number'          => $validated['cbodayOfNumber'],
@@ -713,7 +733,6 @@ class BudgetMandateController extends Controller
                 ->latest()
                 ->first();
 
-
             $beginCredit->apply = $lastMandate?->budget ?? 0;
             $beginCredit->save();
 
@@ -725,7 +744,7 @@ class BudgetMandateController extends Controller
                 ->flash();
 
             return redirect()->route('budgetMandate.index', $params);
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             DB::rollBack();
             Log::error($e->getMessage());
 
@@ -737,7 +756,6 @@ class BudgetMandateController extends Controller
             return redirect()->route('budgetMandate.index', $params);
         }
     }
-
     /**
      * Remove the specified resource from storage.
      */

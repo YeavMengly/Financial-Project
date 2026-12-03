@@ -35,6 +35,7 @@ return new class extends Migration
             $table->string('attachments')->nullable();
             $table->date('transaction_date');
             $table->date('request_date');
+            $table->date('legal_date')->nullable();
             $table->timestamps();
             $table->softDeletes();
         });

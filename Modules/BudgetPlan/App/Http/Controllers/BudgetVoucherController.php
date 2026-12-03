@@ -248,56 +248,6 @@ class BudgetVoucherController extends Controller
 
         return response($html);
     }
-
-    /**
-     * Show the form for creating a new resource.
-     * @param  string|int  $params
-     * @return \Illuminate\Http\RedirectResponse
-     */
-    public function create($params)
-    {
-        // Decode the incoming parameters
-        $id = decode_params($params);
-
-        $ministry = Ministry::where('id', $id)->first();
-
-        // Fetch lookup datasets filtered by ministry ID
-        $agency = Agency::where('ministry_id', $ministry->id)->get();
-        $program = Program::where('ministry_id', $ministry->id)->orderBy('no', 'asc')->get();
-        $accountSub = AccountSub::where('ministry_id', $ministry->id)->get();
-        $expenseType = ExpenseType::all();
-        $headerExpenseTypes = HeaderExpenseType::all();
-
-        // Query initial vouchers joined with matching sub-account names
-        $beginVoucher = BeginVoucher::query()
-            ->join('account_subs', function ($join) use ($ministry) {
-                $join->on('begin_vouchers.account_sub_id', '=', 'account_subs.no')
-                    ->where('account_subs.ministry_id', '=', $ministry->id);
-            })
-            ->where('begin_vouchers.ministry_id', $ministry->id)
-            ->select(
-                'begin_vouchers.account_sub_id',
-                'begin_vouchers.no as voucher_no',
-                'account_subs.name as sub_name'
-            )
-            ->groupBy(
-                'begin_vouchers.account_sub_id',
-                'begin_vouchers.no',
-                'account_subs.name'
-            )
-            ->orderBy('begin_vouchers.account_sub_id')
-            ->get();
-
-        return view('budgetplan::budgetVoucher.create')
-            ->with('accountSub', $accountSub)
-            ->with('agency', $agency)
-            ->with('expenseType', $expenseType)
-            ->with('headerExpenseTypes', $headerExpenseTypes)
-            ->with('params', $params)
-            ->with('beginVoucher', $beginVoucher)
-            ->with('program', $program);
-    }
-
     /**
      * @param  string|int  $params
      */
@@ -401,45 +351,81 @@ class BudgetVoucherController extends Controller
      * @param  string|int  $params
      * @return \Illuminate\Http\RedirectResponse
      */
+    public function create($params)
+    {
+        $id = decode_params($params);
+        $ministry = Ministry::where('id', $id)->first();
+
+        // Fetch lookup datasets filtered by ministry ID (removed $agency)
+        $program = Program::where('ministry_id', $ministry->id)->orderBy('no', 'asc')->get();
+        $accountSub = AccountSub::where('ministry_id', $ministry->id)->get();
+        $expenseType = ExpenseType::all();
+        $headerExpenseTypes = HeaderExpenseType::all();
+
+        // Query initial vouchers joined with matching sub-account names
+        $beginVoucher = BeginVoucher::query()
+            ->join('account_subs', function ($join) use ($ministry) {
+                $join->on('begin_vouchers.account_sub_id', '=', 'account_subs.no')
+                    ->where('account_subs.ministry_id', '=', $ministry->id);
+            })
+            ->where('begin_vouchers.ministry_id', $ministry->id)
+            ->select(
+                'begin_vouchers.account_sub_id',
+                'begin_vouchers.no as voucher_no',
+                'account_subs.name as sub_name'
+            )
+            ->groupBy(
+                'begin_vouchers.account_sub_id',
+                'begin_vouchers.no',
+                'account_subs.name'
+            )
+            ->orderBy('begin_vouchers.account_sub_id')
+            ->get();
+
+        return view('budgetplan::budgetVoucher.create')
+            ->with('accountSub', $accountSub)
+            ->with('expenseType', $expenseType)
+            ->with('headerExpenseTypes', $headerExpenseTypes)
+            ->with('params', $params)
+            ->with('beginVoucher', $beginVoucher)
+            ->with('program', $program);
+    }
+
     public function store(Request $request, $params)
     {
-        // dd($request->all());
-        // Validate request inputs
+        // Validate request inputs  
         $validated = $request->validate([
-            'legalID'                => 'required',
-            'paymentVoucher'         => 'required',
-            'legalNumber'            => 'nullable|string',
-            'legalName'              => 'nullable|string',
-            'cboProgram'             => 'required',
-            'cboProgramSub'          => 'required',
-            'cboCluster'             => 'required',
-            'cboAgency'              => 'required',
-            'cboSubAccount'          => 'required',
-            'budget'                 => 'required|numeric|min:0',
-            'cboExpenseType'         => 'required',
-            'cboHeaderExpenseType'   => 'nullable',
-            'txtDescription'         => 'required',
-            'attachments'            => 'nullable|file|max:51200',
-            'transactionDate'        => 'required|date',
-            'requestDate'            => 'required|date',
-            'legalDate'              => 'required|date',
+            'legalID'              => 'required',
+            'paymentVoucher'       => 'required',
+            'legalNumber'          => 'nullable|string',
+            'legalName'            => 'nullable|string',
+            'cboProgram'           => 'required',
+            'cboProgramSub'        => 'required',
+            'cboCluster'           => 'required',
+            'cboSubAccount'        => 'required',
+            'budget'               => 'required|numeric|min:0',
+            'cboExpenseType'       => 'required',
+            'cboHeaderExpenseType' => 'nullable',
+            'txtDescription'       => 'required',
+            'attachments'          => 'nullable|file|max:51200',
+            'transactionDate'      => 'required|date',
+            'requestDate'          => 'required|date',
+            'legalDate'            => 'required|date',
         ]);
 
         DB::beginTransaction();
         try {
-            // Decode ministry parameters and fetch target record
             $id = decode_params($params);
-            $ministry   = Ministry::where('id', $id)->first();
+            $ministry = Ministry::where('id', $id)->first();
 
             // Locate corresponding initial voucher
-            $beginVoucher = beginVoucher::where('account_sub_id', $validated['cboSubAccount'])
+            $beginVoucher = BeginVoucher::where('account_sub_id', $validated['cboSubAccount'])
                 ->where('program_id', $validated['cboProgram'])
                 ->where('program_sub_id', $validated['cboProgramSub'])
                 ->where('cluster_id', $validated['cboCluster'])
                 ->where('ministry_id', $ministry->id)
                 ->first();
 
-            // Flash error if initial voucher is missing
             if (!$beginVoucher) {
                 flash()
                     ->translate('en')
@@ -466,22 +452,20 @@ class BudgetVoucherController extends Controller
             }
 
             $filePath = null;
-
             if ($request->hasFile('attachments')) {
                 $path_store = 'uploads/voucher/' . date('Y-m-d');
 
-                // Storage::makeDirectory is preferred over File::makeDirectory when using public disk
-                if (! File::exists(public_path($path_store))) {
+                if (!File::exists(public_path($path_store))) {
                     File::makeDirectory(public_path($path_store), 0755, true, true);
                 }
 
                 $filePath = $request->file('attachments')->store($path_store, 'public');
             }
 
-            // Create new budget voucher entry
+            // Create new budget voucher entry  
             BudgetVoucher::create([
                 'ministry_id'            => $ministry->id,
-                'agency_id'              => $validated['cboAgency'],
+                'agency_id'              => $beginVoucher->agency_id,
                 'program_id'             => $validated['cboProgram'],
                 'program_sub_id'         => $validated['cboProgramSub'],
                 'cluster_id'             => $validated['cboCluster'],
@@ -489,7 +473,7 @@ class BudgetVoucherController extends Controller
                 'no'                     => $beginVoucher->no,
                 'fin_law'                => $beginVoucher->fin_law,
                 'budget'                 => $applyValue,
-                'header_expense_type_id'        => $validated['cboHeaderExpenseType'] ?? null,
+                'header_expense_type_id' => $validated['cboHeaderExpenseType'] ?? null,
                 'expense_type_id'        => $validated['cboExpenseType'],
                 'legal_id'               => $validated['legalID'],
                 'payment_voucher_number' => $validated['paymentVoucher'],
@@ -513,8 +497,9 @@ class BudgetVoucherController extends Controller
                 ->where('program_id', $validated['cboProgram'])
                 ->where('program_sub_id', $validated['cboProgramSub'])
                 ->where('cluster_id', $validated['cboCluster'])
-                ->where('agency_id', $validated['cboAgency'])
-                ->latest()->first();
+                ->where('agency_id', $beginVoucher->agency_id)
+                ->latest()
+                ->first();
 
             $beginVoucher->apply = $lastVoucher?->budget ?? 0;
             $beginVoucher->save();
@@ -527,7 +512,6 @@ class BudgetVoucherController extends Controller
                 ->success('success_msg', 'successful')
                 ->flash();
 
-            // Redirect based on user action context
             if ($request->has('submit')) {
                 return redirect()->route('budgetVoucher.index', $params);
             }
@@ -535,7 +519,7 @@ class BudgetVoucherController extends Controller
         } catch (\Throwable $e) {
             DB::rollBack();
 
-            Log::error('BudgetMandate store failed: ' . $e->getMessage(), ['trace' => $e->getTraceAsString()]);
+            Log::error('BudgetVoucher store failed: ' . $e->getMessage(), ['trace' => $e->getTraceAsString()]);
 
             flash()
                 ->translate('en')
@@ -750,11 +734,11 @@ class BudgetVoucherController extends Controller
         $id       = decode_params($id);
         $ministry = Ministry::where('id', decode_params($params))->first();
 
-        // Fetch related dropdown datasets filtered 
-        $agency      = Agency::where('ministry_id', $ministry->id)->get();
-        $expenseType = ExpenseType::all();
-        $accountSub  = AccountSub::where('ministry_id', $ministry->id)->get();
+        // Fetch related dropdown datasets filtered (removed $agency)
+        $expenseType        = ExpenseType::all();
+        $accountSub         = AccountSub::where('ministry_id', $ministry->id)->get();
         $headerExpenseTypes = HeaderExpenseType::all();
+
         // Locate active budget voucher record
         $module = BudgetVoucher::where('id', $id)
             ->where('ministry_id', $ministry->id)
@@ -799,7 +783,6 @@ class BudgetVoucherController extends Controller
             ->with('expenseType', $expenseType)
             ->with('headerExpenseTypes', $headerExpenseTypes)
             ->with('accountSub', $accountSub)
-            ->with('agency', $agency)
             ->with('program', $program)
             ->with('programId', $programId)
             ->with('programSub', $programSub)
@@ -814,22 +797,21 @@ class BudgetVoucherController extends Controller
     public function update(Request $request, $params, $id)
     {
         $validated = $request->validate([
-            'legalID'          => 'required',
-            'paymentVoucher'   => 'required',
-            'legalNumber'      => 'nullable|string',
-            'legalName'        => 'nullable|string|max:255',
-            'cboProgram'       => 'required',
-            'cboProgramSub'    => 'required',
-            'cboCluster'       => 'required',
-            'cboAgency'        => 'required',
-            'cboSubAccount'    => 'required',
-            'cboExpenseType'   => 'required',
-            'cboHeaderExpenseType'   => 'nullable',
-            'budget'           => 'required',
-            'txtDescription'   => 'required',
-            'transactionDate'  => 'required|date',
-            'requestDate'      => 'required|date',
-            'legalDate'        => 'required|date',
+            'legalID'              => 'required',
+            'paymentVoucher'       => 'required',
+            'legalNumber'          => 'nullable|string',
+            'legalName'            => 'nullable|string|max:255',
+            'cboProgram'           => 'required',
+            'cboProgramSub'        => 'required',
+            'cboCluster'           => 'required',
+            'cboSubAccount'        => 'required',
+            'cboExpenseType'       => 'required',
+            'cboHeaderExpenseType' => 'nullable',
+            'budget'               => 'required',
+            'txtDescription'       => 'required',
+            'transactionDate'      => 'required|date',
+            'requestDate'          => 'required|date',
+            'legalDate'            => 'required|date',
         ]);
 
         DB::beginTransaction();
@@ -837,8 +819,8 @@ class BudgetVoucherController extends Controller
             $ministry = Ministry::where('id', decode_params($params))->first();
 
             $voucher = BudgetVoucher::where([
-                'id' => $id,
-                'ministry_id'    => $ministry->id,
+                'id'          => $id,
+                'ministry_id' => $ministry->id,
             ])->first();
 
             $beginVoucher = BeginVoucher::where([
@@ -846,7 +828,7 @@ class BudgetVoucherController extends Controller
                 'program_id'     => $validated['cboProgram'],
                 'program_sub_id' => $validated['cboProgramSub'],
                 'cluster_id'     => $validated['cboCluster'],
-                'ministry_id'    => $ministry->id
+                'ministry_id'    => $ministry->id,
             ])->first();
 
             if (!$beginVoucher) {
@@ -855,18 +837,11 @@ class BudgetVoucherController extends Controller
                 return back()->withInput();
             }
 
-            // 1. Calculate credit limit (re-add current voucher budget before validating new amount)
             $applyValue = $validated['budget'];
-            // $availableCredit = $beginVoucher->credit + $voucher->budget;
 
-            // if (($availableCredit - $applyValue) < 0) {
-            //     flash()->translate('en')->option('timeout', 2000)
-            //         ->error('ឥណទានមិនអាចតិចជាងសូន្យ។', 'បញ្ហា')->flash();
-            //     return back()->withInput();
-            // }
-            // 2. Update Voucher
+            // 2. Update Voucher  
             $voucher->update([
-                'agency_id'              => $validated['cboAgency'],
+                'agency_id'              => $beginVoucher->agency_id,
                 'program_id'             => $validated['cboProgram'],
                 'program_sub_id'         => $validated['cboProgramSub'],
                 'cluster_id'             => $validated['cboCluster'],
@@ -875,7 +850,7 @@ class BudgetVoucherController extends Controller
                 'fin_law'                => $beginVoucher->fin_law,
                 'budget'                 => $applyValue,
                 'expense_type_id'        => $validated['cboExpenseType'],
-                'header_expense_type_id'        => $validated['cboHeaderExpenseType'] ?? null,
+                'header_expense_type_id' => $validated['cboHeaderExpenseType'] ?? null,
                 'legal_id'               => $validated['legalID'],
                 'payment_voucher_number' => $validated['paymentVoucher'],
                 'legal_number'           => $validated['legalNumber'] ?? null,

@@ -119,98 +119,66 @@ class BudgetVoucherDataTable extends DataTable
         }
 
         if ($request->filled('cboProgram')) {
-            $model->where(
-                'budget_vouchers.program_id',
-                $request->cboProgram
-            );
+            $model->where('budget_vouchers.program_id', $request->cboProgram);
         }
 
         if ($request->cboAccountSub) {
             $model->where('budget_vouchers.account_sub_id', $request->cboAccountSub);
         }
 
-        if ($request->cboAgency) {
-            $model->where('budget_vouchers.agency_id', $request->cboAgency);
+        if ($request->filled('cboExpenseType')) {
+            $model->where('budget_vouchers.expense_type_id', $request->cboExpenseType);
         }
 
-        if ($request->filled('cboExpenseType')) {
-            $model->where(
-                'budget_vouchers.expense_type_id',
-                $request->cboExpenseType
-            );
-        }
         if ($request->filled('cboHeaderExpenseType')) {
-            $model->where(
-                'budget_vouchers.header_expense_type_id',
-                $request->cboHeaderExpenseType
-            );
+            $model->where('budget_vouchers.header_expense_type_id', $request->cboHeaderExpenseType);
         }
 
         if ($request->filled('CboPaymentVoucherNumber')) {
-            $model->where(
-                'budget_vouchers.payment_voucher_number',
-                $request->CboPaymentVoucherNumber
-            );
+            $model->where('budget_vouchers.payment_voucher_number', $request->CboPaymentVoucherNumber);
         }
 
         // ==========================================
         // Date Filtering Logic
         // ==========================================
-        // Default column for start_date
         $startDateColumn = 'budget_vouchers.request_date';
 
-        // If payment_voucher_number == 0001, switch start_date column to legal_date
         if ($request->filled('CboPaymentVoucherNumber') && $request->CboPaymentVoucherNumber === '0001') {
             $startDateColumn = 'budget_vouchers.legal_date';
         }
 
-        // if ($request->filled('start_date') && $request->filled('end_date')) {
-        //     $model->whereDate($startDateColumn, '>=', $request->start_date)
-        //         ->whereDate('budget_vouchers.transaction_date', '<=', $request->end_date);
-        // } else {
-        //     if ($request->filled('start_date')) {
-        //         $model->whereDate($startDateColumn, '>=', $request->start_date);
-        //     }
-        //     if ($request->filled('end_date')) {
-        //         $model->whereDate('budget_vouchers.transaction_date', '<=', $request->end_date);
-        //     }
-        // }
         if ($request->filled('start_date') && $request->filled('end_date')) {
-
             $model->whereDate($startDateColumn, '>=', $request->start_date)
-                ->whereDate(
-                    'budget_vouchers.transaction_date',
-                    '<=',
-                    $request->end_date
-                );
+                ->whereDate('budget_vouchers.transaction_date', '<=', $request->end_date);
         } else {
-
             if ($request->filled('start_date')) {
-                $model->whereDate(
-                    $startDateColumn,
-                    '>=',
-                    $request->start_date
-                );
+                $model->whereDate($startDateColumn, '>=', $request->start_date);
             }
 
             if ($request->filled('end_date')) {
-                $model->whereDate(
-                    'budget_vouchers.transaction_date',
-                    '<=',
-                    $request->end_date
-                );
+                $model->whereDate('budget_vouchers.transaction_date', '<=', $request->end_date);
             }
         }
+
+        // ==========================================
+        // Joins
+        // ==========================================
+        $model->from('budget_vouchers');
 
         $model->leftJoin('account_subs', function ($join) use ($id) {
             $join->on('budget_vouchers.account_sub_id', '=', 'account_subs.no')
                 ->where('account_subs.ministry_id', '=', $id);
-        })->from('budget_vouchers');
+        });
 
-        $model->leftJoin('agencies', 'budget_vouchers.agency_id', '=', 'agencies.id');
+        $model->leftJoin('agency_assignments', 'budget_vouchers.agency_id', '=', 'agency_assignments.id');
+        $model->leftJoin('agencies', 'agency_assignments.agency_id', '=', 'agencies.id');
         $model->leftJoin('expense_types', 'budget_vouchers.expense_type_id', '=', 'expense_types.id');
         $model->leftJoin('header_expenses_type', 'budget_vouchers.header_expense_type_id', '=', 'header_expenses_type.id');
 
+        // Filter by actual agency ID via agency_assignments
+        if ($request->filled('cboAgency')) {
+            $model->where('agency_assignments.agency_id', $request->cboAgency);
+        }
 
         // ===== FIXED CONDITION =====
         $model->where('budget_vouchers.ministry_id', $id);
@@ -244,7 +212,9 @@ class BudgetVoucherDataTable extends DataTable
             'budget_vouchers.created_at',
             'budget_vouchers.deleted_at',
         ]);
+
         $model->orderBy('budget_vouchers.created_at', 'asc');
+
         // ==========================================
         // Sorting Logic
         // ==========================================
