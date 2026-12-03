@@ -50,8 +50,8 @@
                                         <input required data-pristine-required-message="{{ __('messages.required') }}"
                                             data-pristine-min-message="លំដាប់ ត្រូវតែធំជាងសូន្យ"
                                             data-pristine-integer-message="លំដាប់ ត្រូវតែលេខ" type="number"
-                                            class="form-control" placeholder="{{ __('forms.legal.id') }}"  
-                                            tabindex="1" name="legalID" min="0" max="999"
+                                            class="form-control" placeholder="{{ __('forms.legal.id') }}" tabindex="1"
+                                            name="legalID" min="0" max="999"
                                             oninput="if(this.value.length > 3) this.value = this.value.slice(0,3)" />
                                     </div>
                                 </div>
@@ -167,18 +167,6 @@
 
                                 <div class="col-lg-4 col-md-6">
                                     <div class="form-group mb-3">
-                                        <label for="cboAgency"
-                                            class="form-label font-size-13 text-muted">{{ __('forms.agency') }}</label>
-                                        <select id="cboAgency" class="form-select" name="cboAgency" required
-                                            data-pristine-required-message="{{ __('messages.required') }}"
-                                            tabindex="10">
-                                            <option value="">{{ __('forms.search...') }}</option>
-                                        </select>
-                                    </div>
-                                </div>
-
-                                <div class="col-lg-4 col-md-6">
-                                    <div class="form-group mb-3">
                                         <label for="cboSubAccount"
                                             class="form-label font-size-13 text-muted">{{ __('forms.sub.account') }}</label>
                                         <select class="form-select" id="cboSubAccount" name="cboSubAccount" required
@@ -206,8 +194,8 @@
                                     <div class="form-group mb-3">
                                         <label for="cboHeaderExpenseType"
                                             class="form-label font-size-13 text-muted">{{ __('forms.header.expense.type') }}</label>
-                                        <select class="form-select" id="cboHeaderExpenseType" name="cboHeaderExpenseType" required
-                                            tabindex="13"
+                                        <select class="form-select" id="cboHeaderExpenseType" name="cboHeaderExpenseType"
+                                            required tabindex="13"
                                             data-pristine-required-message="{{ __('messages.required') }}">
                                             <option value="">{{ __('forms.search...') }}</option>
                                             @foreach ($headerExpenseTypes as $item)
@@ -298,7 +286,8 @@
                             <div class="d-flex flex-wrap gap-2">
                                 <button class="btn btn-primary" type="submit" name="submit"
                                     value="save">{{ __('buttons.save') }}</button>
-                                <button class="btn btn-info" type="submit" name="submit">{{ __('buttons.save.create') }}</button>
+                                <button class="btn btn-info" type="submit"
+                                    name="submit">{{ __('buttons.save.create') }}</button>
                                 <a href="{{ url()->current() }}" class="btn btn-danger" style="width: 80px;">
                                     <i class="bi bi-arrow-clockwise"></i> {{ __('buttons.delete') }}
                                 </a>
@@ -362,7 +351,7 @@
                 shouldSort: false
             });
         });
-         document.addEventListener('DOMContentLoaded', function() {
+        document.addEventListener('DOMContentLoaded', function() {
             const taskTypeSelect = document.getElementById('cboHeaderExpenseType');
             const taskTypeChoices = new Choices(taskTypeSelect, {
                 searchEnabled: true,
@@ -757,7 +746,6 @@
         window.BudgetFormConfig = {
             urls: {
                 programSub: "{{ route('budgetVoucher.by.program_sub') }}",
-                agency: "{{ route('budgetVoucher.by.agency') }}",
                 cluster: "{{ route('budgetVoucher.by.cluster') }}",
                 earlyBalance: "{{ route('budgetVoucher.getEarlyBalance', ['params' => $params]) }}"
             },
@@ -830,7 +818,7 @@
                         onChange: function(contents) {
                             const clean = contents.replace(/<\/?[^>]+(>|$)/g, "").trim();
                             document.getElementById('vDescription').value = clean === '' ? '' :
-                                contents;
+                            contents;
                             pristine.validate(document.getElementById('vDescription'));
                         }
                     }
@@ -844,14 +832,13 @@
                 searchEnabled: true,
                 itemSelectText: '',
                 placeholder: true,
-                placeholderValue: 'ស្វែងរក...', // Can also be moved to translations if needed
+                placeholderValue: 'ស្វែងរក...',
                 shouldSort: false
             };
 
             let programChoices = new Choices('#cboProgram', defaultChoicesOpts);
             let programSubChoices = new Choices('#cboProgramSub', defaultChoicesOpts);
             let clusterChoices = new Choices('#cboCluster', defaultChoicesOpts);
-            let agencyChoices = new Choices('#cboAgency', defaultChoicesOpts);
             let subAccountChoices = new Choices('#cboSubAccount', defaultChoicesOpts);
 
             const resetSelect = (selector) => {
@@ -894,8 +881,6 @@
 
                 resetSelect('#cboProgramSub');
                 programSubChoices = resetChoices('#cboProgramSub', programSubChoices);
-                resetSelect('#cboAgency');
-                agencyChoices = resetChoices('#cboAgency', agencyChoices);
                 resetSelect('#cboCluster');
                 clusterChoices = resetChoices('#cboCluster', clusterChoices);
 
@@ -909,16 +894,6 @@
                     targetSelect: '#cboProgramSub',
                     instanceRefSetter: () => programSubChoices = resetChoices('#cboProgramSub',
                         programSubChoices)
-                });
-
-                loadOptions({
-                    url: window.BudgetFormConfig.urls.agency,
-                    data: {
-                        program_id: programId
-                    },
-                    targetSelect: '#cboAgency',
-                    instanceRefSetter: () => agencyChoices = resetChoices('#cboAgency',
-                        agencyChoices)
                 });
             });
 
@@ -980,7 +955,6 @@
                     return;
                 }
 
-                // Initialize URL properly using absolute or relative paths seamlessly
                 const url = new URL(window.BudgetFormConfig.urls.earlyBalance, window.location.origin);
                 url.searchParams.set('program_id', programId);
                 url.searchParams.set('program_sub_id', programSubId);

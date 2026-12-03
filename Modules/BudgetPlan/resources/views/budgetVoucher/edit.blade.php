@@ -168,7 +168,7 @@
                                 </div>
                             </div>
 
-                            <div class="col-lg-4 col-md-6">
+                            {{-- <div class="col-lg-4 col-md-6">
                                 <div class="form-group mb-3">
                                     <label for="cboAgency" class="form-label font-size-13 text-muted">
                                         {{ __('forms.agency') }}
@@ -182,7 +182,7 @@
                                         <div class="pristine-error text-help">{{ $message }}</div>
                                     @enderror
                                 </div>
-                            </div>
+                            </div> --}}
 
                             <div class="col-lg-4 col-md-6">
                                 <div class="form-group mb-3">
@@ -262,7 +262,8 @@
 
                             <div class="col-lg-4 col-md-6">
                                 <div class="form-group mb-3">
-                                    <label for="fileInput" class="form-label mb-0">{{ __('forms.select_request_date') }}</label>
+                                    <label for="fileInput"
+                                        class="form-label mb-0">{{ __('forms.select_request_date') }}</label>
                                     <input type="text" id="requestDate" name="requestDate" class="form-control"
                                         value="{{ old('requestDate', $module->request_date) }}"
                                         placeholder="{{ __('forms.select_request_date') }}" required
@@ -350,9 +351,9 @@
 
         if (transactionDateInput) {
             flatpickr(transactionDateInput, {
-                dateFormat: 'Y-m-d', // value submitted to backend
+                dateFormat: 'Y-m-d',
                 altInput: true,
-                altFormat: 'd/m/Y', // pretty display for users
+                altFormat: 'd/m/Y',
                 allowInput: true,
                 defaultDate: transactionDateInput.value || null
             });
@@ -360,9 +361,9 @@
 
         if (requestDateInput) {
             flatpickr(requestDateInput, {
-                dateFormat: 'Y-m-d', // value submitted to backend
+                dateFormat: 'Y-m-d',
                 altInput: true,
-                altFormat: 'd/m/Y', // pretty display for users
+                altFormat: 'd/m/Y',
                 allowInput: true,
                 defaultDate: requestDateInput.value || null
             });
@@ -370,9 +371,9 @@
 
         if (legalDateInput) {
             flatpickr(legalDateInput, {
-                dateFormat: 'Y-m-d', // value submitted to backend
+                dateFormat: 'Y-m-d',
                 altInput: true,
-                altFormat: 'd/m/Y', // pretty display for users
+                altFormat: 'd/m/Y',
                 allowInput: true,
                 defaultDate: legalDateInput.value || null
             });
@@ -381,7 +382,6 @@
 
     <script>
         document.addEventListener('DOMContentLoaded', () => {
-
             const cboProgram = document.getElementById('cboProgram');
             const cboProgramSub = document.getElementById('cboProgramSub');
             const cboCluster = document.getElementById('cboCluster');
@@ -460,7 +460,6 @@
                     const data = await res.json();
                     if (!res.ok) throw new Error(data?.message || 'Failed to load balances');
 
-                    // Update table
                     setText('fin_law', data.fin_law);
                     setText('credit_movement', data.credit_movement);
                     setText('new_credit_status', data.new_credit_status);
@@ -468,94 +467,45 @@
                     setText('deadline_balance', data.deadline_balance);
 
                     recomputeRemaining();
-
                 } catch (err) {
                     console.error(err);
                     resetBalances();
                 }
             }
 
-            // Load table on page load
-            // loadBalances();
             window.addEventListener('load', function() {
                 loadBalances();
             });
 
-            // Optional: reload table if user changes any dropdown
             [cboProgram, cboProgramSub, cboCluster, cboSubAccount].forEach(el => {
                 el?.addEventListener('change', loadBalances);
             });
 
-            // Update remaining budget live
             budgetInput?.addEventListener('input', recomputeRemaining);
-
-        });
-        $('#cboProgram').val(program_id).trigger('change');
-        $('#cboProgramSub').val(program_sub_id).trigger('change');
-        $('#cboCluster').val(cluster_id).trigger('change');
-        $('#cboSubAccount').val(account_sub_id).trigger('change');
-    </script>
-
-    <script>
-        document.addEventListener('DOMContentLoaded', function() {
-            const element = document.getElementById('cboProgram');
-            const choices = new Choices(element, {
-                searchEnabled: true,
-                itemSelectText: '',
-                placeholder: true,
-                placeholderValue: 'ស្វែងរក...',
-                shouldSort: false
-            });
-        });
-
-        document.addEventListener('DOMContentLoaded', function() {
-            const element = document.getElementById('cboSubAccount');
-            const choices = new Choices(element, {
-                searchEnabled: true,
-                itemSelectText: '',
-                placeholder: true,
-                placeholderValue: 'ស្វែងរក...',
-                shouldSort: false
-            });
         });
     </script>
 
     <script>
-        $(document).ready(function() {
-            const element = document.getElementById('cboAgency');
-            let choicesInstance = new Choices(element, {
-                searchEnabled: true,
-                itemSelectText: '',
-                shouldSort: false,
-            });
-
-            $('#cboAgency').on('change', function() {
-                const selected = $(this).val();
-                let message = '';
-
-                switch (selected) {
-                    case '1':
-                        message = 'You selected Choice 1';
-                        break;
-                    case '2':
-                        message = 'You selected Choice 2';
-                        break;
-                    case '3':
-                        message = 'You selected Choice 3';
-                        break;
-                    default:
-                        message = '';
+        document.addEventListener('DOMContentLoaded', function() {
+            ['cboProgram', 'cboSubAccount', 'cboExpenseType', 'cboHeaderExpenseType'].forEach(id => {
+                const element = document.getElementById(id);
+                if (element) {
+                    new Choices(element, {
+                        searchEnabled: true,
+                        itemSelectText: '',
+                        placeholder: true,
+                        placeholderValue: 'ស្វែងរក...',
+                        shouldSort: false
+                    });
                 }
-                $('#resultDisplay').text(message);
             });
         });
     </script>
+
     <script>
         document.addEventListener('DOMContentLoaded', function() {
-
             /* ================== Choices Instances ================== */
             let programSubChoices = initChoices('#cboProgramSub');
-            let agencyChoices = initChoices('#cboAgency');
             let clusterChoices = initChoices('#cboCluster');
 
             function initChoices(selector) {
@@ -617,25 +567,6 @@
                 });
             }
 
-            function handleProgramChangeForAgency(programId, selectedId = null) {
-                resetSelect('#cboAgency');
-                agencyChoices = resetChoices('#cboAgency', agencyChoices);
-
-                if (!programId) return;
-
-                loadOptions({
-                    url: "{{ route('budgetVoucher.edit.agency') }}",
-                    data: {
-                        program_id: programId,
-                        selected_id: selectedId
-                    },
-                    targetSelect: '#cboAgency',
-                    instanceRefSetter: () => {
-                        agencyChoices = resetChoices('#cboAgency', agencyChoices);
-                    }
-                });
-            }
-
             function handleProgramSubChangeForCluster(programSubId, selectedId = null) {
                 resetSelect('#cboCluster');
                 clusterChoices = resetChoices('#cboCluster', clusterChoices);
@@ -658,12 +589,10 @@
             /* ================== PRELOAD EDIT DATA ================== */
             const programId = $('#cboProgram').val();
             const oldProgramSubId = $('#cboProgramSub').data('old');
-            const oldAgencyId = $('#cboAgency').data('old');
             const oldClusterId = $('#cboCluster').data('old');
 
             if (programId) {
                 handleProgramChangeForProgramSub(programId, oldProgramSubId);
-                handleProgramChangeForAgency(programId, oldAgencyId);
 
                 if (oldProgramSubId) {
                     handleProgramSubChangeForCluster(oldProgramSubId, oldClusterId);
@@ -675,7 +604,6 @@
                 const programId = $(this).val();
 
                 handleProgramChangeForProgramSub(programId);
-                handleProgramChangeForAgency(programId);
                 handleProgramSubChangeForCluster(null);
             });
 
@@ -684,32 +612,9 @@
             });
         });
     </script>
-    <script>
-        document.addEventListener('DOMContentLoaded', function() {
-            const element = document.getElementById('cboExpenseType');
-            const choices = new Choices(element, {
-                searchEnabled: true,
-                itemSelectText: '',
-                placeholder: true,
-                placeholderValue: 'ស្វែងរក...',
-                shouldSort: false
-            });
-        });
-         document.addEventListener('DOMContentLoaded', function() {
-            const element = document.getElementById('cboHeaderExpenseType');
-            const choices = new Choices(element, {
-                searchEnabled: true,
-                itemSelectText: '',
-                placeholder: true,
-                placeholderValue: 'ស្វែងរក...',
-                shouldSort: false
-            });
-        });
-    </script>
 
     <script>
         document.addEventListener('DOMContentLoaded', function() {
-
             const form = document.getElementById('pristine-valid-example');
             if (!form) return;
 
@@ -746,7 +651,6 @@
                     const group = input.closest('.form-group');
 
                     if (checkbox.checked) {
-                        // SKIP ON
                         input.disabled = true;
                         input.removeAttribute('required');
                         input.value = '';
@@ -758,7 +662,6 @@
                             group.classList.add('has-success');
                         }
                     } else {
-                        // SKIP OFF
                         input.disabled = false;
                         input.setAttribute('required', 'required');
 
@@ -769,22 +672,16 @@
                         }
                     }
 
-                    // Clear old validation messages
                     pristine.reset();
                 }
 
-                // Run on page load
                 toggle();
-
                 checkbox.addEventListener('change', toggle);
             }
 
-            fields.forEach(field => {
-                setupSkipField(field);
-            });
+            fields.forEach(field => setupSkipField(field));
 
             form.addEventListener('submit', function(e) {
-                // Validate only enabled fields
                 const valid = pristine.validate();
 
                 if (!valid) {
@@ -792,7 +689,6 @@
                     return false;
                 }
 
-                // Enable disabled fields before submission (Safely checking for null)
                 fields.forEach(field => {
                     if (field.input && field.input.disabled) {
                         field.input.disabled = false;
@@ -800,7 +696,6 @@
                     }
                 });
             });
-
         });
     </script>
 @endsection
