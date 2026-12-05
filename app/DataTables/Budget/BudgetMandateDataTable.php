@@ -199,7 +199,8 @@ class BudgetMandateDataTable extends DataTable
                     ->where('programs.ministry_id', $id);
             });
 
-        $model->leftJoin('agencies', 'budget_mandates.agency_id', '=', 'agencies.id');
+        $model->leftJoin('agency_assignments', 'budget_mandates.agency_id', '=', 'agency_assignments.id');
+        $model->leftJoin('agencies', 'agency_assignments.agency_id', '=', 'agencies.id');
         $model->leftJoin('expense_types', 'budget_mandates.expense_type_id', '=', 'expense_types.id');
         $model->leftJoin('budget_vouchers', 'budget_mandates.payment_voucher_number', '=', 'budget_vouchers.payment_voucher_number');
         $model->leftJoin('header_expenses_type', 'budget_mandates.header_expense_type_id', '=', 'header_expenses_type.id');

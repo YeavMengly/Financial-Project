@@ -645,7 +645,7 @@ class BudgetMandateController extends Controller
             'cboPaymentVoucherNumber' => 'required',
             'legalName'               => 'nullable',
             'cboTemporaryId'          => 'nullable',
-            'cbodayOfNumber'          => 'nullable', 
+            'cbodayOfNumber'          => 'nullable',
             'cboProgramSub'           => 'required',
             'cboCluster'              => 'required',
             'cboAgency'               => 'nullable',
@@ -906,252 +906,172 @@ class BudgetMandateController extends Controller
     public function export(Request $request, $params)
     {
         try {
-
             $ministryId = decode_params($params);
 
-            $query = BudgetMandate::query();
+            $hasDateRange = $request->filled('start_date') && $request->filled('end_date');
+            $startDate = $hasDateRange ? Carbon::parse($request->start_date)->toDateString() : now()->startOfMonth()->toDateString();
+            $endDate   = $hasDateRange ? Carbon::parse($request->end_date)->toDateString() : now()->toDateString();
 
-            $query->leftJoin('begin_mandates', function ($join) use ($ministryId) {
-                $join->on('begin_mandates.account_sub_id', '=', 'budget_mandates.account_sub_id')
-                    ->on('begin_mandates.no', '=', 'budget_mandates.no')
-                    ->on('begin_mandates.program_id', '=', 'budget_mandates.program_id')
-                    ->where('begin_mandates.ministry_id', '=', $ministryId);
+            $endCarbon      = Carbon::parse($endDate);
+            $lastMonthStart = $endCarbon->copy()->startOfMonth()->toDateString();
+
+            // 1. Pre-aggregate budget_mandates so 1 row per (no, program_id, account_sub_id) joins cleanly
+            $mandateSubquery = DB::table('budget_mandates')
+                ->select(
+                    'no',
+                    'program_id',
+                    'account_sub_id',
+                    DB::raw('MAX(no) AS budget_no'),
+                    DB::raw('MAX(transaction_date) AS transaction_date'),
+                    // Total budget across all dates (handles both is_archived = 1 and is_archived = 2)
+                    DB::raw('SUM(COALESCE(budget, 0)) AS total_voucher_budget'),
+                    // Current period budget (handles both is_archived = 1 and is_archived = 2)
+                    DB::raw($hasDateRange
+                        ? "SUM(CASE WHEN transaction_date BETWEEN ? AND ? THEN budget ELSE 0 END) AS budget"
+                        : "SUM(CASE WHEN MONTH(transaction_date) = ? AND YEAR(transaction_date) = ? THEN budget ELSE 0 END) AS budget"),
+                    // Early & Last Month Budget (is_archived = 2)
+                    DB::raw("SUM(CASE WHEN transaction_date >= ? AND transaction_date < ? AND is_archived = 2 THEN budget ELSE 0 END) AS early_budget"),
+                    DB::raw("SUM(CASE WHEN YEAR(transaction_date) = ? AND MONTH(transaction_date) = ? AND is_archived = 2 THEN budget ELSE 0 END) AS last_month_budget")
+                );
+
+            if ($hasDateRange) {
+                $mandateSubquery->addBinding([$startDate, $endDate], 'select');
+            } else {
+                $mandateSubquery->addBinding([now()->month, now()->year], 'select');
+            }
+            $mandateSubquery->addBinding([
+                $startDate,
+                $lastMonthStart,
+                $endCarbon->year,
+                $endCarbon->month,
+            ], 'select');
+
+            // Status filter
+            if ($request->filled('cboStatus')) {
+                if ($request->cboStatus == '2') {
+                    $mandateSubquery->whereNull('deleted_at');
+                } elseif ($request->cboStatus == '3') {
+                    $mandateSubquery->whereNotNull('deleted_at');
+                }
+                // else: include both trashed and non-trashed
+            } else {
+                $mandateSubquery->whereNull('deleted_at');
+            }
+
+            // Todo / Archive filter (defaults to [1, 2], or filters to 1 or 2 when selected)
+            if ($request->filled('cboTodo')) {
+                if ($request->cboTodo == 2) {
+                    $mandateSubquery->where('is_archived', 1);
+                } elseif ($request->cboTodo == 3) {
+                    $mandateSubquery->where('is_archived', 2);
+                } else {
+                    $mandateSubquery->whereIn('is_archived', [1, 2]);
+                }
+            } else {
+                $mandateSubquery->whereIn('is_archived', [1, 2]);
+            }
+
+            if ($request->filled('start_date')) {
+                $mandateSubquery->whereDate('request_date', '>=', $startDate);
+            }
+
+            if ($request->filled('end_date')) {
+                $mandateSubquery->whereDate('request_date', '<=', $endDate);
+            }
+
+            $mandateSubquery->groupBy('no', 'program_id', 'account_sub_id');
+
+            // 2. Pre-aggregate budget_mandate_loans separately to prevent row multiplication
+            $loanSubquery = DB::table('budget_mandate_loans')
+                ->select(
+                    'no',
+                    'program_id',
+                    'account_sub_id',
+                    DB::raw($hasDateRange
+                        ? "MAX(CASE WHEN DATE(updated_at) BETWEEN ? AND ? THEN internal_increase ELSE 0 END) AS loan_internal_increase"
+                        : "MAX(COALESCE(internal_increase, 0)) AS loan_internal_increase"),
+                    DB::raw($hasDateRange
+                        ? "MAX(CASE WHEN DATE(updated_at) BETWEEN ? AND ? THEN unexpected_increase ELSE 0 END) AS loan_unexpected_increase"
+                        : "MAX(COALESCE(unexpected_increase, 0)) AS loan_unexpected_increase"),
+                    DB::raw($hasDateRange
+                        ? "MAX(CASE WHEN DATE(updated_at) BETWEEN ? AND ? THEN additional_increase ELSE 0 END) AS loan_additional_increase"
+                        : "MAX(COALESCE(additional_increase, 0)) AS loan_additional_increase"),
+                    DB::raw($hasDateRange
+                        ? "MAX(CASE WHEN DATE(updated_at) BETWEEN ? AND ? THEN total_increase ELSE 0 END) AS loan_total_increase"
+                        : "MAX(COALESCE(total_increase, 0)) AS loan_total_increase"),
+                    DB::raw($hasDateRange
+                        ? "MAX(CASE WHEN DATE(updated_at) BETWEEN ? AND ? THEN decrease ELSE 0 END) AS loan_decrease"
+                        : "MAX(COALESCE(decrease, 0)) AS loan_decrease"),
+                    DB::raw($hasDateRange
+                        ? "MAX(CASE WHEN DATE(updated_at) BETWEEN ? AND ? THEN editorial ELSE 0 END) AS loan_editorial"
+                        : "MAX(COALESCE(editorial, 0)) AS loan_editorial")
+                )
+                ->groupBy('no', 'program_id', 'account_sub_id');
+
+            if ($hasDateRange) {
+                $loanSubquery->addBinding([
+                    $startDate,
+                    $endDate,
+                    $startDate,
+                    $endDate,
+                    $startDate,
+                    $endDate,
+                    $startDate,
+                    $endDate,
+                    $startDate,
+                    $endDate,
+                    $startDate,
+                    $endDate,
+                ], 'select');
+            }
+
+            // 3. Base query on BeginMandate -> LEFT JOIN both subqueries so ALL begin_mandates show up
+            $query = BeginMandate::query()
+                ->where('begin_mandates.ministry_id', $ministryId);
+
+            if ($request->filled('subAccountNumber')) {
+                $query->where('begin_mandates.account_sub_id', $request->subAccountNumber);
+            }
+
+            if ($request->filled('cboProgram')) {
+                $query->where('begin_mandates.program_id', $request->cboProgram);
+            }
+
+            $query->leftJoinSub($mandateSubquery, 'mandates', function ($join) {
+                $join->on('mandates.account_sub_id', '=', 'begin_mandates.account_sub_id')
+                    ->on('mandates.no', '=', 'begin_mandates.no')
+                    ->on('mandates.program_id', '=', 'begin_mandates.program_id');
             });
 
-            $query->leftJoin('budget_mandate_loans', function ($join) {
-                $join->on('budget_mandate_loans.account_sub_id', '=', 'begin_mandates.account_sub_id')
-                    ->on('budget_mandate_loans.no', '=', 'begin_mandates.no')
-                    ->on('budget_mandate_loans.program_id', '=', 'begin_mandates.program_id');
+            $query->leftJoinSub($loanSubquery, 'loans', function ($join) {
+                $join->on('loans.account_sub_id', '=', 'begin_mandates.account_sub_id')
+                    ->on('loans.no', '=', 'begin_mandates.no')
+                    ->on('loans.program_id', '=', 'begin_mandates.program_id');
             });
-            /**
-             * Current Budget
-             */
-            if ($request->filled('start_date') && $request->filled('end_date')) {
 
-                $budgetSum = "
-                            SUM(
-                                CASE
-                                    WHEN budget_mandates.transaction_date
-                                        BETWEEN '{$request->start_date}'
-                                        AND '{$request->end_date}'
-                                    THEN budget_mandates.budget
-                                    ELSE 0
-                                END
-                            ) AS budget
-                        ";
-
-                $endDate = Carbon::parse($request->end_date);
-            } else {
-
-                $month = now()->month;
-                $year  = now()->year;
-
-                $budgetSum = "
-                            SUM(
-                                CASE
-                                    WHEN MONTH(budget_mandates.transaction_date) = {$month}
-                                    AND YEAR(budget_mandates.transaction_date) = {$year}
-                                    THEN budget_mandates.budget
-                                    ELSE 0
-                                END
-                            ) AS budget
-                        ";
-
-                $endDate = now();
-            }
-            $start = Carbon::parse($request->start_date);
-            $end   = Carbon::parse($request->end_date);
-
-            $lastMonthStart = $end->copy()->startOfMonth()->toDateString();
-
-            /**
-             * Early Budget (Normal)
-             */
-            $earlyBudget = "
-                    SUM(
-                        CASE
-                            WHEN budget_mandates.transaction_date >= '{$start->toDateString()}'
-                            AND budget_mandates.transaction_date < '{$lastMonthStart}'
-                            AND budget_mandates.is_archived = 1
-                            THEN budget_mandates.budget
-                            ELSE 0
-                        END
-                    ) AS early_budget
-                    ";
-
-            /**
-             * Last Month Budget (Normal)
-             */
-            $lastMonthBudget = "
-                    SUM(
-                        CASE
-                            WHEN YEAR(budget_mandates.transaction_date) = {$end->year}
-                            AND MONTH(budget_mandates.transaction_date) = {$end->month}
-                            AND budget_mandates.is_archived = 1
-                            THEN budget_mandates.budget
-                            ELSE 0
-                        END
-                    ) AS last_month_budget
-                    ";
-
-            /**
-             * Archived Early Budget
-             */
-            $archivedEarlyBudget = "
-                    COALESCE(
-                    (
-                        SELECT SUM(bm2.budget)
-                        FROM budget_mandates bm2
-                        WHERE bm2.no = budget_mandates.no
-                        AND bm2.program_id = budget_mandates.program_id
-                        AND bm2.account_sub_id = budget_mandates.account_sub_id
-                        AND bm2.is_archived = 2
-                        AND bm2.transaction_date >= '{$start->toDateString()}'
-                        AND bm2.transaction_date < '{$lastMonthStart}'
-                    ),
-                    0
-                    ) AS archived_early_budget
-                    ";
-
-            /**
-             * Archived Last Month Budget
-             */
-            $archivedLastMonthBudget = "
-                    COALESCE(
-                    (
-                        SELECT SUM(bm2.budget)
-                        FROM budget_mandates bm2
-                        WHERE bm2.no = budget_mandates.no
-                        AND bm2.program_id = budget_mandates.program_id
-                        AND bm2.account_sub_id = budget_mandates.account_sub_id
-                        AND bm2.is_archived = 2
-                        AND YEAR(bm2.transaction_date) = {$end->year}
-                        AND MONTH(bm2.transaction_date) = {$end->month}
-                    ),
-                    0
-                    ) AS archived_last_month_budget
-                    ";
-
-            // G -> N caculate by date
-            if ($request->filled('start_date') && $request->filled('end_date')) {
-
-                $loanInternal = "
-                        MAX(
-                            CASE
-                                WHEN DATE(budget_mandate_loans.updated_at)
-                                    BETWEEN '{$request->start_date}' AND '{$request->end_date}'
-                                THEN budget_mandate_loans.internal_increase
-                                ELSE 0
-                            END
-                        ) AS loan_internal_increase
-                    ";
-
-                $loanUnexpected = "
-                        MAX(
-                            CASE
-                                WHEN DATE(budget_mandate_loans.updated_at)
-                                    BETWEEN '{$request->start_date}' AND '{$request->end_date}'
-                                THEN budget_mandate_loans.unexpected_increase
-                                ELSE 0
-                            END
-                        ) AS loan_unexpected_increase
-                    ";
-
-                $loanAdditional = "
-                        MAX(
-                            CASE
-                                WHEN DATE(budget_mandate_loans.updated_at)
-                                    BETWEEN '{$request->start_date}' AND '{$request->end_date}'
-                                THEN budget_mandate_loans.additional_increase
-                                ELSE 0
-                            END
-                        ) AS loan_additional_increase
-                    ";
-
-                $loanTotal = "
-                        MAX(
-                            CASE
-                                WHEN DATE(budget_mandate_loans.updated_at)
-                                    BETWEEN '{$request->start_date}' AND '{$request->end_date}'
-                                THEN budget_mandate_loans.total_increase
-                                ELSE 0
-                            END
-                        ) AS loan_total_increase
-                    ";
-
-                $loanDecrease = "
-                        MAX(
-                            CASE
-                                WHEN DATE(budget_mandate_loans.updated_at)
-                                    BETWEEN '{$request->start_date}' AND '{$request->end_date}'
-                                THEN budget_mandate_loans.decrease
-                                ELSE 0
-                            END
-                        ) AS loan_decrease
-                    ";
-
-                $loanEditorial = "
-                        MAX(
-                            CASE
-                                WHEN DATE(budget_mandate_loans.updated_at)
-                                    BETWEEN '{$request->start_date}' AND '{$request->end_date}'
-                                THEN budget_mandate_loans.editorial
-                                ELSE 0
-                            END
-                        ) AS loan_editorial
-                    ";
-            } else {
-                $loanInternal = "MAX(COALESCE(budget_mandate_loans.internal_increase,0)) AS loan_internal_increase";
-                $loanUnexpected = "MAX(COALESCE(budget_mandate_loans.unexpected_increase,0)) AS loan_unexpected_increase";
-                $loanAdditional = "MAX(COALESCE(budget_mandate_loans.additional_increase,0)) AS loan_additional_increase";
-                $loanTotal = "MAX(COALESCE(budget_mandate_loans.total_increase,0)) AS loan_total_increase";
-                $loanDecrease = "MAX(COALESCE(budget_mandate_loans.decrease,0)) AS loan_decrease";
-                $loanEditorial = "MAX(COALESCE(budget_mandate_loans.editorial,0)) AS loan_editorial";
-            }
-            if ($request->filled('start_date') && $request->filled('end_date')) {
+            // 4. Current Loan calculation
+            if ($hasDateRange) {
                 $currentLoan = "
-                    MAX(
-                        begin_mandates.current_loan
-
-                        + COALESCE((
-                            SELECT SUM(COALESCE(bml.total_increase,0))
-                            FROM budget_mandate_loans bml
-                            WHERE bml.no = begin_mandates.no
-                            AND bml.program_id = begin_mandates.program_id
-                            AND bml.account_sub_id = begin_mandates.account_sub_id
-                            AND DATE(bml.updated_at) < '{$request->start_date}'
-                        ),0)
-
-                        - COALESCE((
-                            SELECT SUM(COALESCE(bml.decrease,0))
-                            FROM budget_mandate_loans bml
-                            WHERE bml.no = begin_mandates.no
-                            AND bml.program_id = begin_mandates.program_id
-                            AND bml.account_sub_id = begin_mandates.account_sub_id
-                            AND DATE(bml.updated_at) < '{$request->start_date}'
-                        ),0)
-
-                        + COALESCE((
-                            SELECT SUM(COALESCE(bml.editorial,0))
-                            FROM budget_mandate_loans bml
-                            WHERE bml.no = begin_mandates.no
-                            AND bml.program_id = begin_mandates.program_id
-                            AND bml.account_sub_id = begin_mandates.account_sub_id
-                            AND DATE(bml.updated_at) < '{$request->start_date}'
-                        ),0)
-
-                    ) AS current_loan
-                    ";
+                begin_mandates.current_loan
+                + COALESCE((
+                    SELECT SUM(COALESCE(bml.total_increase, 0) - COALESCE(bml.decrease, 0) + COALESCE(bml.editorial, 0))
+                    FROM budget_mandate_loans bml
+                    WHERE bml.no = begin_mandates.no
+                      AND bml.program_id = begin_mandates.program_id
+                      AND bml.account_sub_id = begin_mandates.account_sub_id
+                      AND DATE(bml.updated_at) < ?
+                ), 0) AS current_loan
+            ";
             } else {
-
-                $currentLoan = "MAX(begin_mandates.current_loan) AS current_loan";
+                $currentLoan = "begin_mandates.current_loan AS current_loan";
             }
+
             $query->select([
-                'budget_mandates.no as budget_no',
+                'mandates.budget_no',
                 'begin_mandates.no as begin_no',
                 'begin_mandates.chapter_id',
-                'budget_mandates.program_id',
-                'budget_mandates.account_sub_id',
+                'begin_mandates.program_id',
+                'begin_mandates.account_sub_id',
                 'begin_mandates.account_id',
                 'begin_mandates.txtDescription',
                 'begin_mandates.fin_law',
@@ -1162,83 +1082,27 @@ class BudgetMandateController extends Controller
                 'begin_mandates.law_average',
                 'begin_mandates.law_correction',
                 DB::raw($currentLoan),
-                DB::raw($loanInternal),
-                DB::raw($loanUnexpected),
-                DB::raw($loanAdditional),
-                DB::raw($loanTotal),
-                DB::raw($loanDecrease),
-                DB::raw($loanEditorial),
-                DB::raw('MAX(begin_mandates.apply) AS apply'),
-                DB::raw($budgetSum),
-                DB::raw('MAX(budget_mandates.transaction_date) AS transaction_date'),
-                DB::raw($earlyBudget),
-                DB::raw($lastMonthBudget),
-                DB::raw($archivedEarlyBudget),
-                DB::raw($archivedLastMonthBudget),
+                DB::raw('COALESCE(loans.loan_internal_increase, 0) AS loan_internal_increase'),
+                DB::raw('COALESCE(loans.loan_unexpected_increase, 0) AS loan_unexpected_increase'),
+                DB::raw('COALESCE(loans.loan_additional_increase, 0) AS loan_additional_increase'),
+                DB::raw('COALESCE(loans.loan_total_increase, 0) AS loan_total_increase'),
+                DB::raw('COALESCE(loans.loan_decrease, 0) AS loan_decrease'),
+                DB::raw('COALESCE(loans.loan_editorial, 0) AS loan_editorial'),
+                'begin_mandates.apply',
+                DB::raw('COALESCE(mandates.total_voucher_budget, 0) AS total_voucher_budget'),
+                DB::raw('COALESCE(mandates.budget, 0) AS budget'),
+                'mandates.transaction_date',
+                DB::raw('COALESCE(mandates.early_budget, 0) AS early_budget'),
+                DB::raw('COALESCE(mandates.last_month_budget, 0) AS last_month_budget'),
             ]);
-            $query->groupBy(
-                'budget_mandates.no',
-                'begin_mandates.no',
-                'begin_mandates.chapter_id',
-                'budget_mandates.program_id',
-                'budget_mandates.account_sub_id',
-                'begin_mandates.account_id',
-                'begin_mandates.txtDescription',
-                'begin_mandates.fin_law',
-                'begin_mandates.new_credit_status',
-                'begin_mandates.deadline_balance',
-                'begin_mandates.early_balance',
-                'begin_mandates.credit',
-                'begin_mandates.law_average',
-                'begin_mandates.law_correction',
-            );
-            $query->orderBy('budget_mandates.transaction_date');
-            // === Filters (PREFIX table name!) ===
-            // Account
-            if ($request->filled('subAccountNumber')) {
-                $query->where('begin_mandates.account_sub_id', $request->subAccountNumber);
+
+            if ($hasDateRange) {
+                $query->addBinding($startDate, 'select');
             }
-            // program
-            if ($request->filled('cboProgram')) {
-                $query->where('begin_mandates.program_id', $request->cboProgram);
-            }
-            // Date
-            if ($request->filled('start_date') && $request->filled('end_date')) {
-                $query->whereDate('budget_mandates.request_date', '>=', $request->start_date)
-                    ->whereDate('budget_mandates.request_date', '<=', $request->end_date);
-            } else {
-                if ($request->filled('start_date')) {
-                    $query->whereDate('budget_mandates.request_date', '>=', $request->start_date);
-                }
-                if ($request->filled('end_date')) {
-                    $query->whereDate('budget_mandates.request_date', '<=', $request->end_date);
-                }
-            }
-            //status
-            if ($request->cboStatus) {
-                if ($request->cboStatus == '2') {
-                    $query->where('budget_mandates.deleted_at', null);
-                } elseif ($request->cboStatus == '3') {
-                    $query->where('budget_mandates.deleted_at', '!=', null);
-                } else {
-                    $query->withTrashed();
-                }
-            } else {
-                $query->where('budget_mandates.deleted_at', null);
-            }
-            //To do
-            if ($request->filled('cboTodo')) {
-                if ($request->cboTodo == 2) {
-                    $query->where('budget_mandates.is_archived', 1);
-                } elseif ($request->cboTodo == 3) {
-                    $query->where('budget_mandates.is_archived', 2);
-                } else {
-                    $query->whereIn('budget_mandates.is_archived', [1, 2]);
-                }
-            } else {
-                // Default: include both
-                $query->whereIn('budget_mandates.is_archived', [1, 2]);
-            }
+
+            $query->orderBy('begin_mandates.program_id')
+                ->orderBy('begin_mandates.account_sub_id')
+                ->orderBy('begin_mandates.no');
 
             $data = $query->get();
 
@@ -1247,7 +1111,7 @@ class BudgetMandateController extends Controller
                 'count'       => $data->count(),
             ]);
 
-            $export = new BeginExport(
+            $export = new BeginMandateExport(
                 $data,
                 $ministryId,
                 $request->start_date,
