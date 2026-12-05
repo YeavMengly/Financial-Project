@@ -22,6 +22,7 @@ return new class extends Migration
             $table->string('expired', 50)->nullable();
             $table->decimal('percentage_national', 10, 2)->default(0);
             $table->decimal('percentage_mlvt', 10, 2)->default(0);
+            $table->decimal('percentage_pfm', 10, 2)->default(0);
             $table->decimal('percentage_interior', 10, 2)->default(0);
             $table->decimal('percentage_mef', 10, 2)->default(0);
             $table->timestamps();

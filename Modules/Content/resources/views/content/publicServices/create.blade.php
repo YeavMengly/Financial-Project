@@ -133,6 +133,14 @@
                                 </div>
                             </div>
 
+                             <div class="col-md-6">
+                                <div class="form-group mb-3">
+                                    <label>{{ __('forms.percentage.pfm') }}</label>
+                                    <input type="text" class="form-control" name="percentage_pfm" min="0"
+                                        required data-pristine-required-message="{{ __('messages.required') }}" />
+                                </div>
+                            </div>
+
                             <div class="col-md-6">
                                 <div class="form-group mb-3">
                                     <label>{{ __('forms.percentage.interior') }}</label>
