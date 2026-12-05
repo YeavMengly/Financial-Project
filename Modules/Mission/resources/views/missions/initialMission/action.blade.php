@@ -6,7 +6,7 @@
         </button>
         <ul class="dropdown-menu dropdown-menu-end">
             @if (is_null($module->deleted_at))
-                @if (hasPermission('ministries.index'))
+                @if (hasPermission('missions.index'))
                     <a href="{{ route('missions.index', encode_params($module->id)) }}" class="dropdown-item">
                         <i class="bx bx-show"></i> {{ __('buttons.show') }}
                     </a>

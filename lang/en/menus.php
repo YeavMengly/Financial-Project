@@ -36,7 +36,7 @@ return [
     'content.employee' => 'មន្ត្រីរាជការ',
     'content.province'  =>  'រាជធានី / ខេត្ត',
     'content.missions'  =>  'បេសកកម្ម',
-    'content.public.service'  =>  'សេវាសាធារណៈ',
+    'content.public.service'  =>  'កំណត់មុខងារសេវាសាធារណៈ',
 
     'description' => 'បរិយាយ',
     'type' => 'ប្រភេទ',
