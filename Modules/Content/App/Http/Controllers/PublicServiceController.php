@@ -65,6 +65,7 @@ class PublicServiceController extends Controller
             // Revenue Distribution
             'percentage_national' => 'nullable|numeric|min:0|max:100',
             'percentage_mlvt'     => 'nullable|numeric|min:0|max:100',
+            'percentage_pfm'      => 'nullable|numeric|min:0|max:100',
             'percentage_interior' => 'nullable|numeric|min:0|max:100',
             'percentage_mef'      => 'nullable|numeric|min:0|max:100',
         ]);
@@ -87,6 +88,7 @@ class PublicServiceController extends Controller
                 // Revenue Distribution
                 'percentage_national' => $validated['percentage_national'] ?? 0,
                 'percentage_mlvt'     => $validated['percentage_mlvt'] ?? 0,
+                'percentage_pfm'      => $validated['percentage_pfm'] ?? 0,
                 'percentage_interior' => $validated['percentage_interior'] ?? 0,
                 'percentage_mef'      => $validated['percentage_mef'] ?? 0,
             ]);
@@ -160,6 +162,7 @@ class PublicServiceController extends Controller
 
             'percentage_national'  => 'nullable|numeric|min:0|max:100',
             'percentage_mlvt'      => 'nullable|numeric|min:0|max:100',
+            'percentage_pfm'       => 'nullable|numeric|min:0|max:100',
             'percentage_interior'  => 'nullable|numeric|min:0|max:100',
             'percentage_mef'       => 'nullable|numeric|min:0|max:100',
         ]);
@@ -183,6 +186,7 @@ class PublicServiceController extends Controller
                 // Revenue Distribution
                 'percentage_national' => $validated['percentage_national'] ?? 0,
                 'percentage_mlvt'     => $validated['percentage_mlvt'] ?? 0,
+                'percentage_pfm'      => $validated['percentage_pfm'] ?? 0,
                 'percentage_interior' => $validated['percentage_interior'] ?? 0,
                 'percentage_mef'      => $validated['percentage_mef'] ?? 0,
             ]);

@@ -26,6 +26,7 @@ class PublicService extends Model
         'expired',
         'percentage_national',
         'percentage_mlvt',
+        'percentage_pfm',
         'percentage_interior',
         'percentage_mef',
     ];

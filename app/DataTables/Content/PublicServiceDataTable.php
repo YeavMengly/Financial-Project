@@ -54,6 +54,9 @@ class PublicServiceDataTable extends DataTable
             ->editColumn('percentage_mlvt', function ($row) {
                 return number_format($row->percentage_mlvt, 2) . '%';
             })
+            ->editColumn('percentage_pfm', function ($row) {
+                return number_format($row->percentage_pfm, 2) . '%';
+            })
             ->editColumn('percentage_interior', function ($row) {
                 return number_format($row->percentage_interior, 2) . '%';
             })
@@ -121,6 +124,7 @@ class PublicServiceDataTable extends DataTable
                 // Revenue distribution
                 'public_services.percentage_national',
                 'public_services.percentage_mlvt',
+                'public_services.percentage_pfm',
                 'public_services.percentage_interior',
                 'public_services.percentage_mef',
 
@@ -211,6 +215,11 @@ class PublicServiceDataTable extends DataTable
 
             Column::make('percentage_mlvt')
                 ->title(__('forms.percentage.mlvt'))
+                ->width(100)
+                ->addClass('text-center align-middle'),
+
+            Column::make('percentage_pfm')
+                ->title(__('forms.percentage.pfm'))
                 ->width(100)
                 ->addClass('text-center align-middle'),
 
