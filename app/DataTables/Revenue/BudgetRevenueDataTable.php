@@ -3,6 +3,7 @@
 namespace App\DataTables\Revenue;
 
 use App\Models\Revenue\RevenueSource;
+use App\Models\Settlement\Store;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder as QueryBuilder;
 use Yajra\DataTables\EloquentDataTable;
@@ -84,7 +85,7 @@ class BudgetRevenueDataTable extends DataTable
     /**
      * Get the query source of dataTable.
      */
-    public function query(BudgetVoucher $model, Request $request): QueryBuilder
+    public function query(Store $model, Request $request): QueryBuilder
     {
         $params = $request->params;
         $id = decode_params($params);
@@ -92,150 +93,19 @@ class BudgetRevenueDataTable extends DataTable
         $model = $model->newQuery();
         $model->withTrashed();
 
-        if ($request->has('cboStatus')) {
-            if ($request->cboStatus == '2') {
-                // Only non-deleted
-                $model->whereNull('budget_vouchers.deleted_at');
-            } elseif ($request->cboStatus == '3') {
-                // Only deleted
-                $model->onlyTrashed();
-            } else {
-                // All records
-                $model->withTrashed();
-            }
-        } else {
-            // Default: non-deleted
-            $model->whereNull('budget_vouchers.deleted_at');
-        }
-
-        if ($request->cboTodo) {
-            if ($request->cboTodo == 2) {
-                $model->where('budget_vouchers.is_archived', 1);
-            } elseif ($request->cboTodo == 3) {
-                $model->where('budget_vouchers.is_archived', 2);
-            }
-        } else {
-            $model->where('budget_vouchers.is_archived', 2);
-        }
-
-        if ($request->filled('cboProgram')) {
-            $model->where(
-                'budget_vouchers.program_id',
-                $request->cboProgram
-            );
-        }
-
-        if ($request->cboAccountSub) {
-            $model->where('budget_vouchers.account_sub_id', $request->cboAccountSub);
-        }
-
-        if ($request->cboAgency) {
-            $model->where('budget_vouchers.agency_id', $request->cboAgency);
-        }
- 
-
-      
-
-        // ==========================================
-        // Date Filtering Logic
-        // ==========================================
-        // Default column for start_date
-        $startDateColumn = 'budget_vouchers.request_date';
-
-        // If payment_voucher_number == 0001, switch start_date column to legal_date
-        if ($request->filled('CboPaymentVoucherNumber') && $request->CboPaymentVoucherNumber === '0001') {
-            $startDateColumn = 'budget_vouchers.legal_date';
-        }
-
-        // if ($request->filled('start_date') && $request->filled('end_date')) {
-        //     $model->whereDate($startDateColumn, '>=', $request->start_date)
-        //         ->whereDate('budget_vouchers.transaction_date', '<=', $request->end_date);
-        // } else {
-        //     if ($request->filled('start_date')) {
-        //         $model->whereDate($startDateColumn, '>=', $request->start_date);
-        //     }
-        //     if ($request->filled('end_date')) {
-        //         $model->whereDate('budget_vouchers.transaction_date', '<=', $request->end_date);
-        //     }
-        // }
-        if ($request->filled('start_date') && $request->filled('end_date')) {
-
-            $model->whereDate($startDateColumn, '>=', $request->start_date)
-                ->whereDate(
-                    'budget_vouchers.transaction_date',
-                    '<=',
-                    $request->end_date
-                );
-        } else {
-
-            if ($request->filled('start_date')) {
-                $model->whereDate(
-                    $startDateColumn,
-                    '>=',
-                    $request->start_date
-                );
-            }
-
-            if ($request->filled('end_date')) {
-                $model->whereDate(
-                    'budget_vouchers.transaction_date',
-                    '<=',
-                    $request->end_date
-                );
-            }
-        }
-
-        $model->leftJoin('account_subs', function ($join) use ($id) {
-            $join->on('budget_vouchers.account_sub_id', '=', 'account_subs.no')
-                ->where('account_subs.ministry_id', '=', $id);
-        })->from('budget_vouchers');
-
-        $model->leftJoin('agencies', 'budget_vouchers.agency_id', '=', 'agencies.id');
-        $model->leftJoin('expense_types', 'budget_vouchers.expense_type_id', '=', 'expense_types.id');
-        $model->leftJoin('header_expenses_type', 'budget_vouchers.header_expense_type_id', '=', 'header_expenses_type.id');
-
-
         // ===== FIXED CONDITION =====
-        $model->where('budget_vouchers.ministry_id', $id);
 
         // ===== SELECT =====
         $model->select([
-            'budget_vouchers.id',
-            'budget_vouchers.ministry_id',
-            'agencies.no AS agency_no',
-            'agencies.name AS agency_name',
-            'budget_vouchers.program_id',
-            'budget_vouchers.program_sub_id',
-            'budget_vouchers.cluster_id',
-            'account_subs.no as account_sub_no',
-            'budget_vouchers.no',
-            'budget_vouchers.budget',
-            'header_expenses_type.name_kh AS hx',
-            'budget_vouchers.header_expense_type_id',
-            'budget_vouchers.expense_type_id',
-            'budget_vouchers.legal_id',
-            'budget_vouchers.payment_voucher_number AS pvn',
-            'budget_vouchers.legal_number',
-            'budget_vouchers.legal_name',
-            'budget_vouchers.is_archived',
-            'expense_types.name_kh',
-            'budget_vouchers.description',
-            'budget_vouchers.attachments',
-            'budget_vouchers.transaction_date',
-            'budget_vouchers.request_date',
-            'budget_vouchers.legal_date',
-            'budget_vouchers.created_at',
-            'budget_vouchers.deleted_at',
+            'stores.id',
+            'stores.ministry_id',
+            'stores.bank_code',
+            'stores.report_name',
+            'stores.report_date',
+            'stores.created_at',
+            'stores.deleted_at',
         ]);
-        $model->orderBy('budget_vouchers.created_at', 'asc');
-        // ==========================================
-        // Sorting Logic
-        // ==========================================
-        if (!$request->has('order')) {
-            $model->orderBy('budget_vouchers.payment_voucher_number', 'asc')
-                ->orderBy('account_subs.no', 'asc')
-                ->orderBy('budget_vouchers.no', 'asc');
-        }
+        $model->orderBy('stores.created_at', 'asc');
 
         return $model;
     }
@@ -253,16 +123,8 @@ class BudgetRevenueDataTable extends DataTable
             ])
             ->ajax([
                 'data' => 'function(d) {
-                    d.cboTodo = $("#cboTodo").val();
-                    d.cboStatus = $("#cboStatus").val();
-                    d.cboProgram = $("#cboProgram").val();
-                    d.cboAccountSub = $("#cboAccountSub").val();
-                    d.cboAgency = $("#cboAgency").val();
-                    d.cboHeaderExpenseType = $("#cboHeaderExpenseType").val();
-                    d.cboExpenseType = $("#cboExpenseType").val();
-                    d.CboPaymentVoucherNumber = $("#CboPaymentVoucherNumber").val();
-                    d.start_date = $("#start_date").val();
-                    d.end_date = $("#end_date").val();
+                    d.params = "' . request()->params . '";
+                
                 }',
             ])
             ->initComplete('function () {
@@ -284,21 +146,7 @@ class BudgetRevenueDataTable extends DataTable
             Column::computed('DT_RowIndex', __('tables.th.no'))
                 ->width(30)->addClass('text-center align-middle')->orderable(false),
             Column::computed('is_archived')->title(__('Task'))->width(100)->addClass('text-center align-middle'),
-            Column::make('hx')->title(__('tables.th.header.expense.type'))->width(80)->addClass('align-middle'),
-            Column::make('name_kh')->title(__('tables.th.expense.type'))->width(30)->addClass('align-middle'),
-            Column::make('pvn')->title(__('tables.th.pvn'))->width(90)->addClass('align-middle'),
-            Column::make('account_sub_no')->title(__('tables.th.sub.account'))->width(30)->addClass('align-middle'),
-            Column::make('no')->title(__('tables.th.program'))->width(60)->addClass('align-middle'),
-            Column::make('budget')->title(__('tables.th.budget'))->width(80)->addClass('align-middle'),
-            Column::make('transaction_date')->title(__('tables.th.date.transaction'))->width(80)->addClass('align-middle'),
-            Column::make('request_date')->title(__('tables.th.date.request'))->width(80)->addClass('align-middle'),
-            Column::make('legal_date')->title(__('tables.th.date.legal'))->width(80)->addClass('align-middle'),
-            Column::make('agency')->title(__('tables.th.agency'))->width(90)->addClass('align-middle'),
-            Column::make('legal_id')->title(__('tables.th.legal.id'))->width(30)->addClass('align-middle'),
-            Column::make('legal_number')->title(__('tables.th.legal.number'))->width(90)->addClass('align-middle'),
-            Column::make('legal_name')->title(__('tables.th.legal.name'))->width(90)->addClass('align-middle'),
-            Column::make('description')->title(__('tables.th.description'))->addClass('align-middle'),
-            Column::make('attachments')->title(__('tables.th.document.title'))->width(200)->addClass('align-middle'),
+            Column::make('code')->title(__('tables.th.code'))->width(80)->addClass('align-middle'),
             Column::computed('soft_delete')->title(__('tables.th.status'))->width(100)->addClass('text-center align-middle'),
             Column::computed('action', __('tables.th.action'))
                 ->exportable(false)->printable(false)->width(100)->addClass('text-center align-middle'),

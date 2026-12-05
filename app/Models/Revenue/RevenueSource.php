@@ -8,6 +8,8 @@ use Illuminate\Database\Eloquent\Model;
 class RevenueSource extends Model
 {
     use HasFactory;
+
+    protected $table = 'revenue_source';
     protected $fillable = [
         'code',
         'name',

@@ -1,7 +1,6 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
-use Modules\Revenue\App\Http\Controllers\RevenueController;
 
 /*
 |--------------------------------------------------------------------------
@@ -14,15 +13,6 @@ use Modules\Revenue\App\Http\Controllers\RevenueController;
 |
 */
 
-Route::middleware(['web', 'PermissionCheck'])->controller(RevenueController::class)->prefix('revenue')->group(function () {
-    // Initial Revenue Index (Listing page)
-    Route::get('/', 'getIndex')->name('initialRevenue.index');
-
-    // Budget Revenue Index (Requires encoded parameters)
-    Route::get('/budget/{params}', 'index')->name('revenue.index');
-
-    // Other standard resource methods if you need them:
-    Route::get('/create/{params}', 'create')->name('revenue.create');
-    Route::post('/', 'store')->name('revenue.store');
-    Route::get('/{id}/show', 'show')->name('revenue.show');
+Route::prefix('inventory')->middleware(['auth'])->group(function () {
+    require_once __DIR__ . '/revenue.php';
 });
