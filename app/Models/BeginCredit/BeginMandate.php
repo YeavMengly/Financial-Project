@@ -4,6 +4,7 @@ namespace App\Models\BeginCredit;
 
 use App\Models\Content\AccountSub;
 use App\Models\Content\Agency;
+use App\Models\Content\type;
 use App\Models\Content\Ministry;
 use App\Models\Loans\BudgetMandateLoan;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -70,7 +71,10 @@ class BeginMandate extends Model
     {
         return $this->belongsTo(Agency::class, 'agency_id', 'id');
     }
-
+    public function type()
+    {
+        return $this->belongsTo(Type::class, 'type_id', 'id');
+    }
     /**
      * Get the loans this beginMandate belongs to.
      */
