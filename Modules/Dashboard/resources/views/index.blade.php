@@ -3216,4 +3216,4 @@
 
         });
     </script>
-    @endsection
+@endsection

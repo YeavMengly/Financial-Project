@@ -743,7 +743,7 @@ class BeginVoucherController extends Controller
                 ->join('types', 'begin_vouchers.type_id', '=', 'types.id')
                 ->where('begin_vouchers.ministry_id', $ministryId)
                 ->select('begin_vouchers.*');
-dd($query->toSql());
+
             if ($request->filled('agency')) {
                 $query->where('agency_id', $request->agency);
             }
@@ -764,7 +764,10 @@ dd($query->toSql());
                 $query->where('txtDescription', 'like', "%{$request->txtDescription}%");
             }
 
-            $query->orderBy('created_at', 'DESC');
+            // $query->orderBy('created_at', 'DESC');
+            // Sort by type order and then by the voucher's own date, both qualified
+            $query->orderBy('types.number_type')
+                ->orderBy('begin_vouchers.created_at', 'DESC');
 
             $data = $query->get();
 

@@ -3,6 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use Modules\Content\App\Http\Controllers\ProgramController;
 use Modules\Dashboard\App\Http\Controllers\DashboardController;
+use Modules\Dashboard\App\Http\Controllers\DashboardMissionController;
 use Modules\Dashboard\App\Http\Controllers\DashboardSecondController;
 
 /*
@@ -31,7 +32,6 @@ Route::prefix('dashboard')->middleware(['auth'])->group(function () {
 Route::prefix('dashboard_second')->middleware(['auth'])->group(function () {
     Route::controller(DashboardSecondController::class)->group(function () {
         Route::get("/", "index")->name("dashboardSecond.index");
-        
     });
 });
 Route::get('/program-sub/{program}', [DashboardController::class, 'getProgramSubs']);
@@ -39,3 +39,20 @@ Route::get(
     '/dashboard/program-sub/{programSub}/clusters',
     [DashboardController::class, 'getClusters']
 );
+
+Route::prefix('dashboard_mission')
+    ->middleware(['auth'])
+    ->controller(DashboardMissionController::class)
+    ->group(function () {
+
+        Route::get('/', 'index')
+            ->name('dashboardMission.index');
+
+        // AJAX: Get paid mission IDs by payment date
+        Route::get('/export-ids', 'exportIds')
+            ->name('dashboardMission.exportIds');
+
+        // Export paid missions again
+        Route::get('/export/{params}', 'export')
+            ->name('dashboardMission.export');
+    });

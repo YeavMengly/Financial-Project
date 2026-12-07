@@ -38,7 +38,7 @@ class MissionController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index(MissionDataTable $dataTable, $params)
+    public function index(MissionDataTable $dataTable, $params, Request $request)
     {
         $ministry = Ministry::where('id', decode_params($params))->first();
         $position = Positions::all();
@@ -70,6 +70,54 @@ class MissionController extends Controller
         // $totalMissions = $exportLogs->sum('mission_count');
         $totalRounds = $exportLogs->count();
 
+        $query = DB::table('missions')
+            ->leftJoin('mission_employees as me', 'missions.id', '=', 'me.mission_id')
+            ->leftJoin('employees as e', 'missions.leader_id', '=', 'e.id')
+            ->leftJoin('positions as pos', 'e.position_id', '=', 'pos.id')
+            ->leftJoin('provinces as p', 'missions.province_id', '=', 'p.id');
+
+        // 3. Filter payment archive
+        if ($request->filled('cboTodo')) {
+            if ($request->cboTodo == 2) {
+                $query->where('missions.payment_is_archived', 1);
+            } elseif ($request->cboTodo == 3) {
+                $query->where('missions.payment_is_archived', 2);
+            } elseif ($request->cboTodo == 4) {
+                $query->where('missions.payment_is_archived', 3);
+            }
+        } else {
+            $query->where('missions.payment_is_archived', 1);
+        }
+
+        $missions = $query->select([
+            'missions.id',
+            'missions.ministry_id',
+            'missions.leader_id',
+
+            'e.id as employee_id',
+            'e.name_kh as employee_name',
+            // 'pos.name as employee_title',
+
+            'p.name as province_name',
+
+            'missions.days_count',
+
+            DB::raw('COUNT(DISTINCT me.employee_id) as employee_count'),
+            DB::raw('COALESCE(SUM(me.total), 0) as total_amount'),
+        ])
+            ->groupBy([
+                'missions.id',
+                'missions.ministry_id',
+                'missions.leader_id',
+                'e.id',
+                'e.name_kh',
+                'pos.name',
+                'p.name',
+                'missions.days_count',
+            ]);
+
+        // dd($missions);
+
         return $dataTable->render('mission::missions.index', [
             'params' => $params,
             'ministry' => $ministry,
@@ -80,6 +128,7 @@ class MissionController extends Controller
             'pendingMissionCount' => $pendingMissionCount,
             'exportLogs' => $exportLogs,
             'totalRounds' => $totalRounds,
+            'missions' => $missions,
         ]);
     }
 
@@ -386,7 +435,7 @@ class MissionController extends Controller
 
             $province = Province::where('id', $validated['cboProvince'])->first();
             $accountSub = AccountSub::where('ministry_id', $ministry->id)->first();
-            // dd($daysCount);
+            // dd([$daysCount, $nightsCount]);
             // dd($nightsCount);
             /*
             |--------------------------------------------------------------------------
@@ -446,7 +495,7 @@ class MissionController extends Controller
                 'account_id'     => substr($accountSub->no, 0, 4),
                 'account_sub_id' => $accountSub->no,
             ]);
-            // dd($mission->id);
+            // dd($mission);
             foreach ($validated['cboName'] as $index => $employeeId) {
 
                 /*
@@ -571,6 +620,7 @@ class MissionController extends Controller
                 $missions = Mission::whereHas('missionEmployees', function ($query) use ($employeeId) {
                     $query->where('employee_id', $employeeId);
                 })
+                    ->where('ministry_id', $ministry->id)
                     ->whereDate('start_date', '<=', $monthEnd)
                     ->whereDate('end_date', '>=', $monthStart)
                     ->get(['id', 'start_date', 'end_date']);
@@ -584,8 +634,8 @@ class MissionController extends Controller
 
                 $usedDays += $missionStart->diffInDays($missionEnd) + 1;
                 // }
-
-                $totalDays = $usedDays + $newMissionDays;
+                // dd($usedDays);
+                $totalDays = $usedDays;
 
                 // $totalDays = $usedDays + $daysCount;
                 // dd($totalDays);
@@ -622,6 +672,7 @@ class MissionController extends Controller
 
                 $duplicateEmployee = MissionEmployee::where('mission_id', $mission->id)
                     ->where('employee_id', $employeeId)
+                    ->where('ministry_id', $mission->ministry_id)
                     ->exists();
                 // dd($duplicateEmployee);
                 if ($duplicateEmployee) {
@@ -1766,6 +1817,10 @@ class MissionController extends Controller
                         '<=',
                         $request->input('end_date')
                     );
+                }
+
+                if ($request->filled('desc')) {
+                    $query->where('missions.description', 'like', "%{$request->desc}%");
                 }
             }
 

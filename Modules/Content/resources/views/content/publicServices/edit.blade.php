@@ -136,6 +136,15 @@
 
                             <div class="col-md-6">
                                 <div class="form-group mb-3">
+                                    <label>{{ __('forms.percentage.pfm') }}</label>
+                                    <input type="text" class="form-control" name="percentage_pfm"
+                                        value="{{ old('percentage_pfm', $publicService->percentage_pfm) }}"
+                                        min="0" required />
+                                </div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <div class="form-group mb-3">
                                     <label>{{ __('forms.percentage.interior') }}</label>
                                     <input type="text" class="form-control" name="percentage_interior"
                                         value="{{ old('percentage_interior', $publicService->percentage_interior) }}"

@@ -723,7 +723,8 @@ class AnnualReport
             File::makeDirectory($exportDirectory, 0755, true);
         }
 
-        $fileName = 'annual_report.xlsx';
+        // $fileName = 'annual_report.xlsx';
+        $fileName = 'annual_report_' . $ministry->year . '_' . now()->format('YmdHis') . '.xlsx';
 
         $outputPath = $exportDirectory . '/' . $fileName;
 
