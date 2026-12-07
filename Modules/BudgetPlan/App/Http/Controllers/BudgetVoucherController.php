@@ -530,7 +530,7 @@ class BudgetVoucherController extends Controller
             return back()->withInput();
         }
     }
-    
+
 
     /**
      *  Show the form for editing the specified resource.
@@ -977,6 +977,7 @@ class BudgetVoucherController extends Controller
             $query->select([
                 'vouchers.budget_no',
                 'begin_vouchers.no as begin_no',
+                'begin_vouchers.type_id',
                 'begin_vouchers.chapter_id',
                 'begin_vouchers.program_id',
                 'begin_vouchers.account_sub_id',
@@ -1007,6 +1008,10 @@ class BudgetVoucherController extends Controller
             if ($hasDateRange) {
                 $query->addBinding($startDate, 'select');
             }
+            $query->orderBy('begin_vouchers.type_id')  
+                ->orderBy('begin_vouchers.program_id')
+                ->orderBy('begin_vouchers.account_sub_id')
+                ->orderBy('begin_vouchers.no');
 
             $query->orderBy('begin_vouchers.program_id')
                 ->orderBy('begin_vouchers.account_sub_id')

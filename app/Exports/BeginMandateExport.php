@@ -6,6 +6,7 @@ use App\Models\Content\Account;
 use App\Models\Content\AccountSub;
 use App\Models\Content\Ministry;
 use App\Models\Content\Chapter;
+use App\Models\Content\Type;
 use Carbon\Carbon;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use PhpOffice\PhpSpreadsheet\IOFactory;
@@ -34,7 +35,7 @@ class BeginMandateExport
         $id = $this->ministryId;
         $hasDateRange = !empty($this->startDate) && !empty($this->endDate);
 
-        // Load ministry first so we get its fiscal year (e.g., 2027)
+        // Load ministry first so we can get its fiscal year (e.g., 2027)
         $ministry = Ministry::where('id', $id)->first();
         $ministryYear = $ministry?->year ?? date('Y'); // adjust 'year' if your column is named differently
 
@@ -86,20 +87,21 @@ class BeginMandateExport
         $sheet->setCellValue("A{$row}", $dateRangeText);
         $sheet->mergeCells("A{$row}:T{$row}");
 
-        $row = 14;
-        $grouped = $this->data
-            ->sortBy(['chapter_id', 'account_id', 'account_sub_id', 'begin_no'])
-            ->groupBy('chapter_id')
-            ->map(function ($chapterGroup) {
-                return $chapterGroup->groupBy('account_id')
-                    ->map(function ($accountGroup) {
-                        return $accountGroup->groupBy('account_sub_id');
-                    });
-            });
-
         $chapterId    = $this->data->pluck('chapter_id')->filter()->unique();
         $accountId    = $this->data->pluck('account_id')->filter()->unique();
         $accountSubId = $this->data->pluck('account_sub_id')->filter()->unique();
+
+        // Load all types dynamically ordered with Current Expenditure (code != 4) first and Capital (code = 4) last
+        $allTypes     = Type::orderByRaw('CASE WHEN code = 4 THEN 999 ELSE code END ASC')->get();
+        $typeMap      = $allTypes->keyBy('id');
+        $typeOrderMap = $allTypes->pluck('id')->flip();
+
+        // Build dynamic label for ក្រុមទី១ from whatever current types exist in the DB
+        $currentTypeCodes = $allTypes
+            ->where('code', '!=', 4)
+            ->pluck('code')
+            ->map(fn($c) => 'ប្រ.' . strtr((string) $c, $khmerNumbers))
+            ->implode('+');
 
         $chapterMap = Chapter::where('ministry_id', $ministry?->id)
             ->whereIn('no', $chapterId)
@@ -116,173 +118,288 @@ class BeginMandateExport
             ->get()
             ->keyBy('no');
 
-        foreach ($grouped as $chapterNo => $accounts) {
-            $chapter = $chapterMap->get($chapterNo);
-            $chapterTotals = $this->initTotals();
+        // Group hierarchy: type_id (ordered by types.code) -> chapter_id -> account_id -> account_sub_id
+        $grouped = $this->data
+            ->sortBy(function ($item) use ($typeOrderMap) {
+                $rank = $typeOrderMap->get($item->type_id, 999);
+                return sprintf('%03d-%s-%s-%s-%s', $rank, $item->chapter_id, $item->account_id, $item->account_sub_id, $item->begin_no);
+            })
+            ->groupBy('type_id')
+            ->map(function ($typeGroup) {
+                return $typeGroup->groupBy('chapter_id')
+                    ->map(function ($chapterGroup) {
+                        return $chapterGroup->groupBy('account_id')
+                            ->map(function ($accountGroup) {
+                                return $accountGroup->groupBy('account_sub_id');
+                            });
+                    });
+            });
 
-            $chapterRow = $row;
-            $sheet->setCellValue("A{$chapterRow}", $chapterNo);
-            $sheet->setCellValue("E{$chapterRow}", $chapter?->name);
-            $row++;
+        // Summary accumulators matching template header rows (Rows 14, 15, 16)
+        $grandTotals   = $this->initTotals(); // Row 14: សរុបរួមចំណាយថវិកា (ក+ខ)
+        $currentTotals = $this->initTotals(); // Row 15 & 16: ក-សរុបចំណាយចរន្ត / ក្រុមទី១
+        $capitalTotals = $this->initTotals(); // ខ-ចំណាយមូលធន (ប្រ.៤ -> types.code = 4)
 
-            foreach ($accounts as $accountNo => $subAccounts) {
-                $account = $accountMap->get($accountNo);
-                $accountTotals = $this->initTotals();
+        // Start dynamic Type loop at row 17 (right below rows 14, 15, 16)
+        $row = 17;
+        $capitalHeaderRow = null;
 
-                $accountRow = $row;
-                $sheet->setCellValue("B{$accountRow}", $accountNo);
-                $sheet->setCellValue("E{$accountRow}", $account?->name);
+        foreach ($grouped as $typeId => $chapters) {
+            $type = $typeMap->get($typeId);
+            $typeTotals = $this->initTotals();
+
+            // Insert ខ-ចំណាយមូលធន header row right before ប្រភេទ៤ (types.code = 4)
+            if ((int) ($type?->code ?? 0) === 4 && $capitalHeaderRow === null) {
+                $capitalHeaderRow = $row;
+                $sheet->mergeCells("A{$capitalHeaderRow}:E{$capitalHeaderRow}");
+                $sheet->setCellValue("A{$capitalHeaderRow}", 'ខ-ចំណាយមូលធន');
+                $sheet->getStyle("A{$capitalHeaderRow}:T{$capitalHeaderRow}")->applyFromArray([
+                    'font' => [
+                        'bold' => true,
+                        'name' => 'Khmer OS Battambang',
+                    ],
+                    'fill' => [
+                        'fillType' => \PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID,
+                        'startColor' => ['rgb' => 'D9E1F2'],
+                    ],
+                    'alignment' => [
+                        'vertical' => \PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_CENTER,
+                    ],
+                ]);
                 $row++;
-
-                foreach ($subAccounts as $accountSubNo => $items) {
-                    $accountSub = $accountSubMap->get($accountSubNo);
-                    $subTotals = $this->initTotals();
-
-                    $subRow = $row;
-                    $sheet->setCellValue("C{$subRow}", $accountSubNo);
-                    $sheet->setCellValue("E{$subRow}", $accountSub?->name);
-                    $row++;
-
-                    foreach ($items as $item) {
-                        $sheet->setCellValue("D{$row}", $item->begin_no);
-                        $sheet->setCellValue("E{$row}", $item->txtDescription);
-                        $sheet->setCellValue("F{$row}", $item->fin_law);
-
-                        // G -> N
-                        $currentLoan = (float) $item->current_loan;
-                        $internal    = (float) ($item->loan_internal_increase ?? 0);
-                        $unexpected  = (float) ($item->loan_unexpected_increase ?? 0);
-                        $additional  = (float) ($item->loan_additional_increase ?? 0);
-                        $totalInc    = (float) ($item->loan_total_increase ?? ($internal + $unexpected + $additional));
-                        $decrease    = (float) ($item->loan_decrease ?? 0);
-                        $editorial   = (float) ($item->loan_editorial ?? 0);
-
-                        if ($hasDateRange) {
-                            $newCreditStatus = $currentLoan + $totalInc - $decrease + $editorial;
-                        } else {
-                            $newCreditStatus = (float) ($item->new_credit_status ?? ($currentLoan + $totalInc - $decrease + $editorial));
-                        }
-
-                        $sheet->setCellValue("G{$row}", $currentLoan);
-                        $sheet->setCellValue("H{$row}", $internal);
-                        $sheet->setCellValue("I{$row}", $unexpected);
-                        $sheet->setCellValue("J{$row}", $additional);
-                        $sheet->setCellValue("K{$row}", $totalInc);
-                        $sheet->setCellValue("L{$row}", $decrease);
-                        $sheet->setCellValue("M{$row}", $editorial);
-                        $sheet->setCellValue("N{$row}", $newCreditStatus);
-
-                        // O -> Q (Handles is_archived = 2 & resets cleanly to 0 if mandates deleted)
-                        $totalBudget        = (float) ($item->budget ?? 0);
-                        $totalVoucherBudget = (float) ($item->total_voucher_budget ?? 0);
-
-                        if ($hasDateRange) {
-                            $start  = Carbon::parse($this->startDate);
-                            $end    = Carbon::parse($this->endDate);
-                            $months = $start->diffInMonths($end) + 1;
-
-                            if ($months > 1) {
-                                $earlyBalance    = (float) ($item->early_budget ?? 0);
-                                $applyValue      = (float) ($item->last_month_budget ?? 0);
-                                $deadlineBalance = $totalBudget;
-                            } else {
-                                $earlyBalance    = 0;
-                                $applyValue      = $totalBudget;
-                                $deadlineBalance = $totalBudget;
-                            }
-                        } else {
-                            $applyValue      = $totalBudget;
-                            $deadlineBalance = $totalVoucherBudget;
-                            $earlyBalance    = max(0, $deadlineBalance - $applyValue);
-                        }
-
-                        $sheet->setCellValue("O{$row}", $earlyBalance);
-                        $sheet->setCellValue("P{$row}", $applyValue);
-                        $sheet->setCellValue("Q{$row}", $deadlineBalance);
-
-                        // R -> T
-                        $credit = $newCreditStatus - $deadlineBalance;
-
-                        $lawAverage = (float) $item->fin_law != 0
-                            ? ($deadlineBalance / (float) $item->fin_law) * 100
-                            : 0;
-
-                        $lawCorrection = $newCreditStatus != 0
-                            ? ($deadlineBalance / $newCreditStatus) * 100
-                            : 0;
-
-                        $sheet->setCellValue("R{$row}", $credit);
-                        $sheet->setCellValue("S{$row}", $lawAverage);
-                        $sheet->setCellValue("T{$row}", $lawCorrection);
-                        $sheet->getStyle("S{$row}:T{$row}")
-                            ->getNumberFormat()
-                            ->setFormatCode('0.00"%"');
-
-                        $values = [
-                            'fin_law'             => (float) $item->fin_law,
-                            'current_loan'        => $currentLoan,
-                            'internal_increase'   => $internal,
-                            'unexpected_increase' => $unexpected,
-                            'additional_increase' => $additional,
-                            'total_increase'      => $totalInc,
-                            'decrease'            => $decrease,
-                            'editorial'           => $editorial,
-                            'new_credit_status'   => $newCreditStatus,
-                            'early_balance'       => $earlyBalance,
-                            'apply'               => $applyValue,
-                            'deadline_balance'    => $deadlineBalance,
-                            'credit'              => $credit,
-                            'law_average'         => $lawAverage,
-                            'law_correction'      => $lawCorrection,
-                        ];
-
-                        $this->addToTotals($subTotals, $values);
-                        $this->addToTotals($accountTotals, $values);
-                        $this->addToTotals($chapterTotals, $values);
-
-                        $row++;
-                    }
-
-                    $subTotals['law_average'] = $subTotals['fin_law'] > 0
-                        ? ($subTotals['deadline_balance'] / $subTotals['fin_law']) * 100
-                        : 0;
-                    $subTotals['law_correction'] = $subTotals['new_credit_status'] > 0
-                        ? ($subTotals['deadline_balance'] / $subTotals['new_credit_status']) * 100
-                        : 0;
-
-                    $this->writeTotalsRow($sheet, $subRow, $subTotals);
-                    $sheet->getStyle("S{$subRow}:T{$subRow}")
-                        ->getNumberFormat()
-                        ->setFormatCode('0.00"%"');
-                }
-
-                $accountTotals['law_average'] = $accountTotals['fin_law'] > 0
-                    ? ($accountTotals['deadline_balance'] / $accountTotals['fin_law']) * 100
-                    : 0;
-                $accountTotals['law_correction'] = $accountTotals['new_credit_status'] > 0
-                    ? ($accountTotals['deadline_balance'] / $accountTotals['new_credit_status']) * 100
-                    : 0;
-
-                $this->writeTotalsRow($sheet, $accountRow, $accountTotals);
-                $sheet->getStyle("S{$accountRow}:T{$accountRow}")
-                    ->getNumberFormat()
-                    ->setFormatCode('0.00"%"');
             }
 
-            $chapterTotals['law_average'] = $chapterTotals['fin_law'] > 0
-                ? ($chapterTotals['deadline_balance'] / $chapterTotals['fin_law']) * 100
-                : 0;
-            $chapterTotals['law_correction'] = $chapterTotals['new_credit_status'] > 0
-                ? ($chapterTotals['deadline_balance'] / $chapterTotals['new_credit_status']) * 100
-                : 0;
+            $typeRow = $row;
+            $typeLabel = $type
+                ? "{$type->number_type}: {$type->name}"
+                : "ប្រភេទ {$typeId}";
 
-            $this->writeTotalsRow($sheet, $chapterRow, $chapterTotals);
-            $sheet->getStyle("S{$chapterRow}:T{$chapterRow}")
+            $sheet->mergeCells("A{$typeRow}:E{$typeRow}");
+            $sheet->setCellValue("A{$typeRow}", $typeLabel);
+            $sheet->getStyle("A{$typeRow}:T{$typeRow}")->applyFromArray([
+                'font' => [
+                    'bold' => true,
+                    'name' => 'Khmer OS Battambang',
+                ],
+                'fill' => [
+                    'fillType' => \PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID,
+                    'startColor' => ['rgb' => 'D9E1F2'],
+                ],
+                'alignment' => [
+                    'vertical' => \PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_CENTER,
+                ],
+            ]);
+            $row++;
+
+            foreach ($chapters as $chapterNo => $accounts) {
+                $chapter = $chapterMap->get($chapterNo);
+                $chapterTotals = $this->initTotals();
+
+                $chapterRow = $row;
+                $sheet->setCellValue("A{$chapterRow}", $chapterNo);
+                $sheet->setCellValue("E{$chapterRow}", $chapter?->name);
+                $row++;
+
+                foreach ($accounts as $accountNo => $subAccounts) {
+                    $account = $accountMap->get($accountNo);
+                    $accountTotals = $this->initTotals();
+
+                    $accountRow = $row;
+                    $sheet->setCellValue("B{$accountRow}", $accountNo);
+                    $sheet->setCellValue("E{$accountRow}", $account?->name);
+                    $row++;
+
+                    foreach ($subAccounts as $accountSubNo => $items) {
+                        $accountSub = $accountSubMap->get($accountSubNo);
+                        $subTotals = $this->initTotals();
+
+                        $subRow = $row;
+                        $sheet->setCellValue("C{$subRow}", $accountSubNo);
+                        $sheet->setCellValue("E{$subRow}", $accountSub?->name);
+                        $row++;
+
+                        foreach ($items as $item) {
+                            $sheet->setCellValue("D{$row}", $item->begin_no);
+                            $sheet->setCellValue("E{$row}", $item->txtDescription);
+                            $sheet->setCellValue("F{$row}", $item->fin_law);
+
+                            // G -> N
+                            $currentLoan = (float) $item->current_loan;
+                            $internal    = (float) ($item->loan_internal_increase ?? 0);
+                            $unexpected  = (float) ($item->loan_unexpected_increase ?? 0);
+                            $additional  = (float) ($item->loan_additional_increase ?? 0);
+                            $totalInc    = (float) ($item->loan_total_increase ?? ($internal + $unexpected + $additional));
+                            $decrease    = (float) ($item->loan_decrease ?? 0);
+                            $editorial   = (float) ($item->loan_editorial ?? 0);
+
+                            if ($hasDateRange) {
+                                $newCreditStatus = $currentLoan + $totalInc - $decrease + $editorial;
+                            } else {
+                                $newCreditStatus = (float) ($item->new_credit_status ?? ($currentLoan + $totalInc - $decrease + $editorial));
+                            }
+
+                            $sheet->setCellValue("G{$row}", $currentLoan);
+                            $sheet->setCellValue("H{$row}", $internal);
+                            $sheet->setCellValue("I{$row}", $unexpected);
+                            $sheet->setCellValue("J{$row}", $additional);
+                            $sheet->setCellValue("K{$row}", $totalInc);
+                            $sheet->setCellValue("L{$row}", $decrease);
+                            $sheet->setCellValue("M{$row}", $editorial);
+                            $sheet->setCellValue("N{$row}", $newCreditStatus);
+
+                            // O -> Q (Handles is_archived = 2 & resets cleanly to 0 if mandates deleted)
+                            $totalBudget        = (float) ($item->budget ?? 0);
+                            $totalVoucherBudget = (float) ($item->total_voucher_budget ?? 0);
+
+                            if ($hasDateRange) {
+                                $start  = Carbon::parse($this->startDate);
+                                $end    = Carbon::parse($this->endDate);
+                                $months = $start->diffInMonths($end) + 1;
+
+                                if ($months > 1) {
+                                    $earlyBalance    = (float) ($item->early_budget ?? 0);
+                                    $applyValue      = (float) ($item->last_month_budget ?? 0);
+                                    $deadlineBalance = $totalBudget;
+                                } else {
+                                    $earlyBalance    = 0;
+                                    $applyValue      = $totalBudget;
+                                    $deadlineBalance = $totalBudget;
+                                }
+                            } else {
+                                $applyValue      = $totalBudget;
+                                $deadlineBalance = $totalVoucherBudget;
+                                $earlyBalance    = max(0, $deadlineBalance - $applyValue);
+                            }
+
+                            $sheet->setCellValue("O{$row}", $earlyBalance);
+                            $sheet->setCellValue("P{$row}", $applyValue);
+                            $sheet->setCellValue("Q{$row}", $deadlineBalance);
+
+                            // R -> T
+                            $credit = $newCreditStatus - $deadlineBalance;
+
+                            $lawAverage = (float) $item->fin_law != 0
+                                ? ($deadlineBalance / (float) $item->fin_law) * 100
+                                : 0;
+
+                            $lawCorrection = $newCreditStatus != 0
+                                ? ($deadlineBalance / $newCreditStatus) * 100
+                                : 0;
+
+                            $sheet->setCellValue("R{$row}", $credit);
+                            $sheet->setCellValue("S{$row}", $lawAverage);
+                            $sheet->setCellValue("T{$row}", $lawCorrection);
+                            $sheet->getStyle("S{$row}:T{$row}")
+                                ->getNumberFormat()
+                                ->setFormatCode('0.00"%"');
+
+                            $values = [
+                                'fin_law'             => (float) $item->fin_law,
+                                'current_loan'        => $currentLoan,
+                                'internal_increase'   => $internal,
+                                'unexpected_increase' => $unexpected,
+                                'additional_increase' => $additional,
+                                'total_increase'      => $totalInc,
+                                'decrease'            => $decrease,
+                                'editorial'           => $editorial,
+                                'new_credit_status'   => $newCreditStatus,
+                                'early_balance'       => $earlyBalance,
+                                'apply'               => $applyValue,
+                                'deadline_balance'    => $deadlineBalance,
+                                'credit'              => $credit,
+                                'law_average'         => $lawAverage,
+                                'law_correction'      => $lawCorrection,
+                            ];
+
+                            $this->addToTotals($subTotals, $values);
+                            $this->addToTotals($accountTotals, $values);
+                            $this->addToTotals($chapterTotals, $values);
+                            $this->addToTotals($typeTotals, $values);
+                            $this->addToTotals($grandTotals, $values);
+
+                            if ((int) ($type?->code ?? 0) === 4) {
+                                $this->addToTotals($capitalTotals, $values);
+                            } else {
+                                $this->addToTotals($currentTotals, $values);
+                            }
+
+                            $row++;
+                        }
+
+                        $this->finalizePercentages($subTotals);
+                        $this->writeTotalsRow($sheet, $subRow, $subTotals);
+                        $sheet->getStyle("S{$subRow}:T{$subRow}")->getNumberFormat()->setFormatCode('0.00"%"');
+                    }
+
+                    $this->finalizePercentages($accountTotals);
+                    $this->writeTotalsRow($sheet, $accountRow, $accountTotals);
+                    $sheet->getStyle("S{$accountRow}:T{$accountRow}")->getNumberFormat()->setFormatCode('0.00"%"');
+                }
+
+                $this->finalizePercentages($chapterTotals);
+                $this->writeTotalsRow($sheet, $chapterRow, $chapterTotals);
+                $sheet->getStyle("S{$chapterRow}:T{$chapterRow}")->getNumberFormat()->setFormatCode('0.00"%"');
+            }
+
+            // Write each Type's total onto its header row (e.g., ប្រភេទ១: បន្ទុកបុគ្គលិក)
+            $this->finalizePercentages($typeTotals);
+            $this->writeTotalsRow($sheet, $typeRow, $typeTotals);
+            $sheet->getStyle("S{$typeRow}:T{$typeRow}")->getNumberFormat()->setFormatCode('0.00"%"');
+        }
+
+        // Write ខ-ចំណាយមូលធន total row if any Capital Expenditure rows exist
+        if ($capitalHeaderRow !== null) {
+            $this->finalizePercentages($capitalTotals);
+            $this->writeTotalsRow($sheet, $capitalHeaderRow, $capitalTotals);
+            $sheet->getStyle("S{$capitalHeaderRow}:T{$capitalHeaderRow}")->getNumberFormat()->setFormatCode('0.00"%"');
+        }
+
+        // Write top summary header rows (Rows 14, 15, 16) AFTER the loop finishes calculating totals
+        $this->finalizePercentages($grandTotals);
+        $this->finalizePercentages($currentTotals);
+
+        $summaryHeaders = [
+            14 => [
+                'label'  => 'សរុបរួមចំណាយថវិកា (ក+ខ)',
+                'totals' => $grandTotals,
+                'fill'   => 'FCE4D6',
+            ],
+            15 => [
+                'label'  => 'ក-សរុបចំណាយចរន្ត (ក្រុមទី១+ក្រុមទី២)',
+                'totals' => $currentTotals,
+                'fill'   => 'D9E1F2',
+            ],
+            16 => [
+                'label'  => "ក្រុមទី១: ចំណាយចរន្ត ({$currentTypeCodes})",
+                'totals' => $currentTotals,
+                'fill'   => 'D9E1F2',
+            ],
+        ];
+
+        foreach ($summaryHeaders as $summaryRow => $info) {
+            $sheet->mergeCells("A{$summaryRow}:E{$summaryRow}");
+            $sheet->setCellValue("A{$summaryRow}", $info['label']);
+            $sheet->getStyle("A{$summaryRow}:T{$summaryRow}")->applyFromArray([
+                'font' => [
+                    'bold' => true,
+                    'name' => 'Khmer OS Battambang',
+                ],
+                'fill' => [
+                    'fillType' => \PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID,
+                    'startColor' => ['rgb' => $info['fill']],
+                ],
+                'alignment' => [
+                    'vertical' => \PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_CENTER,
+                ],
+            ]);
+
+            $this->writeTotalsRow($sheet, $summaryRow, $info['totals']);
+            $sheet->getStyle("S{$summaryRow}:T{$summaryRow}")
                 ->getNumberFormat()
                 ->setFormatCode('0.00"%"');
         }
 
-        $fileName = 'template_advance.xlsx';
+        $fileName = 'tb_mandate_report.xlsx';
 
         return response()->streamDownload(function () use ($spreadsheet) {
             $writer = new Xlsx($spreadsheet);
@@ -294,35 +411,43 @@ class BeginMandateExport
         ]);
     }
 
+    private function finalizePercentages(array &$totals): void
+    {
+        $totals['law_average'] = $totals['fin_law'] > 0
+            ? ($totals['deadline_balance'] / $totals['fin_law']) * 100
+            : 0;
+        $totals['law_correction'] = $totals['new_credit_status'] > 0
+            ? ($totals['deadline_balance'] / $totals['new_credit_status']) * 100
+            : 0;
+    }
+
     private function initTotals(): array
     {
         return [
-            'fin_law'            => 0,
-            'current_loan'       => 0,
-            'internal_increase'  => 0,
+            'fin_law'             => 0,
+            'current_loan'        => 0,
+            'internal_increase'   => 0,
             'unexpected_increase' => 0,
             'additional_increase' => 0,
-            'total_increase'     => 0,
-            'decrease'           => 0,
-            'editorial'          => 0,
-            'new_credit_status'  => 0,
-            'early_balance'      => 0,
-            'apply'              => 0,
-            'deadline_balance'   => 0,
-            'credit'             => 0,
-            'law_average'        => 0,
-            'law_correction'     => 0,
+            'total_increase'      => 0,
+            'decrease'            => 0,
+            'editorial'           => 0,
+            'new_credit_status'   => 0,
+            'early_balance'       => 0,
+            'apply'               => 0,
+            'deadline_balance'    => 0,
+            'credit'              => 0,
+            'law_average'         => 0,
+            'law_correction'      => 0,
         ];
     }
 
     private function addToTotals(array &$totals, array $values): void
     {
         foreach ($values as $key => $value) {
-
             if (!isset($totals[$key])) {
                 $totals[$key] = 0;
             }
-
             $totals[$key] += $value;
         }
     }

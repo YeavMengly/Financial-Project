@@ -1069,6 +1069,7 @@ class BudgetMandateController extends Controller
             $query->select([
                 'mandates.budget_no',
                 'begin_mandates.no as begin_no',
+                'begin_mandates.type_id',
                 'begin_mandates.chapter_id',
                 'begin_mandates.program_id',
                 'begin_mandates.account_sub_id',
@@ -1101,6 +1102,10 @@ class BudgetMandateController extends Controller
             }
 
             $query->orderBy('begin_mandates.program_id')
+                ->orderBy('begin_mandates.account_sub_id')
+                ->orderBy('begin_mandates.no');
+            $query->orderBy('begin_mandates.type_id')
+                ->orderBy('begin_mandates.program_id')
                 ->orderBy('begin_mandates.account_sub_id')
                 ->orderBy('begin_mandates.no');
 

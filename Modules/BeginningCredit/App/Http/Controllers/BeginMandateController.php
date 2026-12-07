@@ -7,6 +7,7 @@ use App\DataTables\BeginMandateDataTable;
 use App\Http\Controllers\Controller;
 use App\Models\Content\AccountSub;
 use App\Models\Content\Agency;
+use App\Models\Content\Chapter;
 use App\Models\BeginCredit\BeginCreditMandate;
 use App\Models\BeginCredit\BeginMandate;
 use App\Models\Content\Ministry;
@@ -147,8 +148,13 @@ class BeginMandateController extends Controller
                 ? ($deadline_balance / $new_credit_status) * 100
                 : 0;
 
+            $chapter = Chapter::where('no', substr($validatedData['cboSubAccount'], 0, 2))
+                ->where('ministry_id', $ministry->id)
+                ->first();
+
             $beginCredit = BeginMandate::create([
                 'ministry_id'       => $ministry->id,
+                'type_id'           => $chapter->type_id ?? null,
                 'agency_id'         => $validatedData['cboAgency'],
                 'program_id'        => $validatedData['cboProgram'],
                 'program_sub_id'    => $validatedData['cboProgramSub'],

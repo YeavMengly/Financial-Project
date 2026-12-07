@@ -77,9 +77,9 @@ class BeginVoucher extends Model
     {
         return $this->belongsTo(Agency::class, 'agency_id', 'id');
     }
-      public function type()
+    public function type()
     {
-        return $this->belongsTo(Type::class );
+        return $this->belongsTo(Type::class, 'type_id', 'id');
     }
 
     /**
