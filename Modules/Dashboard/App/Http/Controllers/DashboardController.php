@@ -416,15 +416,31 @@ class DashboardController extends Controller
         // =========================
         // MATERIAL ENTRY
         // =========================
+        // $materialEntry = MaterialEntry::query()
+        //     ->select(
+        //         DB::raw('MONTH(updated_at) as month'),
+        //         DB::raw('COUNT(DISTINCT p_name) as total_product'),
+        //         DB::raw('SUM(qty) as total_qty'),
+        //         DB::raw('SUM(total_price) as total_price')
+        //     )
+        //     ->whereYear('updated_at', now()->year)
+        //     ->groupBy(DB::raw('MONTH(updated_at)'))
+        //     ->orderBy('month')
+        //     ->get()
+        //     ->keyBy('month');
+        // =========================
+        // MATERIAL ENTRY
+        // =========================
         $materialEntry = MaterialEntry::query()
+            ->join('ministries', 'material_entries.ministry_id', '=', 'ministries.id')
             ->select(
-                DB::raw('MONTH(updated_at) as month'),
-                DB::raw('COUNT(DISTINCT p_name) as total_product'),
-                DB::raw('SUM(qty) as total_qty'),
-                DB::raw('SUM(total_price) as total_price')
+                DB::raw('MONTH(material_entries.updated_at) as month'),
+                DB::raw('COUNT(DISTINCT material_entries.p_name) as total_product'),
+                DB::raw('SUM(material_entries.qty) as total_qty'),
+                DB::raw('SUM(material_entries.total_price) as total_price')
             )
-            ->whereYear('updated_at', now()->year)
-            ->groupBy(DB::raw('MONTH(updated_at)'))
+            ->where('ministries.year', $year)
+            ->groupBy(DB::raw('MONTH(material_entries.updated_at)'))
             ->orderBy('month')
             ->get()
             ->keyBy('month');
@@ -433,15 +449,31 @@ class DashboardController extends Controller
         // =========================
         // MATERIAL RELEASE
         // =========================
+        // $materialRelease = MaterialRelease::query()
+        //     ->select(
+        //         DB::raw('MONTH(updated_at) as month'),
+        //         DB::raw('COUNT(DISTINCT p_name) as total_product'),
+        //         DB::raw('SUM(quantity_request) as total_qty'),
+        //         DB::raw('SUM(total_price) as total_price')
+        //     )
+        //     ->whereYear('updated_at', now()->year)
+        //     ->groupBy(DB::raw('MONTH(updated_at)'))
+        //     ->orderBy('month')
+        //     ->get()
+        //     ->keyBy('month');
+        // =========================
+        // MATERIAL RELEASE
+        // =========================
         $materialRelease = MaterialRelease::query()
+            ->join('ministries', 'material_releases.ministry_id', '=', 'ministries.id')
             ->select(
-                DB::raw('MONTH(updated_at) as month'),
-                DB::raw('COUNT(DISTINCT p_name) as total_product'),
-                DB::raw('SUM(quantity_request) as total_qty'),
-                DB::raw('SUM(total_price) as total_price')
+                DB::raw('MONTH(material_releases.updated_at) as month'),
+                DB::raw('COUNT(DISTINCT material_releases.p_name) as total_product'),
+                DB::raw('SUM(material_releases.quantity_request) as total_qty'),
+                DB::raw('SUM(material_releases.total_price) as total_price')
             )
-            ->whereYear('updated_at', now()->year)
-            ->groupBy(DB::raw('MONTH(updated_at)'))
+            ->where('ministries.year', $year)
+            ->groupBy(DB::raw('MONTH(material_releases.updated_at)'))
             ->orderBy('month')
             ->get()
             ->keyBy('month');

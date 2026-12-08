@@ -103,6 +103,7 @@ class BeginVoucherDataTable extends DataTable
             'clusters.decription',
             'begin_vouchers.created_at',
         ]);
+        $model->orderBy('begin_vouchers.created_at', 'asc');
 
         if (!$request->has('order')) {
             $model->orderBy('begin_vouchers.account_sub_id', 'asc')
