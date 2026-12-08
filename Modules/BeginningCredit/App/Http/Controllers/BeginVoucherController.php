@@ -783,7 +783,7 @@ class BeginVoucherController extends Controller
             ->with('budgetAllocationId', $budgetAllocationId);
     }
 
-    
+
     public function storeBudgetAllocation(Request $request, $params, $budgetAllocationId)
     {
         // 1. VALIDATE FIRST! (Do not lock the cache if validation fails)
