@@ -42,7 +42,7 @@ class EmployeeController extends Controller
         $validated = $request->validate(
             [
                 'id_number' => [
-                    'required',
+                    'nullable',
 
                 ],
                 'account_number' => [
@@ -81,7 +81,7 @@ class EmployeeController extends Controller
         try {
 
             Employee::firstOrCreate([
-                'id_number' => $validated['id_number'],
+                'id_number' => $validated['id_number'] ?? null,
                 'account_number' => $validated['account_number'],
                 'name_kh' => $validated['name_kh'],
                 'name_latin' => $validated['name_latin'],

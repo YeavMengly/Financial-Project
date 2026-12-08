@@ -55,7 +55,7 @@ class PublicService extends Model
     public function tapActivity(Activity $activity)
     {
         $agent = new Agent();
-        $activity->default_field    = "{$this->service_name} ";
+        $activity->default_field    = "{$this->service_code} ";
         $activity->log_name         = trans('menus.content.public.service');
         $platform = $agent->platform();
         $browser = $agent->browser();

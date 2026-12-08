@@ -78,7 +78,7 @@
                                 <div class="form-group mb-3">
                                     <label>លេខ{{ __('forms.id.number') }}</label>
 
-                                    <input type="number" class="form-control" name="id_number" required
+                                    <input type="number" class="form-control" name="id_number"
                                         data-pristine-required-message="សូមបញ្ចូលលេខអត្តសញ្ញាណ។" tabindex="1" />
                                 </div>
                             </div>

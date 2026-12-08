@@ -126,6 +126,15 @@
                         </div>
 
                         <div class="col-sm-2">
+                            <div class="form-group mb-3">
+                                <label for="description"
+                                    class="form-label font-size-13 text-muted">{{ __('menus.description') }}</label>
+                                <input type="text" class="form-control" name="desc" value="{{ request('desc') }}"
+                                    placeholder="{{ __('menus.description') }}" />
+                            </div>
+                        </div>
+
+                        <div class="col-sm-2">
                             <label for="button"
                                 class="form-label font-size-13 text-muted">{{ __('buttons.search') }}</label>
                             <div class="form-group mb-3 d-flex align-items-center gap-2">
@@ -283,6 +292,12 @@
                                         </span>
                                     </button>
 
+                                    <button type="button" class="btn btn-primary" data-bs-toggle="modal"
+                                        data-bs-target="#nationalLevel">
+                                        <i class="bx bx-history me-1"></i>
+                                        {{ __('buttons.national.level') }}
+                                    </button>
+
                                     <a class="btn btn-outline-secondary" href="{{ route('initialMission.index') }}">
                                         <i class="bx bx-arrow-back me-1"></i>
                                         {{ __('buttons.back') }}
@@ -393,42 +408,7 @@
                                                 <th width="150">សកម្មភាព</th>
                                             </tr>
                                         </thead>
-                                        {{-- <tbody>
-                                            @forelse ($exportLogs as $mission)
-                                                <tr>
-                                                    <td>{{ $loop->iteration }}</td>
-                                                    <td>
-                                                        <span class="badge bg-primary">
-                                                            ទូទាត់លើកទី{{ $loop->iteration }}
-                                                        </span>
-                                                    </td>
-                                                    <td class="text-end">
-                                                        {{ number_format($mission->total_amount ?? 0, 2) }}
-                                                    </td>
-                                                    <td>
-                                                        {{ $mission->paid_at ? \Carbon\Carbon::parse($mission->paid_at)->format('d/m/Y H:i:s') : '-' }}
-                                                    </td>
 
-                                                    <td class="text-center">
-                                                        {{ number_format($mission->mission_count) }}
-                                                    </td>
-                                                    <td>
-                                                        <button type="button"
-                                                            class="btn btn-sm btn-success btn-export-again"
-                                                            data-paid-at="{{ $mission->paid_at }}">
-                                                            <i class="bx bx-export"></i>
-                                                            ទាញយក
-                                                        </button>
-                                                    </td>
-                                                </tr>
-                                            @empty
-                                                <tr>
-                                                    <td colspan="6" class="text-center text-muted py-4">
-                                                        មិនមានប្រតិបត្តិទូទាត់ដែលបានទាញយកទេ។
-                                                    </td>
-                                                </tr>
-                                            @endforelse
-                                        </tbody> --}}
                                         <tbody id="paidHistoryTableBody">
                                             @forelse ($exportLogs as $mission)
                                                 <tr>
@@ -477,6 +457,67 @@
                     </div>
                 </div>
 
+                {{--  --}}
+                <div class="modal fade" id="nationalLevel" tabindex="-1" aria-labelledby="nationalLevelLabel"
+                    aria-hidden="true">
+
+                    <div class="modal-dialog modal-xl modal-dialog-centered">
+                        <div class="modal-content">
+
+                            <div class="modal-header">
+                                <h5 class="modal-title" id="nationalLevelLabel">
+                                    {{ __('buttons.national.level') }}
+                                </h5>
+
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"
+                                    aria-label="Close"></button>
+                            </div>
+
+                            <div class="modal-body">
+
+                                <div class="table-responsive">
+                                    <table class="table table-bordered table-hover align-middle">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th width="60">ល.រ</th>
+                                                <th>{{ __('tables.th.name') }}</th>
+                                                <th>{{ __('tables.th.province') }}</th>
+                                                <th>{{ __('tables.th.quantity') }}</th>
+                                                <th class="text-center">{{ __('tables.th.total') }}</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="nationLevelTableBody">
+                                            @forelse ($missions as $mission)
+                                                <tr>
+                                                    <td>{{ $loop->iteration }}</td>
+
+                                                    <td>{{ $mission->employee_name ?? '-' }}</td>
+
+                                                    <td>{{ $mission->province_name ?? '-' }}</td>
+
+                                                    <td class="text-center">
+                                                        {{ number_format($mission->employee_count ?? 0) }}
+                                                    </td>
+
+                                                    <td class="text-end">
+                                                        {{ number_format($mission->total_amount ?? 0, 2) }} រៀល
+                                                    </td>
+                                                </tr>
+                                            @empty
+                                                <tr>
+                                                    <td colspan="5" class="text-center text-muted py-4">
+                                                        មិនមានទិន្នន័យទេ។
+                                                    </td>
+                                                </tr>
+                                            @endforelse
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+                </div>
                 {{-- Dynamic title --}}
 
                 {{-- @endif --}}
@@ -611,7 +652,7 @@
     </script>
 
     <script>
-        $('#cboTodo, #cboStatus, #cboMissionType, #cboName ,#cboPosition, #cboLevel, #cboProvince, #start_date, #end_date,#start_index, #end_index')
+        $('#cboTodo, #cboStatus, #cboMissionType, #cboName ,#cboPosition, #cboLevel, #cboProvince, #start_date, #end_date,#start_index, #end_index, #desc')
             .on(
                 'change keyup',
                 function() {
@@ -711,6 +752,7 @@
             let cboProvince = $('#cboProvince').val();
             let startDate = $('#start_date').val();
             let endDate = $('#end_date').val();
+            let desc = $('#desc').val();
 
             if (cboTodo) {
                 params.append('cboTodo', cboTodo);
@@ -734,6 +776,10 @@
 
             if (endDate) {
                 params.append('end_date', endDate);
+            }
+
+            if (desc) {
+                params.append('desc', desc);
             }
 
             let queryString = params.toString();

@@ -56,12 +56,6 @@ Route::get(
     [MissionController::class, 'getPaymentAccount']
 )->name('missions.paymentAccount');
 
-// Route::post(
-//     '/missions/{params}/payment-status/export-history',
-//     [MissionController::class, 'savePaymentStatusExportHistory']
-// )->name('missions.payment-status.export-history');
-
-// Payment Draft
 Route::post(
     '/payment-draft/save/{params}',
     [MissionController::class, 'savePaymentDraft']

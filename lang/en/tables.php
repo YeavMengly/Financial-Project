@@ -154,5 +154,12 @@ return [
 
   'th.mission.employee.count' => 'ចំនួនសមាជិក',
   'th.mission.type' => 'ប្រភេទបេសកកម្ម',
-  'th.time.date' => 'រយៈពេល'
+  'th.time.date' => 'រយៈពេល',
+
+  // Settlement
+  'th.system_name' => 'ឈ្មោះប្រព័ន្ធ',
+  'th.bank_code' => 'លេខកូដធនាគារ',
+  'th.report_name' => 'ឈ្មោះរបាយការណ៍',
+  'th.report_date' => 'កាលបរិច្ឆេទរបាយការណ៍',
+
 ];

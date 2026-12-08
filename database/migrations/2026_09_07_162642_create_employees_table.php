@@ -18,6 +18,7 @@ return new class extends Migration
             $table->string('account_number', 15)->nullable();
             $table->string('name_kh', 50)->nullable();
             $table->string('name_latin', 50)->nullable();
+            $table->unsignedBigInteger('province_id')->nullable();
             $table->timestamps();
             $table->softDeletes();
         });

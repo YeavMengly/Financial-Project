@@ -21,7 +21,8 @@ class Employee extends Model
         'account_number',
         'name_kh',
         'name_latin',
-        'position_id'
+        'position_id',
+        'province_id'
     ];
     public function getActivitylogOptions(): LogOptions
     {
