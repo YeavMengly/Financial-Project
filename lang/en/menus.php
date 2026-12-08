@@ -65,6 +65,7 @@ return [
     'royalty.voucher' => 'សលាកបត្ររជ្ជទេយ្យ',
     'royalty.mandate' => 'អាណត្តិរជ្ជទេយ្យ',
     'missions' => 'បេសកកម្ម',
+    'national.level' => 'មូលដ្ឋានថ្នាក់ជាតិ',
     'training' => 'ប្រជុំ និង បណ្ដុះបណ្ដាល',
     'payment' => 'ទូទាត់',
     'direct.payment' => 'ទូទាត់ត្រង់',
@@ -100,6 +101,7 @@ return [
     'remain' => 'នៅសល់',
     'inventory' => 'សារពើភ័ណ្ឌ',
     'not.inventory' => 'មិនមែនសារពើភ័ណ្ឌ',
+    'invoice' => 'វិក្កយបត្រ',
 
     // Duel
     'duel' => 'ប្រេងឥន្ធនៈ',
@@ -160,5 +162,18 @@ return [
     'end_date' => 'ថ្ងៃបញ្ចប់',
 
     'revenue' => 'ការអនុវត្ដចំណូល',
+
+    // Mission
+    'dashboard.unpaid' => '១. ផ្ទាំងគ្រប់គ្រងការមិនទាន់ទូទាត់',
+    'dashboard.pending' => '២. ផ្ទាំងគ្រប់គ្រងការទូទាត់',
+    'dashboard.paid' => '៣. ផ្ទាំងគ្រប់គ្រងការទូទាត់',
+
+    'unpaidMissionCount' => 'ចំនួនបេសកកម្មមិនទាន់ទូទាត់',
+    'pendingMissionCount' => 'ចំនួនបេសកកម្មគ្រោងទូទាត់',
+    'paidMissionCount' => 'ចំនួនបេសកកម្មទូទាត់',
+
+    'unpaidTotalAmount' => 'ទឹកប្រាក់សរុបមិនទាន់ទូទាត់',
+    'pendingTotalAmount' => 'ទឹកប្រាក់សរុបគ្រោងទូទាត់',
+    'paidTotalAmount' => 'ទឹកប្រាក់សរុបមិនទាន់ទូទាត់',
 
 ];

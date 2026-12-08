@@ -267,6 +267,10 @@ class MissionDataTable extends DataTable
             );
         }
 
+        if ($request->filled('desc')) {
+            $model->where('missions.description', 'like', "%{$request->desc}%");
+        }
+
         $startIndex = (int) $request->input('start_index', 1);
         $endIndex = (int) $request->input('end_index', 0);
 
@@ -411,6 +415,7 @@ class MissionDataTable extends DataTable
                 d.end_date       = $("#end_date").val();
                 d.start_index    = $("#start_index").val();
                 d.end_index      = $("#end_index").val();
+                d.desc      = $("#desc").val();
 
                 // Mission combination search
                 d.combination_search = window.combinationSearchActive ? 1 : 0;

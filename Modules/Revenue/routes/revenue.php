@@ -8,7 +8,7 @@ Route::middleware('PermissionCheck')
     ->group(function () {
 
         // Initial Revenue
-        Route::get('/', 'getIndex')
+        Route::get('/settlement', 'getIndex')
             ->name('initialRevenue.index');
 
         // Revenue listing

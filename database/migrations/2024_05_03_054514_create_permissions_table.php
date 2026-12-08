@@ -63,21 +63,21 @@ return new class extends Migration
                 'delete' => 'budgetMandate.destroy',
             ],
 
-            'expenditure.procurement'                  => [
-                'show'   => 'initialProcurement.index',
-                'view'   => 'budgetProcurement.index',
-                'create' => 'budgetProcurement.create',
-                'edit'   => 'budgetProcurement.edit',
-                'delete' => 'budgetProcurement.destroy',
-            ],
+            // 'expenditure.procurement'                  => [
+            //     'show'   => 'initialProcurement.index',
+            //     'view'   => 'budgetProcurement.index',
+            //     'create' => 'budgetProcurement.create',
+            //     'edit'   => 'budgetProcurement.edit',
+            //     'delete' => 'budgetProcurement.destroy',
+            // ],
 
-            'advance.payment'                  => [
-                'show'   => 'initialAdvancePayment.index',
-                'view'   => 'budgetAdvancePayment.index',
-                'create' => 'budgetAdvancePayment.create',
-                'edit'   => 'budgetAdvancePayment.edit',
-                'delete' => 'budgetAdvancePayment.destroy',
-            ],
+            // 'advance.payment'                  => [
+            //     'show'   => 'initialAdvancePayment.index',
+            //     'view'   => 'budgetAdvancePayment.index',
+            //     'create' => 'budgetAdvancePayment.create',
+            //     'edit'   => 'budgetAdvancePayment.edit',
+            //     'delete' => 'budgetAdvancePayment.destroy',
+            // ],
 
             'payment'                  => [
                 'show'   => 'initialVoucher.index',
@@ -87,49 +87,49 @@ return new class extends Migration
                 'delete' => 'budgetVoucher.destroy',
             ],
 
-            'expense.record.book'                  => [
-                'show'   => 'initialDirectPayment.expenseRecord.index',
-                'view'   => 'budgetDirectPayment.expenseRecord.index',
-                'create' => 'budgetDirectPayment.expenseRecord.create',
-                'edit'   => 'budgetDirectPayment.expenseRecord.edit',
-                'delete' => 'budgetDirectPayment.expenseRecord.destroy',
-            ],
+            // 'expense.record.book'                  => [
+            //     'show'   => 'initialDirectPayment.expenseRecord.index',
+            //     'view'   => 'budgetDirectPayment.expenseRecord.index',
+            //     'create' => 'budgetDirectPayment.expenseRecord.create',
+            //     'edit'   => 'budgetDirectPayment.expenseRecord.edit',
+            //     'delete' => 'budgetDirectPayment.expenseRecord.destroy',
+            // ],
 
-            'payment.deadline'                  => [
-                'show'   => 'initialDirectPayment.paymentDeadline.index',
-                'view'   => 'budgetDirectPayment.paymentDeadline.index',
-                'create' => 'budgetDirectPayment.paymentDeadline.create',
-                'edit'   => 'budgetDirectPayment.paymentDeadline.edit',
-                'delete' => 'budgetDirectPayment.paymentDeadline.destroy',
-            ],
+            // 'payment.deadline'                  => [
+            //     'show'   => 'initialDirectPayment.paymentDeadline.index',
+            //     'view'   => 'budgetDirectPayment.paymentDeadline.index',
+            //     'create' => 'budgetDirectPayment.paymentDeadline.create',
+            //     'edit'   => 'budgetDirectPayment.paymentDeadline.edit',
+            //     'delete' => 'budgetDirectPayment.paymentDeadline.destroy',
+            // ],
 
             // Royalty
 
-            'royalty.voucher'                  => [
-                'show'   => 'initialRoyaltyVoucher.index',
-                'view'   => 'royaltyVoucher.index',
-                'create' => 'royaltyVoucher.create',
-                'edit'   => 'royaltyVoucher.edit',
-                'delete' => 'royaltyVoucher.destroy',
-            ],
+            // 'royalty.voucher'                  => [
+            //     'show'   => 'initialRoyaltyVoucher.index',
+            //     'view'   => 'royaltyVoucher.index',
+            //     'create' => 'royaltyVoucher.create',
+            //     'edit'   => 'royaltyVoucher.edit',
+            //     'delete' => 'royaltyVoucher.destroy',
+            // ],
 
-            'royalty.mandate'                  => [
-                'show'   => 'initialRoyaltyMandate.index',
-                'view'   => 'royaltyMandate.index',
-                'create' => 'royaltyMandate.create',
-                'edit'   => 'royaltyMandate.edit',
-                'delete' => 'royaltyMandate.destroy',
-            ],
+            // 'royalty.mandate'                  => [
+            //     'show'   => 'initialRoyaltyMandate.index',
+            //     'view'   => 'royaltyMandate.index',
+            //     'create' => 'royaltyMandate.create',
+            //     'edit'   => 'royaltyMandate.edit',
+            //     'delete' => 'royaltyMandate.destroy',
+            // ],
 
             // Training
 
-            'training'                  => [
-                'show'   => 'initialTraining.index',
-                'view'   => 'training.index',
-                'create' => 'training.create',
-                'edit'   => 'training.edit',
-                'delete' => 'training.destroy',
-            ],
+            // 'training'                  => [
+            //     'show'   => 'initialTraining.index',
+            //     'view'   => 'training.index',
+            //     'create' => 'training.create',
+            //     'edit'   => 'training.edit',
+            //     'delete' => 'training.destroy',
+            // ],
 
             // Duel
             'duel.entry'                  => [
@@ -247,6 +247,14 @@ return new class extends Migration
                 'delete' => 'agency.destroy',
             ],
 
+            'content.agency'                  => [
+                'show'   => 'initialAgency.index',
+                'view'   => 'agency.index',
+                'create' => 'agency.create',
+                'edit'   => 'agency.edit',
+                'delete' => 'agency.destroy',
+            ],
+
             'content.expense.type'                  => [
                 'view'   => 'expenseType.index',
                 'create' => 'expenseType.create',
@@ -279,6 +287,23 @@ return new class extends Migration
                 'create' => 'missions.create',
                 'edit'   => 'missions.edit',
                 'delete' => 'missions.destroy',
+            ],
+
+            // Revenue and Public Service
+            'content.public.service'                  => [
+                'show'   => 'initialPublicService.index',
+                'view'   => 'publicServices.index',
+                'create' => 'publicServices.create',
+                'edit'   => 'publicServices.edit',
+                'delete' => 'publicServices.destroy',
+            ],
+
+            'revenue'                  => [
+                'show'   => 'initialRevenue.index',
+                'view'   => 'revenue.index',
+                'create' => 'revenue.create',
+                'edit'   => 'revenue.edit',
+                'delete' => 'revenue.destroy',
             ],
         ];
 

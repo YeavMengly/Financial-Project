@@ -505,7 +505,7 @@ class BudgetMandateController extends Controller
                 'attachments'            => $filePath,
                 'transaction_date'       => $validated['transactionDate'],
                 'request_date'           => $validated['requestDate'],
-                'legal_date'             => $budgetVoucher->legal_date ?? null,
+                'legal_date'             => $legalDate,
             ]);
 
             $this->recalculateAndSaveReport($beginMandate);
