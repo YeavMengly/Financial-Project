@@ -15,7 +15,7 @@
                     </li>
                 @endif
 
-                @if (auth()->user()->role_id == 1)
+                {{-- @if (auth()->user()->role_id == 1) --}}
                     {{-- ========== Dashboard Second For Revenue ========== --}}
                     @if (hasPermission('revenue.index'))
                         <li class="{{ Request::routeIs('dashboardSecond.*') ? 'mm-active' : '' }}">
@@ -62,7 +62,7 @@
                         </li>
                     @endif
 
-                @endif
+                {{-- @endif --}}
 
                 {{-- ========== Credit ========== --}}
                 <li class="menu-title" data-key="t-inventory">{{ __('menus.not.inventory') }}</li>
@@ -186,13 +186,13 @@
                 {{-- </li> --}}
                 {{-- Reneue --}}
                 @if (hasPermission('revenue.index'))
-                    <li>
+                    {{-- <li>
                         <a href="{{ route('initialRevenue.index') }}"
                             class="{{ Request::routeIs('revenue.*') ? 'active' : '' }}">
                             <i data-feather="sliders"></i>
                             <span data-key="t-duel-entry">ចំណូលសេវាសាធារណៈ</span>
                         </a>
-                    </li>
+                    </li> --}}
                 @endif
                 {{-- ========== Missions ========== --}}
                 @php
