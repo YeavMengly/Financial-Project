@@ -649,6 +649,7 @@ class BeginVoucherController extends Controller
 
     public function exportReport(Request $request, $params)
     {
+        loadRunUnlimitedTime();
         try {
             $ministryId = decode_params($params);
 
