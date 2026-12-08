@@ -724,37 +724,33 @@ class BeginVoucherController extends Controller
 
             $query = BeginVoucher::query()
                 ->join('types', 'begin_vouchers.type_id', '=', 'types.id')
+                ->leftJoin('agency_assignments', 'begin_vouchers.agency_id', '=', 'agency_assignments.id')
+                ->leftJoin('account_subs', 'begin_vouchers.account_sub_id', '=', 'account_subs.id')
                 ->where('begin_vouchers.ministry_id', $ministryId)
-                ->select('begin_vouchers.*', 'types.name as type_name',);
+                ->select('begin_vouchers.*', 'types.name as type_name');
 
             if ($request->filled('agency')) {
-                $query->where('agency_id', $request->agency);
+                $query->where('agency_assignments.agency_id', $request->agency);
+            }
+
+            if ($request->filled('chapter')) {
+                $query->where('begin_vouchers.chapter_id', $request->chapter);
             }
 
             if ($request->filled('account')) {
-                $query->where('account_id', $request->account);
+                $query->where('begin_vouchers.account_id', $request->account);
             }
 
             if ($request->filled('accountSub')) {
-                $query->where('account_sub_id', $request->accountSub);
+                $query->where(function ($q) use ($request) {
+                    $q->where('begin_vouchers.account_sub_id', $request->accountSub)
+                        ->orWhere('account_subs.no', $request->accountSub);
+                });
             }
 
-            if ($request->filled('cluster')) {
-                $query->where('cluster_id', $request->cluster);
-            }
-
-            if ($request->filled('txtDescription')) {
-                $query->where('txtDescription', 'like', "%{$request->txtDescription}%");
-            }
-
-            $query->orderBy('created_at', 'DESC');
+            $query->orderBy('begin_vouchers.created_at', 'DESC');
 
             $data = $query->get();
-
-            Log::info('Exported BeginVoucher Count', [
-                'ministry_id' => $ministryId,
-                'count'       => $data->count(),
-            ]);
 
             if ($data->isEmpty()) {
                 flash()
@@ -766,10 +762,8 @@ class BeginVoucherController extends Controller
                 return redirect()->route('beginVoucher.index', $params);
             }
 
-            // Pass filtered data + ministry id into export
             $export = new AnnualReport($data, $ministryId);
 
-            // you can pass $request if you want to use date filters/text in header
             return $export->export($request);
         } catch (\Throwable $e) {
             Log::error('Export Error: ' . $e->getMessage(), [
@@ -785,7 +779,6 @@ class BeginVoucherController extends Controller
             return redirect()->route('beginVoucher.index', $params);
         }
     }
-
     /**
      * Budget Allocation Section.
      */
