@@ -110,17 +110,12 @@ class BudgetVoucherDataTable extends DataTable
 
         if ($request->cboTodo) {
             if ($request->cboTodo == 2) {
-                $model->where('budget_vouchers.is_archived', 1)
-                    ->where('budget_vouchers.status', '!=', 'done');
+                $model->where('budget_vouchers.is_archived', 1);
             } elseif ($request->cboTodo == 3) {
                 $model->where('budget_vouchers.is_archived', 2);
             }
         } else {
-            $model->where('budget_vouchers.is_archived', 1)
-                ->where(function ($q) {
-                    $q->whereNull('budget_vouchers.status')
-                        ->orWhere('budget_vouchers.status', '!=', 'done');
-                });
+            $model->where('budget_vouchers.is_archived', 2);
         }
 
         if ($request->filled('cboProgram')) {

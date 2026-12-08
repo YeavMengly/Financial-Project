@@ -530,17 +530,15 @@ class BudgetMandateController extends Controller
 
             $totalBudget = $dataCheck->sum('budget');
 
-            $voucherBudget = round((float) $budgetVoucher->budget, 2);
-            $mandateTotal  = round((float) $totalBudget, 2);
-
-            if ($voucherBudget !== $mandateTotal) {
+            // Compare status update between budget-voucher and budget-mandate.
+            if ($budgetVoucher->budget != $totalBudget) {
                 $budgetVoucher->update([
-                    'status'      => 'todo',
+                    'status' => 'todo',
                     'is_archived' => 1,
                 ]);
             } else {
                 $budgetVoucher->update([
-                    'status'      => 'done',
+                    'status' => 'done',
                     'is_archived' => 2,
                 ]);
             }
