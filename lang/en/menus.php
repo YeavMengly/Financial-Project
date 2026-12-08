@@ -36,6 +36,7 @@ return [
     'content.employee' => 'មន្ត្រីរាជការ',
     'content.province'  =>  'រាជធានី / ខេត្ត',
     'content.missions'  =>  'បេសកកម្ម',
+    'content.public.service'  =>  'កំណត់មុខងារសេវាសាធារណៈ',
 
     'description' => 'បរិយាយ',
     'type' => 'ប្រភេទ',
@@ -52,6 +53,7 @@ return [
     'mandate' => 'អាណត្តិ',
     'number.voucher' => 'សលាកបត្រ',
     'number.mandate' => 'អាណត្តិ',
+    'public.service' => 'សេវាសាធារណៈ',
 
     'expenditure.guarantee' => 'ធានាចំណាយ',
     'expenditure.procurement' => 'ធានាចំណាយលទ្ធកម្ម',
@@ -63,6 +65,7 @@ return [
     'royalty.voucher' => 'សលាកបត្ររជ្ជទេយ្យ',
     'royalty.mandate' => 'អាណត្តិរជ្ជទេយ្យ',
     'missions' => 'បេសកកម្ម',
+    'national.level' => 'មូលដ្ឋានថ្នាក់ជាតិ',
     'training' => 'ប្រជុំ និង បណ្ដុះបណ្ដាល',
     'payment' => 'ទូទាត់',
     'direct.payment' => 'ទូទាត់ត្រង់',
@@ -97,6 +100,8 @@ return [
     'release' => 'បញ្ចេញ',
     'remain' => 'នៅសល់',
     'inventory' => 'សារពើភ័ណ្ឌ',
+    'not.inventory' => 'មិនមែនសារពើភ័ណ្ឌ',
+    'invoice' => 'វិក្កយបត្រ',
 
     // Duel
     'duel' => 'ប្រេងឥន្ធនៈ',
@@ -157,5 +162,18 @@ return [
     'end_date' => 'ថ្ងៃបញ្ចប់',
 
     'revenue' => 'ការអនុវត្ដចំណូល',
+
+    // Mission
+    'dashboard.unpaid' => '១. ផ្ទាំងគ្រប់គ្រងការមិនទាន់ទូទាត់',
+    'dashboard.pending' => '២. ផ្ទាំងគ្រប់គ្រងការទូទាត់',
+    'dashboard.paid' => '៣. ផ្ទាំងគ្រប់គ្រងការទូទាត់',
+
+    'unpaidMissionCount' => 'ចំនួនបេសកកម្មមិនទាន់ទូទាត់',
+    'pendingMissionCount' => 'ចំនួនបេសកកម្មគ្រោងទូទាត់',
+    'paidMissionCount' => 'ចំនួនបេសកកម្មទូទាត់',
+
+    'unpaidTotalAmount' => 'ទឹកប្រាក់សរុបមិនទាន់ទូទាត់',
+    'pendingTotalAmount' => 'ទឹកប្រាក់សរុបគ្រោងទូទាត់',
+    'paidTotalAmount' => 'ទឹកប្រាក់សរុបមិនទាន់ទូទាត់',
 
 ];

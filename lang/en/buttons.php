@@ -40,5 +40,6 @@ return [
     'action' => 'សកម្មភាព',
     'back' => 'ត្រឡប់វិញ',
 
-    'budget.allocation' => 'ការបែងចែកឥណទាន'
+    'budget.allocation' => 'ការបែងចែកឥណទាន',
+    'national.level' => 'ថ្នាក់ក្រោមជាតិ'
 ];
