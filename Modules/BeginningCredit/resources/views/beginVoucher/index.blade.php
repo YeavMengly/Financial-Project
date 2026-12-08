@@ -101,10 +101,9 @@
                                 class="btn btn-success d-flex align-items-center px-3">
                                 <i class="bx bx-download me-1"></i> {{ __('buttons.download') }}
                             </a> --}}
-                            <a href="{{ route(
-                                'beginVoucher.exportReport',
-                                array_merge(['params' => $params], request()->only(['agency', 'account', 'accountSub', 'no', 'txtDescription'])),
-                            ) }}"
+                            <a id="btnExportReport"
+                                data-url="{{ route('beginVoucher.exportReport', ['params' => $params]) }}"
+                                href="{{ route('beginVoucher.exportReport', ['params' => $params]) }}"
                                 class="btn btn-success d-inline-flex align-items-center px-3 text-nowrap">
                                 <i class="bx bx-download me-1"></i>
                                 {{ __('buttons.download') }}
@@ -234,10 +233,24 @@
         // Reset button
         $('#btnReset').on('click', function() {
             $('#filter')[0].reset();
-
             $('#agency, #chapter, #account, #accountSub').val('').trigger('change');
-
             $('#beginvoucher-table').DataTable().ajax.reload();
+        });
+
+        // Intercept Download click and append active filter values
+        $('#btnExportReport').on('click', function(e) {
+            e.preventDefault();
+
+            const baseUrl = $(this).data('url');
+            const params = new URLSearchParams();
+
+            if ($('#agency').val()) params.append('agency', $('#agency').val());
+            if ($('#chapter').val()) params.append('chapter', $('#chapter').val());
+            if ($('#account').val()) params.append('account', $('#account').val());
+            if ($('#accountSub').val()) params.append('accountSub', $('#accountSub').val());
+
+            const query = params.toString();
+            window.location.href = query ? `${baseUrl}?${query}` : baseUrl;
         });
     </script>
 

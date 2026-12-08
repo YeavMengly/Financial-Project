@@ -664,76 +664,6 @@ class BeginVoucherController extends Controller
         $data->save();
     }
 
-    // Export Data to Excel
-    public function export(Request $request, $params)
-    {
-        try {
-            $ministryId = decode_params($params);
-
-            // Base query: full BeginVoucher models
-            $query = BeginVoucher::query()
-                ->where('ministry_id', $ministryId);
-
-            // Apply the same filters as in DataTable::query()
-            if ($request->filled('agency')) {
-                $query->where('agency_id', $request->agency);
-            }
-
-            if ($request->filled('account')) {
-                $query->where('account_id', $request->account);
-            }
-
-            if ($request->filled('accountSub')) {
-                $query->where('account_sub_id', $request->accountSub);
-            }
-
-            if ($request->filled('cluster')) {
-                $query->where('cluster_id', $request->cluster);
-            }
-
-            if ($request->filled('txtDescription')) {
-                $query->where('txtDescription', 'like', "%{$request->txtDescription}%");
-            }
-
-            $query->orderBy('created_at', 'DESC');
-
-            $data = $query->get();
-
-            Log::info('Exported BeginVoucher Count', [
-                'ministry_id' => $ministryId,
-                'count'       => $data->count(),
-            ]);
-
-            if ($data->isEmpty()) {
-                flash()
-                    ->translate('en')
-                    ->option('timeout', 2000)
-                    ->error('មិនមានទិន្នន័យសម្រាប់នាំចេញទេ!', 'បញ្ហា')
-                    ->flash();
-
-                return redirect()->route('beginVoucher.index', $params);
-            }
-
-            // Pass filtered data + ministry id into export
-            $export = new ReportBook($data, $ministryId);
-
-            // you can pass $request if you want to use date filters/text in header
-            return $export->export($request);
-        } catch (\Throwable $e) {
-            Log::error('Export Error: ' . $e->getMessage(), [
-                'trace' => $e->getTraceAsString(),
-            ]);
-
-            flash()
-                ->translate('en')
-                ->option('timeout', 2000)
-                ->error('បញ្ហាក្នុងការនាំចេញទិន្នន័យ: ' . $e->getMessage(), 'បញ្ហា')
-                ->flash();
-
-            return redirect()->route('beginVoucher.index', $params);
-        }
-    }
-
     public function exportReport(Request $request, $params)
     {
         try {
@@ -741,40 +671,33 @@ class BeginVoucherController extends Controller
 
             $query = BeginVoucher::query()
                 ->join('types', 'begin_vouchers.type_id', '=', 'types.id')
+                ->leftJoin('agency_assignments', 'begin_vouchers.agency_id', '=', 'agency_assignments.id')
+                ->leftJoin('account_subs', 'begin_vouchers.account_sub_id', '=', 'account_subs.id')
                 ->where('begin_vouchers.ministry_id', $ministryId)
-                ->select('begin_vouchers.*');
+                ->select('begin_vouchers.*', 'types.name as type_name');
 
             if ($request->filled('agency')) {
-                $query->where('agency_id', $request->agency);
+                $query->where('agency_assignments.agency_id', $request->agency);
+            }
+
+            if ($request->filled('chapter')) {
+                $query->where('begin_vouchers.chapter_id', $request->chapter);
             }
 
             if ($request->filled('account')) {
-                $query->where('account_id', $request->account);
+                $query->where('begin_vouchers.account_id', $request->account);
             }
 
             if ($request->filled('accountSub')) {
-                $query->where('account_sub_id', $request->accountSub);
+                $query->where(function ($q) use ($request) {
+                    $q->where('begin_vouchers.account_sub_id', $request->accountSub)
+                        ->orWhere('account_subs.no', $request->accountSub);
+                });
             }
 
-            if ($request->filled('cluster')) {
-                $query->where('cluster_id', $request->cluster);
-            }
-
-            if ($request->filled('txtDescription')) {
-                $query->where('txtDescription', 'like', "%{$request->txtDescription}%");
-            }
-
-            // $query->orderBy('created_at', 'DESC');
-            // Sort by type order and then by the voucher's own date, both qualified
-            $query->orderBy('types.number_type')
-                ->orderBy('begin_vouchers.created_at', 'DESC');
+            $query->orderBy('begin_vouchers.created_at', 'DESC');
 
             $data = $query->get();
-
-            Log::info('Exported BeginVoucher Count', [
-                'ministry_id' => $ministryId,
-                'count'       => $data->count(),
-            ]);
 
             if ($data->isEmpty()) {
                 flash()
@@ -786,10 +709,8 @@ class BeginVoucherController extends Controller
                 return redirect()->route('beginVoucher.index', $params);
             }
 
-            // Pass filtered data + ministry id into export
             $export = new AnnualReport($data, $ministryId);
 
-            // you can pass $request if you want to use date filters/text in header
             return $export->export($request);
         } catch (\Throwable $e) {
             Log::error('Export Error: ' . $e->getMessage(), [
@@ -805,7 +726,6 @@ class BeginVoucherController extends Controller
             return redirect()->route('beginVoucher.index', $params);
         }
     }
-
     /**
      * Budget Allocation Section.
      */
@@ -863,87 +783,7 @@ class BeginVoucherController extends Controller
             ->with('budgetAllocationId', $budgetAllocationId);
     }
 
-    // public function storeBudgetAllocation(Request $request, $params, $budgetAllocationId)
-    // {
 
-    //     // 1. Create Cache Lock Signature to prevent duplicate concurrent requests
-    //     $userId = auth()->check() ? auth()->id() : request()->ip();
-    //     $requestSignature = 'budget_allocation_store_' . $userId . '_' . md5(json_encode($request->except('_token')));
-
-    //     // 2. Lock for 10 seconds
-    //     if (!\Illuminate\Support\Facades\Cache::add($requestSignature, true, 10)) {
-    //         flash()
-    //             ->translate('en')
-    //             ->option('timeout', 2000)
-    //             ->error('Please wait, your request is already being processed.', 'Warning')
-    //             ->flash();
-
-    //         return back()->withInput();
-    //     }
-
-    //     $validatedData = $request->validate([
-    //         'amount'         => 'required|numeric|min:0.01',
-    //         'cboHeaderExpenseType' => 'required|exists:header_expenses_type,id',
-    //         'rounds'         => 'nullable|integer|min:1|max:4', // Validate as single integer
-    //     ]);
-
-    //     DB::beginTransaction();
-    //     try {
-    //         // 1. Fetch Ministry & Voucher
-    //         $ministry = Ministry::where('id', decode_params($params))->first();
-    //         $beginVoucher = BeginVoucher::where('id', decode_params($budgetAllocationId))
-    //             ->where('ministry_id', $ministry->id)
-    //             ->first();
-
-    //         if (!$beginVoucher) {
-    //             throw new \Exception('រកមិនឃើញឥណទានដើមគ្រាឡើយ');
-    //         }
-
-    //         // 2. Check remaining budget limit
-    //         $currentAllocated = BudgetAllocation::where('ministry_id', $ministry->id)
-    //             ->where('budget_begin_voucher_id', $beginVoucher->id)
-    //             ->sum('amount');
-
-    //         $remainingBudget = (float) $beginVoucher->fin_law - $currentAllocated;
-
-    //         if ($validatedData['amount'] > $remainingBudget) {
-    //             throw new \Exception('ទឹកប្រាក់បែងចែកលើសពីច្បាប់ហិរញ្ញវត្ថុដែលនៅសល់ (' . number_format($remainingBudget) . ')');
-    //         }
-
-    //         // 3. Save new allocation
-    //         BudgetAllocation::create([
-    //             'ministry_id'             => $ministry->id,
-    //             'budget_begin_voucher_id' => $beginVoucher->id,
-    //             'budget_header_expense_type_id'  => $validatedData['cboHeaderExpenseType'],
-    //             'amount'                  => $validatedData['amount'],
-    //             'rounds'                  => $validatedData['rounds'], // Saves as 1, 2, 3, 4, or null
-    //         ]);
-
-    //         DB::commit();
-
-    //         flash()
-    //             ->translate('en')
-    //             ->option('timeout', 1000)
-    //             ->success('success_msg', 'successful')
-    //             ->flash();
-
-    //         return redirect()->route('budgetAllocation.index', [
-    //             'params'             => $params,
-    //             'budgetAllocationId' => $budgetAllocationId,
-    //         ]);
-    //     } catch (\Exception $e) {
-    //         DB::rollBack();
-    //         Log::error('BudgetAllocation Store Error: ' . $e->getMessage());
-
-    //         flash()
-    //             ->translate('en')
-    //             ->option('timeout', 3000)
-    //             ->error('បញ្ហាក្នុងការរក្សាទុក: ' . $e->getMessage(), 'បញ្ហា')
-    //             ->flash();
-
-    //         return redirect()->back()->withInput();
-    //     }
-    // }
     public function storeBudgetAllocation(Request $request, $params, $budgetAllocationId)
     {
         // 1. VALIDATE FIRST! (Do not lock the cache if validation fails)
