@@ -55,7 +55,7 @@
                         <div></div>
                         <div class="d-flex align-items-center gap-2">
                             <!-- Filter Year -->
-                           <select id="yearFilter" name="yearFilter" class="form-select">
+                            <select id="yearFilter" name="yearFilter" class="form-select">
                                 @foreach ($ministries->unique('year') as $ministry)
                                     <option value="{{ $ministry->year }}" data-ministry-id="{{ $ministry->id }}"
                                         {{ $ministry->year == $selectedYear ? 'selected' : '' }}>
@@ -107,10 +107,11 @@
                                     <th class="text-end" id="total_early_balance">0.000</th>
                                     <th class="text-end" id="total_apply">0.000</th>
                                     <th class="text-end" id="total_apply_percent">0.000%</th>
-                                    <th class="text-end" id="total_credit">0.000</th>
-                                    <th class="text-end" id="total_credit_percent">0.000%</th>
                                     <th class="text-end" id="total_deadline_balance">0.000</th>
                                     <th class="text-end" id="total_remaining_percent">0.000%</th>
+                                    <th class="text-end" id="total_credit">0.000</th>
+                                    <th class="text-end" id="total_credit_percent">0.000%</th>
+
                                 </tr>
                             </thead>
 

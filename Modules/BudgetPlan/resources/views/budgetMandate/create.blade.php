@@ -551,7 +551,8 @@
                 });
             };
 
-            // Expense Type -> Payment Voucher Number
+            const ministryId = @json($ministry->id ?? null);
+
             $('#cboExpenseType').on('change', function() {
                 const expenseTypeId = $(this).val();
                 voucherChoices.clearStore();
@@ -561,7 +562,8 @@
                     $('#vDescription').summernote('code', '');
                     $('#vDescription').summernote('enable');
                 }
-                if (!expenseTypeId) return;
+
+                if (!expenseTypeId || !ministryId) return;
 
                 voucherChoices.setChoices([{
                     value: '',
@@ -575,6 +577,7 @@
                     type: 'GET',
                     dataType: 'json',
                     data: {
+                        ministry_id: ministryId,
                         expense_type_id: expenseTypeId
                     },
                     success: (data) => {
