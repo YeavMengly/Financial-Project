@@ -379,414 +379,444 @@
     </script>
     <script>
         document.addEventListener('DOMContentLoaded', function() {
-            const form = document.getElementById('pristine-valid-example');
-            if (!form) return;
+                    const form = document.getElementById('pristine-valid-example');
+                    if (!form) return;
 
-            // =========================================================================
-            // 1. MASTER PRISTINE VALIDATION ENGINE
-            // =========================================================================
-            const createPristine = () => {
-                return new Pristine(form, {
-                    classTo: 'form-group',
-                    errorClass: 'has-danger',
-                    successClass: 'has-success',
-                    errorTextParent: 'form-group',
-                    errorTextTag: 'div',
-                    errorTextClass: 'pristine-error text-help text-danger font-size-14 mt-1'
-                });
-            };
+                    // =========================================================================
+                    // 1. MASTER PRISTINE VALIDATION ENGINE
+                    // =========================================================================
+                    const createPristine = () => {
+                        return new Pristine(form, {
+                            classTo: 'form-group',
+                            errorClass: 'has-danger',
+                            successClass: 'has-success',
+                            errorTextParent: 'form-group',
+                            errorTextTag: 'div',
+                            errorTextClass: 'pristine-error text-help text-danger font-size-14 mt-1'
+                        });
+                    };
 
-            let pristine = createPristine();
+                    let pristine = createPristine();
 
-            const refreshPristine = () => {
-                pristine.destroy();
-                pristine = createPristine();
-                applyCustomFileValidators();
-            };
+                    const refreshPristine = () => {
+                        pristine.destroy();
+                        pristine = createPristine();
+                        applyCustomFileValidators();
+                    };
 
-            // =========================================================================
-            // 2. UNIVERSAL SKIP TOGGLE ENGINE (WITH GREEN HIGHLIGHT)
-            // =========================================================================
-            const setupSkipToggle = (checkboxId, inputId, skippedValue = '0', isFile = false) => {
-                const checkbox = document.getElementById(checkboxId);
-                const input = document.getElementById(inputId);
-                if (!checkbox || !input) return;
+                    // =========================================================================
+                    // 2. UNIVERSAL SKIP TOGGLE ENGINE (WITH GREEN HIGHLIGHT)
+                    // =========================================================================
+                    const setupSkipToggle = (checkboxId, inputId, skippedValue = '0', isFile = false) => {
+                        const checkbox = document.getElementById(checkboxId);
+                        const input = document.getElementById(inputId);
+                        if (!checkbox || !input) return;
 
-                const origRequiredMsg = input.getAttribute('data-pristine-required-message') ||
-                    "{{ __('messages.required') }}";
-                const origMinMsg = input.getAttribute('data-pristine-min-message');
-                const origIntMsg = input.getAttribute('data-pristine-integer-message');
-                const origMin = input.getAttribute('min');
+                        const origRequiredMsg = input.getAttribute('data-pristine-required-message') ||
+                            "{{ __('messages.required') }}";
+                        const origMinMsg = input.getAttribute('data-pristine-min-message');
+                        const origIntMsg = input.getAttribute('data-pristine-integer-message');
+                        const origMin = input.getAttribute('min');
 
-                checkbox.addEventListener('change', function() {
-                    if (this.checked) {
-                        input.value = skippedValue;
-                        input.disabled = true;
-                        input.readOnly = true;
+                        checkbox.addEventListener('change', function() {
+                            if (this.checked) {
+                                input.value = skippedValue;
+                                input.disabled = true;
+                                input.readOnly = true;
 
-                        input.classList.add('bg-success-subtle', 'text-success-emphasis',
-                            'border-success');
-                        input.style.setProperty('background-color', '#d1e7dd', 'important');
-                        input.style.setProperty('border-color', '#198754', 'important');
-                        input.style.setProperty('color', '#0f5132', 'important');
+                                input.classList.add('bg-success-subtle', 'text-success-emphasis',
+                                    'border-success');
+                                input.style.setProperty('background-color', '#d1e7dd', 'important');
+                                input.style.setProperty('border-color', '#198754', 'important');
+                                input.style.setProperty('color', '#0f5132', 'important');
 
-                        input.removeAttribute('required');
-                        input.removeAttribute('data-pristine-required-message');
-                        if (origMinMsg) input.removeAttribute('data-pristine-min-message');
-                        if (origIntMsg) input.removeAttribute('data-pristine-integer-message');
-                        if (origMin) input.removeAttribute('min');
+                                input.removeAttribute('required');
+                                input.removeAttribute('data-pristine-required-message');
+                                if (origMinMsg) input.removeAttribute('data-pristine-min-message');
+                                if (origIntMsg) input.removeAttribute('data-pristine-integer-message');
+                                if (origMin) input.removeAttribute('min');
 
-                        pristine.reset(input);
-                    } else {
-                        input.value = '';
-                        input.disabled = false;
-                        input.readOnly = false;
+                                pristine.reset(input);
+                            } else {
+                                input.value = '';
+                                input.disabled = false;
+                                input.readOnly = false;
 
-                        input.classList.remove('bg-success-subtle', 'text-success-emphasis',
-                            'border-success');
-                        input.style.removeProperty('background-color');
-                        input.style.removeProperty('border-color');
-                        input.style.removeProperty('color');
+                                input.classList.remove('bg-success-subtle', 'text-success-emphasis',
+                                    'border-success');
+                                input.style.removeProperty('background-color');
+                                input.style.removeProperty('border-color');
+                                input.style.removeProperty('color');
 
-                        input.setAttribute('required', 'true');
-                        input.setAttribute('data-pristine-required-message', origRequiredMsg);
-                        if (origMinMsg) input.setAttribute('data-pristine-min-message', origMinMsg);
-                        if (origIntMsg) input.setAttribute('data-pristine-integer-message', origIntMsg);
-                        if (origMin) input.setAttribute('min', origMin);
-                    }
-                    refreshPristine();
-                });
+                                input.setAttribute('required', 'true');
+                                input.setAttribute('data-pristine-required-message', origRequiredMsg);
+                                if (origMinMsg) input.setAttribute('data-pristine-min-message', origMinMsg);
+                                if (origIntMsg) input.setAttribute('data-pristine-integer-message', origIntMsg);
+                                if (origMin) input.setAttribute('min', origMin);
+                            }
+                            refreshPristine();
+                        });
 
-                if (isFile) {
-                    input.addEventListener('change', () => pristine.validate(input));
-                }
-            };
-
-            setupSkipToggle('skipTemporaryId', 'cboTemporaryId', 'មិនមាន');
-            setupSkipToggle('skipDayNumber', 'cbodayOfNumber', 'មិនមាន');
-            setupSkipToggle('skipFileInput', 'fileInput', '', true);
-
-            // =========================================================================
-            // 3. CUSTOM FILE VALIDATORS (SIZE & EXTENSION)
-            // =========================================================================
-            const fileInput = document.getElementById('fileInput');
-            const skipFileCheckbox = document.getElementById('skipFileInput');
-
-            const applyCustomFileValidators = () => {
-                if (!fileInput) return;
-                const maxMB = parseFloat(fileInput.getAttribute('data-max-size')) || 5;
-                const maxBytes = maxMB * 1024 * 1024;
-                const allowedExts = (fileInput.getAttribute('data-allowed-extensions') || '').toLowerCase()
-                    .split(',').map(ext => ext.trim());
-
-                pristine.addValidator(fileInput, function(value) {
-                    if ((skipFileCheckbox && skipFileCheckbox.checked) || fileInput.disabled ||
-                        fileInput.files.length === 0) return true;
-                    for (let i = 0; i < fileInput.files.length; i++) {
-                        if (fileInput.files[i].size > maxBytes) return false;
-                    }
-                    return true;
-                }, `ទំហំឯកសារនីមួយៗមិនត្រូវលើសពី ${maxMB}MB ឡើយ`, 2, false);
-
-                pristine.addValidator(fileInput, function(value) {
-                        if ((skipFileCheckbox && skipFileCheckbox.checked) || fileInput.disabled ||
-                            fileInput.files.length === 0) return true;
-                        for (let i = 0; i < fileInput.files.length; i++) {
-                            const fileExt = fileInput.files[i].name.split('.').pop().toLowerCase();
-                            if (!allowedExts.includes(fileExt)) return false;
+                        if (isFile) {
+                            input.addEventListener('change', () => pristine.validate(input));
                         }
-                        return true;
-                    }, `ប្រភេទឯកសារមិនត្រឹមត្រូវ! អនុញ្ញាតតែ (${allowedExts.join(', ').toUpperCase()})`, 2,
-                    false);
-            };
+                    };
 
-            applyCustomFileValidators();
+                    setupSkipToggle('skipTemporaryId', 'cboTemporaryId', 'មិនមាន');
+                    setupSkipToggle('skipDayNumber', 'cbodayOfNumber', 'មិនមាន');
+                    setupSkipToggle('skipFileInput', 'fileInput', '', true);
 
-            // =========================================================================
-            // 4. CHOICES.JS DROPDOWNS & AJAX DEPENDENCY ROUTING (NO AGENCY INPUT)
-            // =========================================================================
-            const initChoices = (selector, opts = {}) => {
-                const el = document.querySelector(selector);
-                if (!el) return null;
-                return new Choices(el, Object.assign({
-                    searchEnabled: true,
-                    itemSelectText: '',
-                    placeholder: true,
-                    placeholderValue: 'ស្វែងរក...',
-                    shouldSort: false
-                }, opts));
-            };
+                    // =========================================================================
+                    // 3. CUSTOM FILE VALIDATORS (SIZE & EXTENSION)
+                    // =========================================================================
+                    const fileInput = document.getElementById('fileInput');
+                    const skipFileCheckbox = document.getElementById('skipFileInput');
 
-            let voucherChoices = initChoices('#cboPaymentVoucherNumber');
-            let programSubChoices = initChoices('#cboProgramSub');
-            let clusterChoices = initChoices('#cboCluster');
-            initChoices('#cboExpenseType');
-            initChoices('#cboProgram');
-            initChoices('#cboSubAccount');
+                    const applyCustomFileValidators = () => {
+                        if (!fileInput) return;
+                        const maxMB = parseFloat(fileInput.getAttribute('data-max-size')) || 5;
+                        const maxBytes = maxMB * 1024 * 1024;
+                        const allowedExts = (fileInput.getAttribute('data-allowed-extensions') || '').toLowerCase()
+                            .split(',').map(ext => ext.trim());
 
-            const clearDropdown = (selector, instanceRef) => {
-                if (instanceRef) instanceRef.destroy();
-                const el = document.querySelector(selector);
-                if (el) el.innerHTML = `<option value="">{{ __('forms.search...') }}</option>`;
-                return initChoices(selector);
-            };
+                        pristine.addValidator(fileInput, function(value) {
+                            if ((skipFileCheckbox && skipFileCheckbox.checked) || fileInput.disabled ||
+                                fileInput.files.length === 0) return true;
+                            for (let i = 0; i < fileInput.files.length; i++) {
+                                if (fileInput.files[i].size > maxBytes) return false;
+                            }
+                            return true;
+                        }, `ទំហំឯកសារនីមួយៗមិនត្រូវលើសពី ${maxMB}MB ឡើយ`, 2, false);
 
-            const setDropdownHtml = (selector, instanceRef, htmlContent) => {
-                if (instanceRef) instanceRef.destroy();
-                const el = document.querySelector(selector);
-                if (el) el.innerHTML = htmlContent;
-                return initChoices(selector);
-            };
+                        pristine.addValidator(fileInput, function(value) {
+                                if ((skipFileCheckbox && skipFileCheckbox.checked) || fileInput.disabled ||
+                                    fileInput.files.length === 0) return true;
+                                for (let i = 0; i < fileInput.files.length; i++) {
+                                    const fileExt = fileInput.files[i].name.split('.').pop().toLowerCase();
+                                    if (!allowedExts.includes(fileExt)) return false;
+                                }
+                                return true;
+                            }, `ប្រភេទឯកសារមិនត្រឹមត្រូវ! អនុញ្ញាតតែ (${allowedExts.join(', ').toUpperCase()})`, 2,
+                            false);
+                    };
 
-            const loadDependentOptions = (url, data, targetSelector, instanceRef, onSuccessCallback) => {
-                $.ajax({
-                    url: url,
-                    type: 'GET',
-                    data: data,
-                    success: function(response) {
-                        const newInstance = setDropdownHtml(targetSelector, instanceRef, response);
-                        if (onSuccessCallback) onSuccessCallback(newInstance);
-                    },
-                    error: () => clearDropdown(targetSelector, instanceRef)
-                });
-            };
+                    applyCustomFileValidators();
 
-            const ministryId = @json($ministry->id ?? null);
+                    // =========================================================================
+                    // 4. CHOICES.JS DROPDOWNS & AJAX DEPENDENCY ROUTING (NO AGENCY INPUT)
+                    // =========================================================================
+                    const initChoices = (selector, opts = {}) => {
+                        const el = document.querySelector(selector);
+                        if (!el) return null;
+                        return new Choices(el, Object.assign({
+                            searchEnabled: true,
+                            itemSelectText: '',
+                            placeholder: true,
+                            placeholderValue: 'ស្វែងរក...',
+                            shouldSort: false
+                        }, opts));
+                    };
 
-            $('#cboExpenseType').on('change', function() {
-                const expenseTypeId = $(this).val();
-                voucherChoices.clearStore();
-                voucherChoices.clearChoices();
-                $('#legalName').val('').prop('readonly', false);
-                if ($('#vDescription').length) {
-                    $('#vDescription').summernote('code', '');
-                    $('#vDescription').summernote('enable');
-                }
+                    let voucherChoices = initChoices('#cboPaymentVoucherNumber');
+                    let programSubChoices = initChoices('#cboProgramSub');
+                    let clusterChoices = initChoices('#cboCluster');
+                    initChoices('#cboExpenseType');
+                    initChoices('#cboProgram');
+                    initChoices('#cboSubAccount');
 
-                if (!expenseTypeId || !ministryId) return;
+                    const clearDropdown = (selector, instanceRef) => {
+                        if (instanceRef) instanceRef.destroy();
+                        const el = document.querySelector(selector);
+                        if (el) el.innerHTML = `<option value="">{{ __('forms.search...') }}</option>`;
+                        return initChoices(selector);
+                    };
 
-                voucherChoices.setChoices([{
-                    value: '',
-                    label: 'កំពុងផ្ទុក...',
-                    disabled: true,
-                    selected: true
-                }], 'value', 'label', true);
+                    const setDropdownHtml = (selector, instanceRef, htmlContent) => {
+                        if (instanceRef) instanceRef.destroy();
+                        const el = document.querySelector(selector);
+                        if (el) el.innerHTML = htmlContent;
+                        return initChoices(selector);
+                    };
 
-                $.ajax({
-                    url: "{{ route('budgetMandate.get.expense_type_id') }}",
-                    type: 'GET',
-                    dataType: 'json',
-                    data: {
-                        ministry_id: ministryId,
-                        expense_type_id: expenseTypeId
-                    },
-                    success: (data) => {
-                        voucherChoices.clearChoices();
-                        voucherChoices.setChoices(data, 'value', 'label', true);
-                    },
-                    error: () => voucherChoices.clearChoices()
-                });
-            });
+                    const loadDependentOptions = (url, data, targetSelector, instanceRef, onSuccessCallback) => {
+                        $.ajax({
+                            url: url,
+                            type: 'GET',
+                            data: data,
+                            success: function(response) {
+                                const newInstance = setDropdownHtml(targetSelector, instanceRef, response);
+                                if (onSuccessCallback) onSuccessCallback(newInstance);
+                            },
+                            error: () => clearDropdown(targetSelector, instanceRef)
+                        });
+                    };
 
-            // Auto-fill Legal Name & Description
-            const voucherEl = document.getElementById('cboPaymentVoucherNumber');
-            if (voucherEl && voucherChoices) {
-                voucherEl.addEventListener('change', function() {
-                    const selected = voucherChoices.getValue();
-                    const legalNameInput = document.getElementById('legalName');
-                    if (selected && selected.customProperties && selected.value !== '') {
-                        if (legalNameInput) {
-                            legalNameInput.value = selected.customProperties.legal_name || '';
-                            legalNameInput.readOnly = true;
+                    const ministryId = @json($ministry->id ?? null);
+                    const expenseTypeSelect = document.getElementById('cboExpenseType');
+
+                    const resetVoucherField = () => {
+                        if (voucherChoices) {
+                            voucherChoices.clearChoices();
+                            voucherChoices.setChoices([], 'value', 'label', true);
                         }
-                        if ($('#vDescription').length) {
-                            $('#vDescription').summernote('code', selected.customProperties.description ||
-                                '');
-                            $('#vDescription').summernote('disable');
-                        }
-                    } else {
-                        if (legalNameInput) {
-                            legalNameInput.value = '';
-                            legalNameInput.readOnly = false;
-                        }
+                        $('#legalName').val('').prop('readonly', false);
                         if ($('#vDescription').length) {
                             $('#vDescription').summernote('code', '');
                             $('#vDescription').summernote('enable');
                         }
-                    }
-                    pristine.validate(legalNameInput);
-                });
-            }
+                    };
 
-            // Program -> ProgramSub (Agency no longer loaded on create)
-            $('#cboProgram').on('change', function() {
-                const programId = $(this).val();
-                programSubChoices = clearDropdown('#cboProgramSub', programSubChoices);
-                clusterChoices = clearDropdown('#cboCluster', clusterChoices);
-                if (!programId) return;
+                    const loadVouchersByMinistryAndExpense = (expenseTypeId) => {
+                        resetVoucherField();
 
-                loadDependentOptions("{{ route('budgetMandate.by.program_sub') }}", {
-                    program_id: programId
-                }, '#cboProgramSub', programSubChoices, (inst) => programSubChoices = inst);
-            });
-
-            // ProgramSub -> Cluster
-            $('#cboProgramSub').on('change', function() {
-                const programSubId = $(this).val();
-                clusterChoices = clearDropdown('#cboCluster', clusterChoices);
-                if (!programSubId) return;
-
-                loadDependentOptions("{{ route('budgetMandate.by.cluster') }}", {
-                    program_sub_id: programSubId
-                }, '#cboCluster', clusterChoices, (inst) => clusterChoices = inst);
-            });
-
-            form.querySelectorAll('select').forEach(select => {
-                select.addEventListener('change', () => pristine.validate(select));
-            });
-
-            // =========================================================================
-            // 5. FLATPICKR DATEPICKERS & SUMMERNOTE EDITOR
-            // =========================================================================
-            const initFlatpickr = (id) => {
-                const el = document.getElementById(id);
-                if (!el) return;
-                flatpickr(el, {
-                    dateFormat: 'Y-m-d',
-                    altInput: true,
-                    altFormat: 'd/m/Y',
-                    allowInput: true,
-                    defaultDate: el.value || null,
-                    onChange: (dates, str, inst) => pristine.validate(inst.element),
-                    onClose: (dates, str, inst) => pristine.validate(inst.element)
-                });
-            };
-
-            initFlatpickr('transactionDate');
-            initFlatpickr('requestDate');
-
-            if ($('#vDescription').length) {
-                $('#vDescription').summernote({
-                    height: 150,
-                    toolbar: [
-                        ['style', ['bold', 'italic', 'underline', 'clear']],
-                        ['para', ['ul', 'ol', 'paragraph']],
-                        ['color', ['color']]
-                    ],
-                    callbacks: {
-                        onChange: function(contents) {
-                            const clean = contents.replace(/<\/?[^>]+(>|$)/g, "").trim();
-                            document.getElementById('vDescription').value = clean === '' ? '' :
-                                contents;
-                            pristine.validate(document.getElementById('vDescription'));
+                        if (!expenseTypeId || !ministryId) {
+                            console.warn('Missing expenseTypeId or ministryId:', {
+                                expenseTypeId,
+                                ministryId
+                            });
+                            return;
                         }
-                    }
-                });
-            }
 
-            // =========================================================================
-            // 6. LIVE BUDGET BALANCE CALCULATOR
-            // =========================================================================
-            const n = v => (isNaN(+v) ? 0 : +v);
-            const fmt = v => n(v).toLocaleString('en-US', {
-                maximumFractionDigits: 2
-            });
-            const setText = (id, val) => {
-                const el = document.getElementById(id);
-                if (el) el.textContent = fmt(val);
-            };
-            const resetNumbers = () => ['fin_law', 'credit_movement', 'new_credit_status', 'credit',
-                'deadline_balance', 'applying', 'remaining_credit'
-            ].forEach(id => setText(id, 0));
+                        voucherChoices.setChoices([{
+                            value: '',
+                            label: 'កំពុងផ្ទុក...',
+                            disabled: true,
+                            selected: true
+                        }], 'value', 'label', true);
 
-            const recomputeRemaining = () => {
-                const budgetInput = document.getElementById('budget');
-                const apply = n(budgetInput?.value);
-                const credit = n((document.getElementById('credit')?.textContent || '0').replace(/,/g, ''));
-                setText('applying', apply);
-                setText('remaining_credit', Math.max(credit - apply, 0));
-                if (credit - apply < 0 && budgetInput) budgetInput.value = '';
-            };
+                        $.ajax({
+                            url: "{{ route('budgetMandate.get.expense_type_id') }}",
+                            type: 'GET',
+                            dataType: 'json',
+                            data: {
+                                ministry_id: ministryId,
+                                expense_type_id: expenseTypeId
+                            },
+                            success: (data) => {
+                                voucherChoices.setChoices(data, 'value', 'label', true);
+                            },
+                            error: (xhr, status, err) => {
+                                console.error('Voucher AJAX error:', status, err, xhr.responseText);
+                                resetVoucherField();
+                            }
+                        });
+                    };
 
-            function fetchEarlyBalance() {
-                const programId = $('#cboProgram').val();
-                const programSubId = $('#cboProgramSub').val();
-                const clusterId = $('#cboCluster').val();
-                const accountSubId = $('#cboSubAccount').val();
-
-                if (!programId || !programSubId || !clusterId || !accountSubId) {
-                    resetNumbers();
-                    return;
-                }
-
-                $.ajax({
-                    url: "{{ route('budgetMandate.getEarlyBalance', ['params' => $params]) }}",
-                    type: "GET",
-                    dataType: "json",
-                    data: {
-                        program_id: programId,
-                        program_sub_id: programSubId,
-                        cluster_id: clusterId,
-                        account_sub_id: accountSubId
-                    },
-                    success: function(data) {
-                        if (data && data.exists !== false) {
-                            setText('fin_law', data.fin_law);
-                            setText('credit_movement', data.credit_movement);
-                            setText('new_credit_status', data.new_credit_status);
-                            setText('credit', data.credit);
-                            setText('deadline_balance', data.deadline_balance);
-                            recomputeRemaining();
-                        } else {
-                            resetNumbers();
-                        }
-                    },
-                    error: function(xhr, status, error) {
-                        console.error("AJAX Error details:", status, error, xhr.responseText);
-                        resetNumbers();
-                    }
-                });
-            }
-
-            $(document).on('change', '#cboProgram, #cboProgramSub, #cboCluster, #cboSubAccount', function() {
-                fetchEarlyBalance();
-            });
-
-            document.getElementById('budget')?.addEventListener('input', recomputeRemaining);
-
-            // =========================================================================
-            // 7. MASTER FORM SUBMIT GATEKEEPER
-            // =========================================================================
-            form.addEventListener('submit', function(e) {
-                e.preventDefault();
-
-                if ($('#vDescription').length) {
-                    const summernoteContent = $('#vDescription').summernote('isEmpty') ? '' : $(
-                        '#vDescription').summernote('code');
-                    document.getElementById('vDescription').value = summernoteContent;
-                }
-
-                const isValid = pristine.validate();
-
-                if (isValid) {
-                    form.querySelectorAll(':disabled').forEach(el => {
-                        el.disabled = false;
-                    });
-                    if ($('#vDescription').length && $('#vDescription').summernote('isDisabled')) {
-                        $('#vDescription').summernote('enable');
-                    }
-
-                    HTMLFormElement.prototype.submit.call(form);
-                } else {
-                    const firstError = form.querySelector('.has-danger');
-                    if (firstError) {
-                        firstError.scrollIntoView({
-                            behavior: 'smooth',
-                            block: 'center'
+                    if (expenseTypeSelect) {
+                        expenseTypeSelect.addEventListener('change', function() {
+                            loadVouchersByMinistryAndExpense(this.value);
                         });
                     }
-                }
-            });
-        });
+                    // Auto-fill Legal Name & Description
+                    const voucherEl = document.getElementById('cboPaymentVoucherNumber');
+                    if (voucherEl && voucherChoices) {
+                        voucherEl.addEventListener('change', function() {
+                            const selected = voucherChoices.getValue();
+                            const legalNameInput = document.getElementById('legalName');
+                            if (selected && selected.customProperties && selected.value !== '') {
+                                if (legalNameInput) {
+                                    legalNameInput.value = selected.customProperties.legal_name || '';
+                                    legalNameInput.readOnly = true;
+                                }
+                                if ($('#vDescription').length) {
+                                    $('#vDescription').summernote('code', selected.customProperties.description ||
+                                        '');
+                                    $('#vDescription').summernote('disable');
+                                }
+                            } else {
+                                if (legalNameInput) {
+                                    legalNameInput.value = '';
+                                    legalNameInput.readOnly = false;
+                                }
+                                if ($('#vDescription').length) {
+                                    $('#vDescription').summernote('code', '');
+                                    $('#vDescription').summernote('enable');
+                                }
+                            }
+                            pristine.validate(legalNameInput);
+                        });
+                    }
+
+                    // Program -> ProgramSub (Agency no longer loaded on create)
+                    $('#cboProgram').on('change', function() {
+                        const programId = $(this).val();
+                        programSubChoices = clearDropdown('#cboProgramSub', programSubChoices);
+                        clusterChoices = clearDropdown('#cboCluster', clusterChoices);
+                        if (!programId) return;
+
+                        loadDependentOptions("{{ route('budgetMandate.by.program_sub') }}", {
+                            program_id: programId
+                        }, '#cboProgramSub', programSubChoices, (inst) => programSubChoices = inst);
+                    });
+
+                    // ProgramSub -> Cluster
+                    $('#cboProgramSub').on('change', function() {
+                        const programSubId = $(this).val();
+                        clusterChoices = clearDropdown('#cboCluster', clusterChoices);
+                        if (!programSubId) return;
+
+                        loadDependentOptions("{{ route('budgetMandate.by.cluster') }}", {
+                            program_sub_id: programSubId
+                        }, '#cboCluster', clusterChoices, (inst) => clusterChoices = inst);
+                    });
+
+                    form.querySelectorAll('select').forEach(select => {
+                        select.addEventListener('change', () => pristine.validate(select));
+                    });
+
+                    // =========================================================================
+                    // 5. FLATPICKR DATEPICKERS & SUMMERNOTE EDITOR
+                    // =========================================================================
+                    const initFlatpickr = (id) => {
+                        const el = document.getElementById(id);
+                        if (!el) return;
+                        flatpickr(el, {
+                            dateFormat: 'Y-m-d',
+                            altInput: true,
+                            altFormat: 'd/m/Y',
+                            allowInput: true,
+                            defaultDate: el.value || null,
+                            onChange: (dates, str, inst) => pristine.validate(inst.element),
+                            onClose: (dates, str, inst) => pristine.validate(inst.element)
+                        });
+                    };
+
+                    initFlatpickr('transactionDate');
+                    initFlatpickr('requestDate');
+
+                    if ($('#vDescription').length) {
+                        $('#vDescription').summernote({
+                            height: 150,
+                            toolbar: [
+                                ['style', ['bold', 'italic', 'underline', 'clear']],
+                                ['para', ['ul', 'ol', 'paragraph']],
+                                ['color', ['color']]
+                            ],
+                            callbacks: {
+                                onChange: function(contents) {
+                                    const clean = contents.replace(/<\/?[^>]+(>|$)/g, "").trim();
+                                    document.getElementById('vDescription').value = clean === '' ? '' :
+                                        contents;
+                                    pristine.validate(document.getElementById('vDescription'));
+                                }
+                            }
+                        });
+                    }
+
+                    // =========================================================================
+                    // 6. LIVE BUDGET BALANCE CALCULATOR
+                    // =========================================================================
+                    const n = v => (isNaN(+v) ? 0 : +v);
+                    const fmt = v => n(v).toLocaleString('en-US', {
+                        maximumFractionDigits: 2
+                    });
+                    const setText = (id, val) => {
+                        const el = document.getElementById(id);
+                        if (el) el.textContent = fmt(val);
+                    };
+                    const resetNumbers = () => ['fin_law', 'credit_movement', 'new_credit_status', 'credit',
+                        'deadline_balance', 'applying', 'remaining_credit'
+                    ].forEach(id => setText(id, 0));
+
+                    const recomputeRemaining = () => {
+                        const budgetInput = document.getElementById('budget');
+                        const apply = n(budgetInput?.value);
+                        const credit = n((document.getElementById('credit')?.textContent || '0').replace(/,/g, ''));
+                        setText('applying', apply);
+                        setText('remaining_credit', Math.max(credit - apply, 0));
+                        if (credit - apply < 0 && budgetInput) budgetInput.value = '';
+                    };
+
+                    function fetchEarlyBalance() {
+                        const programId = $('#cboProgram').val();
+                        const programSubId = $('#cboProgramSub').val();
+                        const clusterId = $('#cboCluster').val();
+                        const accountSubId = $('#cboSubAccount').val();
+
+                        if (!programId || !programSubId || !clusterId || !accountSubId) {
+                            resetNumbers();
+                            return;
+                        }
+
+                        $.ajax({
+                            url: "{{ route('budgetMandate.getEarlyBalance', ['params' => $params]) }}",
+                            type: "GET",
+                            dataType: "json",
+                            data: {
+                                program_id: programId,
+                                program_sub_id: programSubId,
+                                cluster_id: clusterId,
+                                account_sub_id: accountSubId
+                            },
+                            success: function(data) {
+                                if (data && data.exists !== false) {
+                                    setText('fin_law', data.fin_law);
+                                    setText('credit_movement', data.credit_movement);
+                                    setText('new_credit_status', data.new_credit_status);
+                                    setText('credit', data.credit);
+                                    setText('deadline_balance', data.deadline_balance);
+                                    recomputeRemaining();
+                                } else {
+                                    resetNumbers();
+                                }
+                            },
+                            error: function(xhr, status, error) {
+                                console.error("AJAX Error details:", status, error, xhr.responseText);
+                                resetNumbers();
+                            }
+                        });
+                    }
+
+                    $(document).on('change', '#cboProgram, #cboProgramSub, #cboCluster, #cboSubAccount', function() {
+                        fetchEarlyBalance();
+                    });
+
+                    document.getElementById('budget')?.addEventListener('input', recomputeRemaining);
+
+                    // =========================================================================
+                    // 7. MASTER FORM SUBMIT GATEKEEPER
+                    // =========================================================================
+                    let isSubmitting = false;
+
+                    form.addEventListener('submit', function(e) {
+                        e.preventDefault();
+
+                        if (isSubmitting) return;
+
+                        if ($('#vDescription').length) {
+                            const summernoteContent = $('#vDescription').summernote('isEmpty') ?
+                                '' :
+                                $('#vDescription').summernote('code');
+                            document.getElementById('vDescription').value = summernoteContent;
+                        }
+
+                        const isValid = pristine.validate();
+
+                        if (isValid) {
+                            isSubmitting = true;
+
+                            form.querySelectorAll('button[type="submit"], input[type="submit"]').forEach(btn => {
+                                btn.disabled = true;
+                            });
+
+                            form.querySelectorAll(':disabled').forEach(el => {
+                                el.disabled = false;
+                            });
+
+                            if ($('#vDescription').length && $('#vDescription').summernote('isDisabled')) {
+                                $('#vDescription').summernote('enable');
+                            }
+
+                            HTMLFormElement.prototype.submit.call(form);
+                        } else {
+                            const firstError = form.querySelector('.has-danger');
+                            if (firstError) {
+                                firstError.scrollIntoView({
+                                    behavior: 'smooth',
+                                    block: 'center'
+                                });
+                            }
+                        }
+                    });
     </script>
 @endsection
