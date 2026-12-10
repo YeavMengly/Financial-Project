@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Exports;
+namespace App\Exports\HeaderExpenseType;
 
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
@@ -8,7 +8,7 @@ use PhpOffice\PhpSpreadsheet\Style\Alignment;
 use PhpOffice\PhpSpreadsheet\Style\Border;
 use Illuminate\Http\Request;
 
-class HeaderExpenseTypeImprestFund
+class HeaderExpenseTypeDir
 {
     protected $data;
     protected $ministryId;
@@ -62,13 +62,13 @@ class HeaderExpenseTypeImprestFund
             $row++;
         }
 
-        // Auto-size columns (Updated from H to K)
-        foreach (range('A', 'K') as $col) {
+        // Auto-size columns
+        foreach (range('A', 'H') as $col) {
             $sheet->getColumnDimension($col)->setAutoSize(true);
         }
 
         // Stream Excel Download
-        $fileName = 'header_expense_imprest_' . date('Y_m_d_His') . '.xlsx';
+        $fileName = 'header_expense_direct_' . date('Y_m_d_His') . '.xlsx';
         $writer = new Xlsx($spreadsheet);
 
         return response()->streamDownload(function () use ($writer) {

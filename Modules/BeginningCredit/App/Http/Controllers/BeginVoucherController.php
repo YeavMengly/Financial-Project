@@ -6,10 +6,10 @@ use App\DataTables\AnnualOpen\InitialBudgetVoucherDataTable;
 use App\DataTables\BeginVoucherDataTable;
 use App\DataTables\BudgetAllocationDataTable;
 use App\Exports\AnnualReport;
-use App\Exports\HeaderExpenseTypeDir;
-use App\Exports\HeaderExpenseTypePro;
-use App\Exports\HeaderExpenseTypeImprestFund;
-use App\Exports\HeaderExpenseTypeCashAdvance;
+use App\Exports\HeaderExpenseType\HeaderExpenseTypeDir;
+use App\Exports\HeaderExpenseType\HeaderExpenseTypePro;
+use App\Exports\HeaderExpenseType\HeaderExpenseTypeImprestFund;
+use App\Exports\HeaderExpenseType\HeaderExpenseTypeCashAdvance;
 use App\Exports\ReportBook;
 use App\Http\Controllers\Controller;
 use App\Models\BeginCredit\BeginMandate;
@@ -55,7 +55,26 @@ class BeginVoucherController extends Controller
             ->get();
         $account = Account::where('ministry_id', $ministry->id)->get();
         $accountSub = AccountSub::where('ministry_id', $ministry->id)->get();
-
+        // Count distinct sub-accounts per budget_header_expense_type_id
+        // Count distinct full budget lines (program -> sub-program -> cluster -> chapter -> account -> sub-account)
+        $headerExpenseCounts = BudgetAllocation::query()
+            ->join('begin_vouchers', 'budget_allocations.budget_begin_voucher_id', '=', 'begin_vouchers.id')
+            ->where('budget_allocations.ministry_id', $ministry->id)
+            ->whereNull('budget_allocations.deleted_at')
+            ->select(
+                'budget_allocations.budget_header_expense_type_id',
+                DB::raw('COUNT(DISTINCT 
+            COALESCE(begin_vouchers.program_id, 0),
+            COALESCE(begin_vouchers.program_sub_id, 0),
+            COALESCE(begin_vouchers.cluster_id, 0),
+            COALESCE(begin_vouchers.chapter_id, 0),
+            COALESCE(begin_vouchers.account_id, 0),
+            COALESCE(begin_vouchers.account_sub_id, 0)
+        ) as total')
+            )
+            ->groupBy('budget_allocations.budget_header_expense_type_id')
+            ->pluck('total', 'budget_header_expense_type_id');
+            
         return $dataTable->render('beginningcredit::beginVoucher.index', [
             'ministry'   => $ministry,
             'params' => $params,
@@ -63,6 +82,7 @@ class BeginVoucherController extends Controller
             'account' => $account,
             'agency' => $agency,
             'accountSub' => $accountSub,
+            'headerExpenseCounts' => $headerExpenseCounts,
         ]);
     }
 

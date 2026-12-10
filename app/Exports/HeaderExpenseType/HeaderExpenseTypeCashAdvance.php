@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Exports;
+namespace App\Exports\HeaderExpenseType;
 
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
@@ -8,7 +8,7 @@ use PhpOffice\PhpSpreadsheet\Style\Alignment;
 use PhpOffice\PhpSpreadsheet\Style\Border;
 use Illuminate\Http\Request;
 
-class HeaderExpenseTypeDir
+class HeaderExpenseTypeCashAdvance
 {
     protected $data;
     protected $ministryId;
@@ -68,7 +68,7 @@ class HeaderExpenseTypeDir
         }
 
         // Stream Excel Download
-        $fileName = 'header_expense_direct_' . date('Y_m_d_His') . '.xlsx';
+        $fileName = 'header_expense_cash_advance_' . date('Y_m_d_His') . '.xlsx';
         $writer = new Xlsx($spreadsheet);
 
         return response()->streamDownload(function () use ($writer) {
