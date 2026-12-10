@@ -34,40 +34,41 @@ class CostImplementChapterMandateDataTable extends DataTable
 
     public function dataTable(QueryBuilder $query): EloquentDataTable
     {
-        $ministryId = $this->getMinistryId();
+        // 1. Wrap the grouped query in a subquery so SUM() adds ALL chapters together accurately
+        $subQuery = clone $query;
+        $subQuery->getQuery()->orders = null;
+        $subQuery->getQuery()->limit = null;
+        $subQuery->getQuery()->offset = null;
 
-        // 1. Calculate Summary Row Totals
-        $totalQuery = BeginMandate::query()
-            ->when($ministryId, function ($q) use ($ministryId) {
-                $q->where('ministry_id', $ministryId);
-            });
-
-        $total = $totalQuery
+        $total = DB::query()
+            ->fromSub($subQuery, 'sub')
             ->selectRaw('
-                COALESCE(SUM(fin_law), 0) as fin_law,
-                COALESCE(SUM(new_credit_status), 0) as new_credit_status,
-                COALESCE(SUM(early_balance), 0) as early_balance,
-                COALESCE(SUM(apply), 0) as apply,
-                COALESCE(SUM(credit), 0) as credit,
-                COALESCE(SUM(deadline_balance), 0) as deadline_balance
-            ')
+            COALESCE(SUM(fin_law), 0) as fin_law,
+            COALESCE(SUM(new_credit_status), 0) as new_credit_status,
+            COALESCE(SUM(early_balance), 0) as early_balance,
+            COALESCE(SUM(apply), 0) as apply
+        ')
             ->first();
 
-        $rawFinLaw  = (float) ($total->fin_law ?? 0);
-        $rawApply   = (float) ($total->apply ?? 0);
-        $rawCredit  = (float) ($total->credit ?? 0);
-        $rawBalance = (float) ($total->deadline_balance ?? 0);
+        // 2. Calculate Totals using your exact table formulas (7 = 4 + 5, 9 = 2 - 7)
+        $rawFinLaw       = (float) ($total->fin_law ?? 0);
+        $rawNewCredit    = (float) ($total->new_credit_status ?? 0);
+        $rawEarlyBalance = (float) ($total->early_balance ?? 0);
+        $rawApply        = (float) ($total->apply ?? 0);
+
+        $rawCredit       = $rawEarlyBalance + $rawApply; // ៧ = ៤ + ៥ (បូកយោង)
+        $rawBalance      = $rawFinLaw - $rawCredit;      // ៩ = ២ - ៧ (នៅសល់)
 
         $totals = [
             'fin_law'           => $rawFinLaw,
-            'new_credit_status' => (float) ($total->new_credit_status ?? 0),
-            'early_balance'     => (float) ($total->early_balance ?? 0),
+            'new_credit_status' => $rawNewCredit,
+            'early_balance'     => $rawEarlyBalance,
             'apply'             => $rawApply,
-            'apply_percent'     => $rawFinLaw > 0 ? ($rawApply / $rawFinLaw) * 100 : 0,
+            'apply_percent'     => $rawFinLaw > 0 ? ($rawApply / $rawFinLaw) * 100 : 0,   // ៦ = ៥ / ២
             'credit'            => $rawCredit,
-            'credit_percent'    => $rawFinLaw > 0 ? ($rawCredit / $rawFinLaw) * 100 : 0,
+            'credit_percent'    => $rawFinLaw > 0 ? ($rawCredit / $rawFinLaw) * 100 : 0,  // ៨ = ៧ / ២
             'deadline_balance'  => $rawBalance,
-            'remaining_percent' => $rawFinLaw > 0 ? ($rawBalance / $rawFinLaw) * 100 : 0,
+            'remaining_percent' => $rawFinLaw > 0 ? ($rawBalance / $rawFinLaw) * 100 : 0, // ១០ = ៩ / ២
         ];
 
         return (new EloquentDataTable($query))
@@ -87,26 +88,35 @@ class CostImplementChapterMandateDataTable extends DataTable
                 return number_format($row->apply ?? 0) . ' ៛';
             })
             ->addColumn('apply_percent', function ($row) {
-                $finLaw = (float) $row->fin_law;
-                $apply  = (float) $row->apply;
+                $finLaw = (float) ($row->fin_law ?? 0);
+                $apply  = (float) ($row->apply ?? 0);
                 $val    = $finLaw > 0 ? ($apply / $finLaw) * 100 : 0;
                 return number_format($val, 2, '.', ',') . '%';
             })
-            ->editColumn('credit', function ($row) {
-                return number_format($row->credit ?? 0) . ' ៛';
+            ->addColumn('credit', function ($row) {
+                // ៧ = ៤ + ៥ (បូកយោង)
+                $credit = (float) ($row->early_balance ?? 0) + (float) ($row->apply ?? 0);
+                return number_format($credit) . ' ៛';
             })
             ->addColumn('credit_percent', function ($row) {
-                $finLaw = (float) $row->fin_law;
-                $credit = (float) $row->credit;
+                // ៨ = ៧ / ២
+                $finLaw = (float) ($row->fin_law ?? 0);
+                $credit = (float) ($row->early_balance ?? 0) + (float) ($row->apply ?? 0);
                 $val    = $finLaw > 0 ? ($credit / $finLaw) * 100 : 0;
                 return number_format($val, 2, '.', ',') . '%';
             })
-            ->editColumn('deadline_balance', function ($row) {
-                return number_format($row->deadline_balance ?? 0) . ' ៛';
+            ->addColumn('deadline_balance', function ($row) {
+                // ៩ = ២ - ៧ (នៅសល់)
+                $finLaw  = (float) ($row->fin_law ?? 0);
+                $credit  = (float) ($row->early_balance ?? 0) + (float) ($row->apply ?? 0);
+                $balance = $finLaw - $credit;
+                return number_format($balance) . ' ៛';
             })
             ->addColumn('remaining_percent', function ($row) {
-                $finLaw  = (float) $row->fin_law;
-                $balance = (float) $row->deadline_balance;
+                // ១០ = ៩ / ២
+                $finLaw  = (float) ($row->fin_law ?? 0);
+                $credit  = (float) ($row->early_balance ?? 0) + (float) ($row->apply ?? 0);
+                $balance = $finLaw - $credit;
                 $val     = $finLaw > 0 ? ($balance / $finLaw) * 100 : 0;
                 return number_format($val, 2, '.', ',') . '%';
             })
@@ -122,7 +132,7 @@ class CostImplementChapterMandateDataTable extends DataTable
         return $model->newQuery()
             ->join('begin_mandates', function ($join) {
                 $join->on('chapters.no', '=', 'begin_mandates.chapter_id')
-                     ->on('chapters.ministry_id', '=', 'begin_mandates.ministry_id');
+                    ->on('chapters.ministry_id', '=', 'begin_mandates.ministry_id');
             })
             ->when($ministryId, function ($q) use ($ministryId) {
                 $q->where('chapters.ministry_id', $ministryId);
@@ -133,8 +143,6 @@ class CostImplementChapterMandateDataTable extends DataTable
                 DB::raw('COALESCE(SUM(begin_mandates.new_credit_status), 0) as new_credit_status'),
                 DB::raw('COALESCE(SUM(begin_mandates.early_balance), 0) as early_balance'),
                 DB::raw('COALESCE(SUM(begin_mandates.apply), 0) as apply'),
-                DB::raw('COALESCE(SUM(begin_mandates.credit), 0) as credit'),
-                DB::raw('COALESCE(SUM(begin_mandates.deadline_balance), 0) as deadline_balance'),
             ])
             ->groupBy('chapters.no')
             ->orderBy('chapters.no', 'DESC');
