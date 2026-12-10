@@ -73,13 +73,15 @@ class BudgetMandateController extends Controller
     }
     public function getByExpenseId(Request $request)
     {
-        if (!$request->filled('expense_type_id')) {
+        if (!$request->filled('expense_type_id') || !$request->filled('ministry_id')) {
             return response()->json([]);
         }
 
-        $data = BudgetVoucher::select('id', 'payment_voucher_number', 'legal_name', 'description')
+        $data = BudgetVoucher::query()
+            ->select('id', 'payment_voucher_number', 'legal_name', 'description')
+            ->where('ministry_id', $request->ministry_id)
             ->where('expense_type_id', $request->expense_type_id)
-            ->where('is_archived', 1)
+            ->where('is_archived', 1) // <-- verify this matches active rows in `budget_vouchers`
             ->where('status', 'todo')
             ->get()
             ->map(function ($item) {
@@ -89,7 +91,7 @@ class BudgetMandateController extends Controller
                     'customProperties' => [
                         'legal_name' => $item->legal_name,
                         'description' => $item->description,
-                    ]
+                    ],
                 ];
             });
 
@@ -290,7 +292,8 @@ class BudgetMandateController extends Controller
             ->with('headerExpenseTypes', $headerExpenseTypes)
             ->with('params', $params)
             ->with('beginMandate', $beginMandate)
-            ->with('program', $program);
+            ->with('program', $program)
+            ->with('ministry', $ministry);
     }
 
     public function getEarlyBalance(Request $request, $params)
@@ -798,7 +801,18 @@ class BudgetMandateController extends Controller
         if ($beginCredit) {
             $this->recalculateAndSaveReport($beginCredit);
         }
-
+        $voucher = BudgetVoucher::where('account_sub_id', $mandate->account_sub_id)
+            ->where('program_id', $mandate->program_id)
+            ->where('program_sub_id', $mandate->program_sub_id)
+            ->where('cluster_id', $mandate->cluster_id)
+            ->where('ministry_id', $ministry->id)
+            ->whereNull('deleted_at')
+            ->first();
+        $voucher->update([
+            'status' => 'todo',
+            'is_archived' => 1
+        ]);
+        // dd($voucher);
         flash()
             ->translate('en')
             ->option('timeout', 2000)

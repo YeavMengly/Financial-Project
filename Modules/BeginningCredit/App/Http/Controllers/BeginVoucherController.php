@@ -6,6 +6,10 @@ use App\DataTables\AnnualOpen\InitialBudgetVoucherDataTable;
 use App\DataTables\BeginVoucherDataTable;
 use App\DataTables\BudgetAllocationDataTable;
 use App\Exports\AnnualReport;
+use App\Exports\HeaderExpenseTypeDir;
+use App\Exports\HeaderExpenseTypePro;
+use App\Exports\HeaderExpenseTypeImprestFund;
+use App\Exports\HeaderExpenseTypeCashAdvance;
 use App\Exports\ReportBook;
 use App\Http\Controllers\Controller;
 use App\Models\BeginCredit\BeginMandate;
@@ -1026,5 +1030,325 @@ class BeginVoucherController extends Controller
             'params' => $params,
             'budgetAllocationId' => $budgetAllocationId
         ]);
+    }
+
+    public function exportDir(Request $request, $params)
+    {
+        loadRunUnlimitedTime();
+        try {
+            $ministryId = decode_params($params);
+
+            $query = BudgetAllocation::query()
+                ->join('begin_vouchers', 'budget_allocations.budget_begin_voucher_id', '=', 'begin_vouchers.id')
+                ->join('types', 'begin_vouchers.type_id', '=', 'types.id')
+                ->leftJoin('header_expenses_type', 'budget_allocations.budget_header_expense_type_id', '=', 'header_expenses_type.id')
+                ->leftJoin('agency_assignments', 'begin_vouchers.agency_id', '=', 'agency_assignments.id')
+                ->leftJoin('chapters', 'begin_vouchers.chapter_id', '=', 'chapters.id')
+                ->leftJoin('accounts', 'begin_vouchers.account_id', '=', 'accounts.id')
+                ->leftJoin('account_subs', 'begin_vouchers.account_sub_id', '=', 'account_subs.id')
+                ->where('budget_allocations.ministry_id', $ministryId)
+                ->where('budget_allocations.budget_header_expense_type_id', 1)
+                ->whereNull('budget_allocations.deleted_at')
+                ->select(
+                    'begin_vouchers.*',
+                    'types.name as type_name',
+                    'chapters.no as chapter_no',
+                    'accounts.no as account_no',
+                    'account_subs.no as account_sub_no',
+                    'budget_allocations.id as allocation_id',
+                    'budget_allocations.amount as allocation_amount',
+                    'budget_allocations.rounds as allocation_rounds',
+                    'header_expenses_type.name_kh as header_expense_name'
+                );
+
+
+            if ($request->filled('agency')) {
+                $query->where('agency_assignments.agency_id', $request->agency);
+            }
+
+            if ($request->filled('chapter')) {
+                $query->where('begin_vouchers.chapter_id', $request->chapter);
+            }
+
+            if ($request->filled('account')) {
+                $query->where('begin_vouchers.account_id', $request->account);
+            }
+
+            if ($request->filled('accountSub')) {
+                $query->where(function ($q) use ($request) {
+                    $q->where('begin_vouchers.account_sub_id', $request->accountSub)
+                        ->orWhere('account_subs.no', $request->accountSub);
+                });
+            }
+
+            $query->orderBy('budget_allocations.created_at', 'DESC');
+
+            $data = $query->get();
+
+            if ($data->isEmpty()) {
+                flash()
+                    ->translate('en')
+                    ->option('timeout', 2000)
+                    ->error('មិនមានទិន្នន័យសម្រាប់នាំចេញទេ!', 'បញ្ហា')
+                    ->flash();
+
+                return redirect()->route('beginVoucher.index', $params);
+            }
+
+            $export = new HeaderExpenseTypeDir($data, $ministryId);
+
+            return $export->export($request);
+        } catch (\Throwable $e) {
+            Log::error('Export Error: ' . $e->getMessage(), [
+                'trace' => $e->getTraceAsString(),
+            ]);
+
+            flash()
+                ->translate('en')
+                ->option('timeout', 2000)
+                ->error('បញ្ហាក្នុងការនាំចេញទិន្នន័យ: ' . $e->getMessage(), 'បញ្ហា')
+                ->flash();
+
+            return redirect()->route('beginVoucher.index', $params);
+        }
+    }
+    public function exportProcurement(Request $request, $params)
+    {
+        loadRunUnlimitedTime();
+        try {
+            $ministryId = decode_params($params);
+
+            $query = BudgetAllocation::query()
+                ->join('begin_vouchers', 'budget_allocations.budget_begin_voucher_id', '=', 'begin_vouchers.id')
+                ->join('types', 'begin_vouchers.type_id', '=', 'types.id')
+                ->leftJoin('header_expenses_type', 'budget_allocations.budget_header_expense_type_id', '=', 'header_expenses_type.id')
+                ->leftJoin('agency_assignments', 'begin_vouchers.agency_id', '=', 'agency_assignments.id')
+                ->leftJoin('chapters', 'begin_vouchers.chapter_id', '=', 'chapters.id')
+                ->leftJoin('accounts', 'begin_vouchers.account_id', '=', 'accounts.id')
+                ->leftJoin('account_subs', 'begin_vouchers.account_sub_id', '=', 'account_subs.id')
+                ->where('budget_allocations.ministry_id', $ministryId)
+                ->where('budget_allocations.budget_header_expense_type_id', 2)
+                ->whereNull('budget_allocations.deleted_at')
+                ->select(
+                    'begin_vouchers.*',
+                    'types.name as type_name',
+                    'chapters.no as chapter_no',
+                    'accounts.no as account_no',
+                    'account_subs.no as account_sub_no',
+                    'budget_allocations.id as allocation_id',
+                    'budget_allocations.amount as allocation_amount',
+                    'budget_allocations.rounds as allocation_rounds',
+                    'header_expenses_type.name_kh as header_expense_name'
+                );
+
+
+            if ($request->filled('agency')) {
+                $query->where('agency_assignments.agency_id', $request->agency);
+            }
+
+            if ($request->filled('chapter')) {
+                $query->where('begin_vouchers.chapter_id', $request->chapter);
+            }
+
+            if ($request->filled('account')) {
+                $query->where('begin_vouchers.account_id', $request->account);
+            }
+
+            if ($request->filled('accountSub')) {
+                $query->where(function ($q) use ($request) {
+                    $q->where('begin_vouchers.account_sub_id', $request->accountSub)
+                        ->orWhere('account_subs.no', $request->accountSub);
+                });
+            }
+
+            $query->orderBy('budget_allocations.created_at', 'DESC');
+
+            $data = $query->get();
+
+            if ($data->isEmpty()) {
+                flash()
+                    ->translate('en')
+                    ->option('timeout', 2000)
+                    ->error('មិនមានទិន្នន័យសម្រាប់នាំចេញទេ!', 'បញ្ហា')
+                    ->flash();
+
+                return redirect()->route('beginVoucher.index', $params);
+            }
+
+            $export = new HeaderExpenseTypePro($data, $ministryId);
+
+            return $export->export($request);
+        } catch (\Throwable $e) {
+            Log::error('Export Error: ' . $e->getMessage(), [
+                'trace' => $e->getTraceAsString(),
+            ]);
+
+            flash()
+                ->translate('en')
+                ->option('timeout', 2000)
+                ->error('បញ្ហាក្នុងការនាំចេញទិន្នន័យ: ' . $e->getMessage(), 'បញ្ហា')
+                ->flash();
+
+            return redirect()->route('beginVoucher.index', $params);
+        }
+    }
+    public function exportImprestFund(Request $request, $params)
+    {
+        loadRunUnlimitedTime();
+        try {
+            $ministryId = decode_params($params);
+
+            $query = BudgetAllocation::query()
+                ->join('begin_vouchers', 'budget_allocations.budget_begin_voucher_id', '=', 'begin_vouchers.id')
+                ->join('types', 'begin_vouchers.type_id', '=', 'types.id')
+                ->leftJoin('header_expenses_type', 'budget_allocations.budget_header_expense_type_id', '=', 'header_expenses_type.id')
+                ->leftJoin('agency_assignments', 'begin_vouchers.agency_id', '=', 'agency_assignments.id')
+                ->leftJoin('chapters', 'begin_vouchers.chapter_id', '=', 'chapters.id')
+                ->leftJoin('accounts', 'begin_vouchers.account_id', '=', 'accounts.id')
+                ->leftJoin('account_subs', 'begin_vouchers.account_sub_id', '=', 'account_subs.id')
+                ->where('budget_allocations.ministry_id', $ministryId)
+                ->where('budget_allocations.budget_header_expense_type_id', 3)
+                ->whereNull('budget_allocations.deleted_at')
+                ->select(
+                    'begin_vouchers.*',
+                    'types.name as type_name',
+                    'chapters.no as chapter_no',
+                    'accounts.no as account_no',
+                    'account_subs.no as account_sub_no',
+                    'budget_allocations.id as allocation_id',
+                    'budget_allocations.amount as allocation_amount',
+                    'budget_allocations.rounds as allocation_rounds',
+                    'header_expenses_type.name_kh as header_expense_name'
+                );
+
+            if ($request->filled('agency')) {
+                $query->where('agency_assignments.agency_id', $request->agency);
+            }
+
+            if ($request->filled('chapter')) {
+                $query->where('begin_vouchers.chapter_id', $request->chapter);
+            }
+
+            if ($request->filled('account')) {
+                $query->where('begin_vouchers.account_id', $request->account);
+            }
+
+            if ($request->filled('accountSub')) {
+                $query->where(function ($q) use ($request) {
+                    $q->where('begin_vouchers.account_sub_id', $request->accountSub)
+                        ->orWhere('account_subs.no', $request->accountSub);
+                });
+            }
+
+            $query->orderBy('budget_allocations.created_at', 'DESC');
+
+            $data = $query->get();
+
+            if ($data->isEmpty()) {
+                flash()
+                    ->translate('en')
+                    ->option('timeout', 2000)
+                    ->error('មិនមានទិន្នន័យសម្រាប់នាំចេញទេ!', 'បញ្ហា')
+                    ->flash();
+
+                return redirect()->route('beginVoucher.index', $params);
+            }
+
+            $export = new HeaderExpenseTypeImprestFund($data, $ministryId);
+
+            return $export->export($request);
+        } catch (\Throwable $e) {
+            Log::error('Export Error: ' . $e->getMessage(), [
+                'trace' => $e->getTraceAsString(),
+            ]);
+
+            flash()
+                ->translate('en')
+                ->option('timeout', 2000)
+                ->error('បញ្ហាក្នុងការនាំចេញទិន្នន័យ: ' . $e->getMessage(), 'បញ្ហា')
+                ->flash();
+
+            return redirect()->route('beginVoucher.index', $params);
+        }
+    }
+    public function exportCashAdvance(Request $request, $params)
+    {
+        loadRunUnlimitedTime();
+        try {
+            $ministryId = decode_params($params);
+
+            $query = BudgetAllocation::query()
+                ->join('begin_vouchers', 'budget_allocations.budget_begin_voucher_id', '=', 'begin_vouchers.id')
+                ->join('types', 'begin_vouchers.type_id', '=', 'types.id')
+                ->leftJoin('header_expenses_type', 'budget_allocations.budget_header_expense_type_id', '=', 'header_expenses_type.id')
+                ->leftJoin('agency_assignments', 'begin_vouchers.agency_id', '=', 'agency_assignments.id')
+                ->leftJoin('chapters', 'begin_vouchers.chapter_id', '=', 'chapters.id')
+                ->leftJoin('accounts', 'begin_vouchers.account_id', '=', 'accounts.id')
+                ->leftJoin('account_subs', 'begin_vouchers.account_sub_id', '=', 'account_subs.id')
+                ->where('budget_allocations.ministry_id', $ministryId)
+                ->where('budget_allocations.budget_header_expense_type_id', 4)
+                ->whereNull('budget_allocations.deleted_at')
+                ->select(
+                    'begin_vouchers.*',
+                    'types.name as type_name',
+                    'chapters.no as chapter_no',
+                    'accounts.no as account_no',
+                    'account_subs.no as account_sub_no',
+                    'budget_allocations.id as allocation_id',
+                    'budget_allocations.amount as allocation_amount',
+                    'budget_allocations.rounds as allocation_rounds',
+                    'header_expenses_type.name_kh as header_expense_name'
+                );
+
+
+            if ($request->filled('agency')) {
+                $query->where('agency_assignments.agency_id', $request->agency);
+            }
+
+            if ($request->filled('chapter')) {
+                $query->where('begin_vouchers.chapter_id', $request->chapter);
+            }
+
+            if ($request->filled('account')) {
+                $query->where('begin_vouchers.account_id', $request->account);
+            }
+
+            if ($request->filled('accountSub')) {
+                $query->where(function ($q) use ($request) {
+                    $q->where('begin_vouchers.account_sub_id', $request->accountSub)
+                        ->orWhere('account_subs.no', $request->accountSub);
+                });
+            }
+
+            $query->orderBy('budget_allocations.created_at', 'DESC');
+
+            $data = $query->get();
+
+            if ($data->isEmpty()) {
+                flash()
+                    ->translate('en')
+                    ->option('timeout', 2000)
+                    ->error('មិនមានទិន្នន័យសម្រាប់នាំចេញទេ!', 'បញ្ហា')
+                    ->flash();
+
+                return redirect()->route('beginVoucher.index', $params);
+            }
+
+            $export = new HeaderExpenseTypeCashAdvance($data, $ministryId); // Update to your Cash Advance export class name
+
+            return $export->export($request);
+        } catch (\Throwable $e) {
+            Log::error('Export Error: ' . $e->getMessage(), [
+                'trace' => $e->getTraceAsString(),
+            ]);
+
+            flash()
+                ->translate('en')
+                ->option('timeout', 2000)
+                ->error('បញ្ហាក្នុងការនាំចេញទិន្នន័យ: ' . $e->getMessage(), 'បញ្ហា')
+                ->flash();
+
+            return redirect()->route('beginVoucher.index', $params);
+        }
     }
 }
