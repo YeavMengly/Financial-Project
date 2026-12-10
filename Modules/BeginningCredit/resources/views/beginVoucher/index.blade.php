@@ -108,6 +108,39 @@
                                 <i class="bx bx-download me-1"></i>
                                 {{ __('buttons.download') }}
                             </a>
+
+                            <a id="btnExportDir"
+                                data-url="{{ route('beginVoucher.exportDir', ['params' => $params]) }}"
+                                href="{{ route('beginVoucher.exportDir', ['params' => $params]) }}"
+                                class="btn btn-success d-inline-flex align-items-center px-3 text-nowrap">
+                                <i class="bx bx-download me-1"></i>
+                                {{-- {{ __('buttons.download') }} --}}
+                                ទូទាត់ត្រង់
+                            </a>
+                            <a id="btnExportProcurement"
+                                data-url="{{ route('beginVoucher.exportProcurement', ['params' => $params]) }}"
+                                href="{{ route('beginVoucher.exportProcurement', ['params' => $params]) }}"
+                                class="btn btn-success d-inline-flex align-items-center px-3 text-nowrap">
+                                <i class="bx bx-download me-1"></i>
+                                {{-- {{ __('buttons.download') }} --}}
+                                លទ្ធកម្មសាធារណៈ
+                            </a>
+                            <a id="btnExportImprestFund"
+                                data-url="{{ route('beginVoucher.exportImprestFund', ['params' => $params]) }}"
+                                href="{{ route('beginVoucher.exportImprestFund', ['params' => $params]) }}"
+                                class="btn btn-success d-inline-flex align-items-center px-3 text-nowrap">
+                                <i class="bx bx-download me-1"></i>
+                                {{-- {{ __('buttons.download') }} --}}
+                                រជ្ជទេយ្យបុរេប្រទាន	
+                            </a>
+                            <a id="btnExportCashAdvance"
+                                data-url="{{ route('beginVoucher.exportCashAdvance', ['params' => $params]) }}"
+                                href="{{ route('beginVoucher.exportCashAdvance', ['params' => $params]) }}"
+                                class="btn btn-success d-inline-flex align-items-center px-3 text-nowrap">
+                                <i class="bx bx-download me-1"></i>
+                                {{-- {{ __('buttons.download') }} --}}
+                                បើកផ្តល់សាច់ប្រាក់មុន		
+                            </a>
                         </div>
                     </form>
                 </div>
