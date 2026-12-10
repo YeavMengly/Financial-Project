@@ -220,8 +220,17 @@
                                                     <label for="lacmsBankCode" class="form-label">
                                                         Bank Code <span class="text-danger">*</span>
                                                     </label>
-                                                    <input type="text" class="form-control" id="lacmsBankCode"
-                                                        name="bank_code" placeholder="Enter bank code" required>
+
+                                                    <select class="form-select" id="lacmsBankCode" name="bank_code"
+                                                        required>
+                                                        <option value="">-- Select Bank --</option>
+
+                                                        @foreach ($banks as $bank)
+                                                            <option value="{{ $bank->id }}">
+                                                                {{ $bank->bank_name }}
+                                                            </option>
+                                                        @endforeach
+                                                    </select>
                                                 </div>
 
                                                 {{-- Report Name --}}

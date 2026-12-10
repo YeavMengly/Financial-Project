@@ -61,6 +61,29 @@
                                 </div>
                             </div>
 
+                            <div class="col-lg-12 col-md-6">
+                                <div class="form-group mb-3">
+                                    <label for="cboAccountSub" class="form-label font-size-13 text-muted">
+                                        {{ __('forms.sub.account') }}
+                                    </label>
+                                    <select class="form-select" id="cboAccountSub" name="cboAccountSub" required
+                                        data-pristine-required-message="{{ __('messages.required') }}">
+
+                                        <option value="">{{ __('forms.search...') }}</option>
+
+                                        @foreach ($publicServiceCategory as $category)
+                                            <option value="{{ $category->id }}">
+                                                {{ $category->code . ' - ' . $category->service_cate_name }}
+                                            </option>
+                                        @endforeach
+
+                                    </select>
+                                    @error('cboAccountSub')
+                                        <div class="pristine-error text-help">{{ $message }}</div>
+                                    @enderror
+                                </div>
+                            </div>
+
                             <div class="col-md-12">
                                 <div class="form-group mb-3">
                                     <label>{{ __('forms.service.name') }}</label>
@@ -133,7 +156,7 @@
                                 </div>
                             </div>
 
-                             <div class="col-md-6">
+                            <div class="col-md-6">
                                 <div class="form-group mb-3">
                                     <label>{{ __('forms.percentage.pfm') }}</label>
                                     <input type="text" class="form-control" name="percentage_pfm" min="0"

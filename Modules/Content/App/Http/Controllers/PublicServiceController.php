@@ -4,6 +4,7 @@ namespace Modules\Content\App\Http\Controllers;
 
 use App\DataTables\Content\PublicServiceDataTable;
 use App\Http\Controllers\Controller;
+use App\Models\Content\AccountSub;
 use App\Models\Content\PublicService;
 use App\Models\Revenue\PublicServiceCategory;
 use Illuminate\Http\RedirectResponse;
@@ -37,12 +38,15 @@ class PublicServiceController extends Controller
      */
     public function create()
     {
+
+    // $accountSub = AccountSub::where('ministry_id', '')->get();
         // Retrieve all categories
         $publicServiceCategory = PublicServiceCategory::where('parent', 0)
             ->where('service_is_ministry', 1)->orderBy('code')->get();
 
 
         return view('content::content.publicServices.create')
+        //    ->with('accountSub', $accountSub)
             ->with('publicServiceCategory', $publicServiceCategory);
     }
 
@@ -68,6 +72,7 @@ class PublicServiceController extends Controller
             'percentage_pfm'      => 'nullable|numeric|min:0|max:100',
             'percentage_interior' => 'nullable|numeric|min:0|max:100',
             'percentage_mef'      => 'nullable|numeric|min:0|max:100',
+            'cboAccountSub'       => 'required'
         ]);
 
         DB::beginTransaction();
@@ -91,6 +96,7 @@ class PublicServiceController extends Controller
                 'percentage_pfm'      => $validated['percentage_pfm'] ?? 0,
                 'percentage_interior' => $validated['percentage_interior'] ?? 0,
                 'percentage_mef'      => $validated['percentage_mef'] ?? 0,
+                'account_sub_id'      => $validated['cboAccountSub'] ?? 0,
             ]);
 
             DB::commit();

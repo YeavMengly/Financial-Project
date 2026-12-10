@@ -1611,45 +1611,19 @@ class MissionController extends Controller
             // ==========================================================
 
             $query = DB::table('missions')
-
-                ->leftJoin(
-                    'mission_employees',
-                    'missions.id',
-                    '=',
-                    'mission_employees.mission_id'
-                )
-
-                ->leftJoin(
-                    'employees',
-                    'mission_employees.employee_id',
-                    '=',
-                    'employees.id'
-                )
-
-                ->leftJoin(
-                    'positions',
-                    'mission_employees.position_id',
-                    '=',
-                    'positions.id'
-                )
-
-                ->leftJoin(
-                    'provinces',
-                    'missions.province_id',
-                    '=',
-                    'provinces.id'
-                )
+                ->leftJoin('programs', 'missions.program_id', '=', 'programs.id')
+                ->leftJoin('program_subs', 'missions.program_sub_id', '=', 'program_subs.id')
+                ->leftJoin('clusters', 'missions.cluster_id', '=', 'clusters.id')
+                ->leftJoin('mission_employees', 'missions.id', '=', 'mission_employees.mission_id')
+                ->leftJoin('employees', 'mission_employees.employee_id', '=', 'employees.id')
+                ->leftJoin('positions', 'mission_employees.position_id', '=', 'positions.id')
+                ->leftJoin('provinces', 'missions.province_id', '=', 'provinces.id')
 
                 // Ministry
-                ->where(
-                    'missions.ministry_id',
-                    $ministryId
-                )
+                ->where('missions.ministry_id', $ministryId)
 
                 // Soft delete
-                ->whereNull(
-                    'missions.deleted_at'
-                )
+                ->whereNull('missions.deleted_at')
                 ->select([
                     'missions.id',
                     'missions.ministry_id',
@@ -1662,9 +1636,9 @@ class MissionController extends Controller
                     'missions.days_count',
                     'missions.nights_count',
                     'missions.mission_type',
-                    'missions.program_id',
-                    'missions.program_sub_id',
-                    'missions.cluster_id',
+                    'programs.no as program_no',
+                    'program_subs.no as program_sub_no',
+                    'clusters.no as cluster_no',
 
                     'provinces.name as province_name',
 
@@ -1701,13 +1675,8 @@ class MissionController extends Controller
             // ==========================================================
 
             if (!empty($selectedMissionIds)) {
-
-                $query->whereIn(
-                    'missions.id',
-                    $selectedMissionIds
-                );
+                $query->whereIn('missions.id', $selectedMissionIds);
             } else {
-
                 // ======================================================
                 // 5. No selected missions
                 //
@@ -1721,52 +1690,28 @@ class MissionController extends Controller
                 $cboTodo = $request->input('cboTodo');
 
                 if ($cboTodo == 2) {
-
                     // Unpaid
-                    $query->where(
-                        'missions.payment_is_archived',
-                        1
-                    );
+                    $query->where('missions.payment_is_archived', 1);
                 } elseif ($cboTodo == 3) {
-
                     // Paid
-                    $query->where(
-                        'missions.payment_is_archived',
-                        2
-                    );
+                    $query->where('missions.payment_is_archived', 2);
                 } else {
-
                     // Default
-                    $query->where(
-                        'missions.payment_is_archived',
-                        1
-                    );
+                    $query->where('missions.payment_is_archived', 1);
                 }
 
                 // ------------------------------------------------------
                 // Mission Type
                 // ------------------------------------------------------
 
-                $missionType =
-                    $request->input(
-                        'cboMissionType',
-                        2
-                    );
+                $missionType = $request->input('cboMissionType', 2);
 
                 if ($missionType == 2) {
-
                     // Local
-                    $query->where(
-                        'missions.mission_type_is_archived',
-                        1
-                    );
+                    $query->where('missions.mission_type_is_archived', 1);
                 } elseif ($missionType == 3) {
-
                     // Abroad
-                    $query->where(
-                        'missions.mission_type_is_archived',
-                        2
-                    );
+                    $query->where('missions.mission_type_is_archived', 2);
                 }
 
                 // ------------------------------------------------------
@@ -1774,11 +1719,7 @@ class MissionController extends Controller
                 // ------------------------------------------------------
 
                 if ($request->filled('cboName')) {
-
-                    $query->where(
-                        'missions.leader_id',
-                        $request->input('cboName')
-                    );
+                    $query->where('missions.leader_id', $request->input('cboName'));
                 }
 
                 // ------------------------------------------------------
@@ -1786,11 +1727,7 @@ class MissionController extends Controller
                 // ------------------------------------------------------
 
                 if ($request->filled('cboProvince')) {
-
-                    $query->where(
-                        'missions.province_id',
-                        $request->input('cboProvince')
-                    );
+                    $query->where('missions.province_id', $request->input('cboProvince'));
                 }
 
                 // ------------------------------------------------------
@@ -1798,12 +1735,7 @@ class MissionController extends Controller
                 // ------------------------------------------------------
 
                 if ($request->filled('start_date')) {
-
-                    $query->whereDate(
-                        'missions.start_date',
-                        '>=',
-                        $request->input('start_date')
-                    );
+                    $query->whereDate('missions.start_date', '>=', $request->input('start_date'));
                 }
 
                 // ------------------------------------------------------
@@ -1811,12 +1743,7 @@ class MissionController extends Controller
                 // ------------------------------------------------------
 
                 if ($request->filled('end_date')) {
-
-                    $query->whereDate(
-                        'missions.end_date',
-                        '<=',
-                        $request->input('end_date')
-                    );
+                    $query->whereDate('missions.end_date', '<=', $request->input('end_date'));
                 }
 
                 if ($request->filled('desc')) {
@@ -2067,84 +1994,6 @@ class MissionController extends Controller
         ]);
     }
 
-    // public function savePaymentStatusExportHistory(Request $request, $params)
-    // {
-    //     $validated = $request->validate([
-    //         'export_url' => ['required', 'string', 'max:10000'],
-    //         'file_name' => ['nullable', 'string', 'max:255'],
-    //         'filters' => ['nullable', 'array'],
-    //         'mission_ids' => ['nullable', 'array'],
-    //         'mission_ids.*' => [
-    //             'integer',
-    //             'distinct',
-    //             'exists:missions,id',
-    //         ],
-    //         'start_id' => ['nullable', 'integer', 'min:1'],
-    //         'end_id' => ['nullable', 'integer', 'min:1'],
-    //         'total_amount' => ['nullable', 'numeric'],
-    //     ]);
-
-    //     $ministryId = decode_params($params);
-
-    //     $missionIds = $validated['mission_ids'] ?? [];
-
-    //     // Validate the ID range.
-    //     if (
-    //         isset($validated['start_id'], $validated['end_id']) &&
-    //         $validated['start_id'] > $validated['end_id']
-    //     ) {
-    //         return response()->json([
-    //             'success' => false,
-    //             'message' => 'Start ID must be less than or equal to End ID.',
-    //         ], 422);
-    //     }
-
-    //     // Ensure selected missions belong to the current ministry.
-    //     if (!empty($missionIds)) {
-    //         $validCount = Mission::whereIn('id', $missionIds)
-    //             ->where('ministry_id', $ministryId)
-    //             ->whereNull('deleted_at')
-    //             ->count();
-
-    //         if ($validCount !== count($missionIds)) {
-    //             return response()->json([
-    //                 'success' => false,
-    //                 'message' => 'Some selected missions are invalid.',
-    //             ], 422);
-    //         }
-    //     }
-
-    //     $filters = $validated['filters'] ?? [];
-
-    //     $filters['mission_ids'] = $missionIds;
-    //     $filters['start_id'] = $validated['start_id'] ?? null;
-    //     $filters['end_id'] = $validated['end_id'] ?? null;
-    //     $filters['total_amount'] = $validated['total_amount'] ?? null;
-    //     $filters['ministry_id'] = $ministryId;
-
-    //     $logId = DB::table('payment_export_logs')->insertGetId([
-    //         'payment_draft_id' => null,
-    //         'exported_by' => auth()->id(),
-    //         'export_type' => 'payment_status',
-    //         'file_name' => $validated['file_name']
-    //             ?? 'payment_status_export.xlsx',
-    //         'filters' => json_encode(
-    //             $filters,
-    //             JSON_UNESCAPED_UNICODE
-    //         ),
-    //         'exported_at' => now(),
-    //         'created_at' => now(),
-    //         'updated_at' => now(),
-    //     ]);
-
-    //     return response()->json([
-    //         'success' => true,
-    //         'message' => 'Export history saved successfully.',
-    //         'log_id' => $logId,
-    //     ]);
-    // }
-
-
     public function savePaymentDraft(Request $request, $params)
     {
         $validated = $request->validate([
@@ -2208,73 +2057,6 @@ class MissionController extends Controller
         ]);
     }
 
-    // public function savePaymentDraft(Request $request, $params)
-    // {
-    //     $validated = $request->validate([
-    //         'cboId' => ['required', 'array', 'min:1'],
-    //         'cboId.*' => [
-    //             'required',
-    //             'integer',
-    //             'distinct',
-    //             'exists:missions,id',
-    //         ],
-    //     ]);
-
-    //     $missionIds = array_map('intval', $validated['cboId']);
-
-    //     $draft = DB::transaction(function () use ($missionIds) {
-
-    //         $totalAmount = MissionEmployee::whereIn('mission_id', $missionIds)
-    //             ->sum('total');
-
-    //         return Mission::create([
-    //             'mission_ids'  => $missionIds,
-    //             'total_amount' => $totalAmount,
-    //             'created_by'   => auth()->id(),
-    //             'status'       => 'draft',
-    //         ]);
-    //     });
-
-    //     return response()->json([
-    //         'success'       => true,
-    //         'message'       => 'Payment draft saved successfully.',
-    //         'draft_id'      => $draft->id,
-    //         'mission_count' => count($missionIds),
-    //         'total_amount'  => (float) $draft->total_amount,
-    //     ]);
-    // }
-
-    // View Draft Payment Details
-    // public function viewPaymentDraft(Request $request, $params, $id)
-    // {
-    //     $draft = MissionPaymentDraft::where('id', $id)
-    //         ->where('created_by', auth()->id())
-    //         ->where('status', 'draft')
-    //         ->firstOrFail();
-
-    //     $missionIds = $draft->mission_ids ?? [];
-
-    //     // Retrieve the saved mission records.
-    //     $missions = Mission::whereIn('id', $missionIds)
-    //         ->get();
-
-    //     return response()->json([
-    //         'success' => true,
-    //         'draft' => [
-    //             'id' => $draft->id,
-    //             'mission_ids' => $missionIds,
-    //             'mission_count' => count($missionIds),
-    //             'total_amount' => $draft->total_amount,
-    //             'created_at' => $draft->created_at?->format('Y-m-d H:i'),
-    //             'missions' => $missions->map(function ($mission) {
-    //                 return [
-    //                     'id' => $mission->id,
-    //                     'legal_number' => $mission->legal_number ?? '',
-    //                 ];
-    //             })->values(),
-    //         ],
-    //     ]);
-    // }
     public function searchMissionCombination(Request $request, $params)
     {
         $request->validate([

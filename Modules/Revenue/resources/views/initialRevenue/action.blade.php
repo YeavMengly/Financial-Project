@@ -6,8 +6,8 @@
         </button>
         <ul class="dropdown-menu dropdown-menu-end">
             @if (is_null($module->deleted_at))
-                @if (hasPermission('revenue.index'))
-                    <a href="{{ route('revenue.index', encode_params($module->id)) }}" class="dropdown-item">
+                @if (hasPermission('revenueSettlement.index'))
+                    <a href="{{ route('revenueSettlement.index', encode_params($module->id)) }}" class="dropdown-item">
                         <i class="bx bx-show"></i> {{ __('buttons.show') }}
                     </a>
                 @endif

@@ -25,6 +25,7 @@ return new class extends Migration
             $table->decimal('percentage_pfm', 10, 2)->default(0);
             $table->decimal('percentage_interior', 10, 2)->default(0);
             $table->decimal('percentage_mef', 10, 2)->default(0);
+            $table->unsignedBigInteger('account_sub_id');
             $table->timestamps();
             $table->softDeletes();
         });

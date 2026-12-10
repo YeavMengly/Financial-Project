@@ -13,30 +13,35 @@ use App\Models\Content\Program;
 use App\Models\Content\Chapter;
 use App\Models\Content\ProgramSub;
 use App\Models\Content\AccountSub;
+use App\Models\Settlement\BankCategory;
 use App\Models\Settlement\SettlementItems;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use App\Models\Settlement\Store;
+use Illuminate\View\View;
 
 class RevenueController extends Controller
 {
     /**
      * Display a listing of the resource.
      */
-    public function getIndex(InitialRevenueDataTable $dataTable)
-    {
+    // public function getIndex(InitialRevenueDataTable $dataTable)
+    // {
 
-        return $dataTable->render('revenue::initialRevenue.index');
-    }
+    //     return $dataTable->render('revenue::initialRevenue.index');
+    // }
 
     public function index(SettlementDataTable $dataTable, $params)
     {
         $id = decode_params($params);
         $data = Ministry::where('id', $id)->first();
+        $banks = BankCategory::orderBy('bank_code', 'asc')->get();
+
         return $dataTable->render('revenue::revenue.index', [
             'data'          => $data,
             'params'        => $params,
+            'banks'         => $banks
         ]);
     }
 
@@ -46,7 +51,7 @@ class RevenueController extends Controller
     public function previewLACMS(Request $request, $params)
     {
         $validator = Validator::make($request->all(), [
-            'bank_code'   => 'required|string|max:50',
+            'bank_code'   => 'required',
             'report_name' => 'required|string|max:5000',
             'report_date' => 'required|date',
             'source_file' => 'required|file|mimes:xlsx,xls,csv|max:10240',
@@ -262,7 +267,7 @@ class RevenueController extends Controller
                 // Check duplicate LACMS import for the same report date
                 $duplicate = Store::where('ministry_id', $ministry->id)
                     ->where('system_name', 'LACMS')
-                    ->where('bank_code', $request->bank_code)
+                    ->where('bank_categorie_id', $request->bank_code)
                     ->whereDate('report_date', $request->report_date)
                     ->exists();
 
@@ -282,7 +287,7 @@ class RevenueController extends Controller
                 $store = Store::create([
                     'ministry_id' => $ministry->id,
                     'system_name' => 'LACMS',
-                    'bank_code'   => $request->bank_code,
+                    'bank_categorie_id'   => $request->bank_code,
                     'report_name' => $request->report_name,
                     'report_date' => $request->report_date,
                 ]);
@@ -331,7 +336,7 @@ class RevenueController extends Controller
     /**
      * Show the specified resource.
      */
-    public function show($params, $id)
+    public function show($params, $id): View
     {
         // 1. Decode route parameters
         $ministryId = decode_params($params);
@@ -357,13 +362,12 @@ class RevenueController extends Controller
         });
 
         // 6. Return view
-        return view('revenue::revenue.show', compact(
-            'params',
-            'id',
-            'ministry',
-            'store',
-            'settlementItems',
-            'totalAmount'
-        ));
+        return view('revenue::revenue.show', [
+            'params' => $params,
+            'ministry' => $ministry,
+            'store' => $store,
+            'settlementItems' => $settlementItems,
+            'totalAmount' => $totalAmount,
+        ]);
     }
 }

@@ -186,13 +186,13 @@
                 {{-- </li> --}}
                 {{-- Reneue --}}
                 @if (hasPermission('revenue.index'))
-                    {{-- <li>
+                    <li>
                         <a href="{{ route('initialRevenue.index') }}"
                             class="{{ Request::routeIs('revenue.*') ? 'active' : '' }}">
                             <i data-feather="sliders"></i>
                             <span data-key="t-duel-entry">ចំណូលសេវាសាធារណៈ</span>
                         </a>
-                    </li> --}}
+                    </li>
                 @endif
                 {{-- ========== Missions ========== --}}
                 @php
