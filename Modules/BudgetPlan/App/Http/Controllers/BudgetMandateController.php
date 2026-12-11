@@ -2,21 +2,9 @@
 
 namespace Modules\BudgetPlan\App\Http\Controllers;
 
-use App\DataTables\Budget\BudgetAdvancePaymentDataTable;
 use App\DataTables\Budget\BudgetMandateDataTable;
-use App\DataTables\Budget\BudgetDirectPaymentDataTable;
-use App\DataTables\Budget\BudgetProcurementDataTable;
-use App\DataTables\Budget\BudgetTrainingDataTable;
-use App\DataTables\Budget\InitialAdvancePaymentDataTable;
-use App\DataTables\Budget\InitialDirectPaymentDataTable;
 use App\DataTables\Budget\InitialMandateDataTable;
-use App\DataTables\Budget\InitialProcurementDataTable;
-use App\DataTables\Budget\InitialRoyaltyMandateDataTable;
-use App\DataTables\Budget\InitialTrainingDataTable;
 use App\Exports\BeginMandateExport;
-use App\Exports\BeginExport;
-use App\Exports\ExpenseRecordExport;
-use App\Exports\ExpenseRecordTrainingExport;
 use App\Http\Controllers\Controller;
 use App\Models\BeginCredit\BeginMandate;
 use App\Models\BeginCredit\BeginVoucher;
@@ -74,51 +62,125 @@ class BudgetMandateController extends Controller
     public function getByExpenseId(Request $request)
     {
         if (!$request->filled('expense_type_id') || !$request->filled('ministry_id')) {
-            return response()->json([]);
+            return response()->json([
+                'vouchers'      => [],
+                'legal_numbers' => [],
+            ]);
         }
 
-        $data = BudgetVoucher::query()
-            ->select('id', 'payment_voucher_number', 'legal_name', 'description')
+        $records = BudgetVoucher::query()
+            ->select('id', 'payment_voucher_number', 'legal_number', 'legal_name', 'description')
             ->where('ministry_id', $request->ministry_id)
             ->where('expense_type_id', $request->expense_type_id)
-            ->where('is_archived', 1) // <-- verify this matches active rows in `budget_vouchers`
+            ->where('is_archived', 1)
             ->where('status', 'todo')
-            ->get()
-            ->map(function ($item) {
-                return [
-                    'value' => $item->payment_voucher_number,
-                    'label' => $item->payment_voucher_number,
-                    'customProperties' => [
-                        'legal_name' => $item->legal_name,
-                        'description' => $item->description,
-                    ],
-                ];
-            });
+            ->get();
 
-        return response()->json($data);
+        $vouchers = $records
+            ->filter(fn($item) => !empty($item->payment_voucher_number))
+            ->values()
+            ->map(fn($item) => [
+                'value' => $item->payment_voucher_number,
+                'label' => $item->payment_voucher_number,
+                'customProperties' => [
+                    'legal_name'  => $item->legal_name,
+                    'description' => $item->description,
+                ],
+            ]);
+
+        $legalNumbers = $records
+            ->filter(fn($item) => !empty($item->legal_number))
+            ->values()
+            ->map(fn($item) => [
+                'value' => $item->legal_number,
+                'label' => $item->legal_number,
+                'customProperties' => [
+                    'legal_name'  => $item->legal_name,
+                    'description' => $item->description,
+                ],
+            ]);
+
+        return response()->json([
+            'vouchers'      => $vouchers,
+            'legal_numbers' => $legalNumbers,
+        ]);
     }
     public function editByExpenseId(Request $request)
     {
-        if (!$request->expense_type_id) {
-            return response('<option value="">ស្វែងរក...</option>');
+        $expenseTypeId   = $request->expense_type_id;
+        $ministryId      = $request->ministry_id;
+        $selectedVoucher = $request->selected_voucher;
+        $selectedLegal   = $request->selected_legal;
+
+        if (!$expenseTypeId || !$ministryId) {
+            return response()->json([
+                'vouchers_html'      => '<option value="">ស្វែងរក...</option>',
+                'legal_numbers_html' => '<option value="">ស្វែងរក...</option>',
+            ]);
         }
 
-        $data = BudgetMandate::select('id', 'payment_voucher_number')
-            ->where('expense_type_id', $request->expense_type_id)
-            ->where('is_archived', 2)
-            ->where('status', 'done')
-            ->get();
+        // Fetch distinct payment_voucher_number from BudgetVoucher for this ministry & expense type
+        $vouchers = BudgetVoucher::query()
+            ->where('ministry_id', $ministryId)
+            ->where('expense_type_id', $expenseTypeId)
+            ->whereNotNull('payment_voucher_number')
+            ->where('payment_voucher_number', '!=', '')
+            ->where(function ($q) use ($selectedVoucher) {
+                $q->where(function ($sub) {
+                    $sub->where('is_archived', 1)
+                        ->where('status', 'todo');
+                });
+                if (!empty($selectedVoucher)) {
+                    $q->orWhere('payment_voucher_number', $selectedVoucher);
+                }
+            })
+            ->distinct()
+            ->pluck('payment_voucher_number');
 
-        $selectedId = (string) $request->selected_id;
-
-        $html = '<option value="">ស្វែងរក...</option>';
-
-        foreach ($data as $d) {
-            $selected = ((string)$d->payment_voucher_number === $selectedId) ? 'selected' : '';
-            $html .= "<option value='{$d->payment_voucher_number}' {$selected}>{$d->payment_voucher_number}</option>";
+        $vouchersHtml = '<option value="">ស្វែងរក...</option>';
+        foreach ($vouchers as $voucherNo) {
+            $selected = ($selectedVoucher == $voucherNo) ? 'selected' : '';
+            $vouchersHtml .= sprintf(
+                '<option value="%s" %s>%s</option>',
+                e($voucherNo),
+                $selected,
+                e($voucherNo)
+            );
         }
 
-        return response($html);
+        // Fetch distinct legal_number from BudgetVoucher for this ministry & expense type
+        $legalNumbers = BudgetVoucher::query()
+            ->where('ministry_id', $ministryId)
+            ->where('expense_type_id', $expenseTypeId)
+            ->whereNotNull('legal_number')
+            ->where('legal_number', '!=', '')
+            ->where(function ($q) use ($selectedLegal) {
+                $q->where(function ($sub) {
+                    $sub->where('is_archived', 1)
+                        ->where('status', 'todo');
+                });
+                if (!empty($selectedLegal)) {
+                    $q->orWhere('legal_number', $selectedLegal);
+                }
+            })
+            ->distinct()
+            ->pluck('legal_number');
+
+        $legalNumbersHtml = '<option value="">ស្វែងរក...</option>';
+        foreach ($legalNumbers as $legalNo) {
+            $selected = ($selectedLegal == $legalNo) ? 'selected' : '';
+            $legalNumbersHtml .= sprintf(
+                '<option value="%s" %s>%s</option>',
+                e($legalNo),
+                $selected,
+                e($legalNo)
+            );
+        }
+
+        return response()->json([
+            'vouchers_html'      => $vouchersHtml,
+            'legal_numbers_html' => $legalNumbersHtml,
+        ]);
     }
     /**
      * AJAX: Fetch program sub-options by program ID request.
@@ -380,24 +442,24 @@ class BudgetMandateController extends Controller
 
     public function store(Request $request, $params)
     {
-
         $validated = $request->validate([
-            'cboPaymentVoucherNumber' =>   'required',
-            'legalName' =>  'nullable',
-            'cboTemporaryId' =>  'nullable',
-            'cbodayOfNumber' =>  'required',
-            'cboProgram'       => 'required',
-            'cboProgramSub'       => 'required',
-            'cboCluster'       => 'required',
+            'cboPaymentVoucherNumber' => 'nullable',
+            'legalNumber'             => 'nullable',
+            'legalName'               => 'nullable',
+            'cboTemporaryId'          => 'nullable',
+            'cbodayOfNumber'          => 'required',
+            'cboProgram'              => 'required',
+            'cboProgramSub'           => 'required',
+            'cboCluster'              => 'required',
             'cboAgency'               => 'nullable',
-            'cboSubAccount'   => 'required',
-            'budget'          => 'required|numeric|min:0',
-            'cboHeaderExpenseType'       => 'nullable',
-            'cboExpenseType'       => 'required',
-            'txtDescription'  => 'required',
-            'attachments'      => 'nullable|file|max:51200',
-            'transactionDate'            => 'required|date',
-            'requestDate'            => 'required|date',
+            'cboSubAccount'           => 'required',
+            'budget'                  => 'required|numeric|min:0',
+            'cboHeaderExpenseType'    => 'nullable',
+            'cboExpenseType'          => 'required',
+            'txtDescription'          => 'required',
+            'attachments'             => 'nullable|file|max:51200',
+            'transactionDate'         => 'required|date',
+            'requestDate'             => 'required|date',
         ]);
 
         DB::beginTransaction();
@@ -419,7 +481,7 @@ class BudgetMandateController extends Controller
                 ->where('ministry_id', $ministry->id)
                 ->first();
 
-            if (!$beginVoucher) {
+            if (!$beginVoucher || !$beginMandate) {
                 flash()
                     ->translate('en')
                     ->option('timeout', 2000)
@@ -429,33 +491,36 @@ class BudgetMandateController extends Controller
                 return back()->withInput();
             }
 
-            if (!$beginMandate) {
-                flash()
-                    ->translate('en')
-                    ->option('timeout', 2000)
-                    ->error('មិនមានទិន្ន័យ', 'បញ្ហា')
-                    ->flash();
+            // Look up BudgetVoucher by payment_voucher_number OR legal_number (only if not skipped)
+            $budgetVoucher = null;
+            $hasVoucherNumber = !empty($validated['cboPaymentVoucherNumber']);
+            $hasLegalNumber   = !empty($validated['legalNumber']);
 
-                return back()->withInput();
-            }
+            if ($hasVoucherNumber || $hasLegalNumber) {
+                $voucherQuery = BudgetVoucher::where('account_sub_id', $validated['cboSubAccount'])
+                    ->where('program_id', $validated['cboProgram'])
+                    ->where('program_sub_id', $validated['cboProgramSub'])
+                    ->where('cluster_id', $validated['cboCluster'])
+                    ->where('expense_type_id', $validated['cboExpenseType'])
+                    ->where('ministry_id', $ministry->id);
 
-            $budgetVoucher = BudgetVoucher::where('payment_voucher_number', $validated['cboPaymentVoucherNumber'])
-                ->where('account_sub_id', $validated['cboSubAccount'])
-                ->where('program_id', $validated['cboProgram'])
-                ->where('program_sub_id', $validated['cboProgramSub'])
-                ->where('cluster_id', $validated['cboCluster'])
-                ->where('expense_type_id', $validated['cboExpenseType'])
-                ->where('ministry_id', $ministry->id)
-                ->first();
+                if ($hasVoucherNumber) {
+                    $voucherQuery->where('payment_voucher_number', $validated['cboPaymentVoucherNumber']);
+                } elseif ($hasLegalNumber) {
+                    $voucherQuery->where('legal_number', $validated['legalNumber']);
+                }
 
-            if (!$budgetVoucher) {
-                flash()
-                    ->translate('en')
-                    ->option('timeout', 2000)
-                    ->error('មិនមានទិន្ន័យ', 'បញ្ហា')
-                    ->flash();
+                $budgetVoucher = $voucherQuery->first();
 
-                return back()->withInput();
+                if (!$budgetVoucher) {
+                    flash()
+                        ->translate('en')
+                        ->option('timeout', 2000)
+                        ->error('មិនមានទិន្ន័យ', 'បញ្ហា')
+                        ->flash();
+
+                    return back()->withInput();
+                }
             }
 
             $applyValue      = (float) $validated['budget'];
@@ -469,24 +534,24 @@ class BudgetMandateController extends Controller
                     ->error('ឥណទានមិនគ្រប់គ្រាន់។', 'បញ្ហា')
                     ->flash();
 
-                return back();
+                return back()->withInput();
             }
 
             $filePath = null;
-
             if ($request->hasFile('attachments')) {
                 $path_store = 'uploads/mandate/' . date('Y-m-d');
 
-                // Storage::makeDirectory is preferred over File::makeDirectory when using public disk
-                if (! File::exists(public_path($path_store))) {
+                if (!File::exists(public_path($path_store))) {
                     File::makeDirectory(public_path($path_store), 0755, true, true);
                 }
 
                 $filePath = $request->file('attachments')->store($path_store, 'public');
             }
-            $rawLegalDate = $budgetVoucher->legal_date ?? null;
+
+            $rawLegalDate = $budgetVoucher?->legal_date ?? null;
             $legalDate    = ($rawLegalDate && $rawLegalDate !== '0000-00-00') ? $rawLegalDate : null;
-            BudgetMandate::create([
+
+            $mandate = BudgetMandate::create([
                 'ministry_id'            => $ministry->id,
                 'agency_id'              => $beginVoucher->agency_id,
                 'program_id'             => $validated['cboProgram'],
@@ -497,10 +562,11 @@ class BudgetMandateController extends Controller
                 'budget'                 => $applyValue,
                 'expense_type_id'        => (int) $validated['cboExpenseType'],
                 'header_expense_type_id' => !empty($validated['cboHeaderExpenseType']) ? (int) $validated['cboHeaderExpenseType'] : null,
-                'legal_id'               => $budgetVoucher->legal_id,
+                'legal_id'               => $budgetVoucher?->legal_id ?? null,
+                'legal_number'           => $validated['legalNumber'] ?? null,
                 'legal_name'             => $validated['legalName'] ?? null,
                 'temporary_id'           => $validated['cboTemporaryId'] ?? null,
-                'payment_voucher_number' => $validated['cboPaymentVoucherNumber'],
+                'payment_voucher_number' => $validated['cboPaymentVoucherNumber'] ?? null,
                 'day_of_number'          => $validated['cbodayOfNumber'],
                 'status'                 => 'done',
                 'is_archived'            => 2,
@@ -512,42 +578,39 @@ class BudgetMandateController extends Controller
             ]);
 
             $this->recalculateAndSaveReport($beginMandate);
-
             $beginMandate->refresh();
 
-            $lastMandate = BudgetMandate::where('payment_voucher_number', $validated['cboPaymentVoucherNumber'])
-                ->where('account_sub_id', $validated['cboSubAccount'])
-                ->where('program_id', $validated['cboProgram'])
-                ->where('program_sub_id', $validated['cboProgramSub'])
-                ->where('cluster_id', $validated['cboCluster'])
-                ->where('ministry_id', $ministry->id)
-                ->latest()->first();
+            // Only update BudgetVoucher status if a matching voucher was linked (not skipped)
+            if ($budgetVoucher) {
+                $dataCheckQuery = BudgetMandate::where('account_sub_id', $validated['cboSubAccount'])
+                    ->where('program_id', $validated['cboProgram'])
+                    ->where('program_sub_id', $validated['cboProgramSub'])
+                    ->where('cluster_id', $validated['cboCluster'])
+                    ->where('ministry_id', $ministry->id);
 
-            $dataCheck = BudgetMandate::where('payment_voucher_number', $validated['cboPaymentVoucherNumber'])
-                ->where('account_sub_id', $validated['cboSubAccount'])
-                ->where('program_id', $validated['cboProgram'])
-                ->where('program_sub_id', $validated['cboProgramSub'])
-                ->where('cluster_id', $validated['cboCluster'])
-                ->where('ministry_id', $ministry->id)
-                ->get();
+                if ($hasVoucherNumber) {
+                    $dataCheckQuery->where('payment_voucher_number', $validated['cboPaymentVoucherNumber']);
+                } else {
+                    $dataCheckQuery->where('legal_number', $validated['legalNumber']);
+                }
 
-            $totalBudget = $dataCheck->sum('budget');
+                $totalBudget = $dataCheckQuery->sum('budget');
 
-            // Compare status update between budget-voucher and budget-mandate.
-            if ($budgetVoucher->budget != $totalBudget) {
-                $budgetVoucher->update([
-                    'status' => 'todo',
-                    'is_archived' => 1,
-                ]);
-            } else {
-                $budgetVoucher->update([
-                    'status' => 'done',
-                    'is_archived' => 2,
-                ]);
+                if ($budgetVoucher->budget != $totalBudget) {
+                    $budgetVoucher->update([
+                        'status'      => 'todo',
+                        'is_archived' => 1,
+                    ]);
+                } else {
+                    $budgetVoucher->update([
+                        'status'      => 'done',
+                        'is_archived' => 2,
+                    ]);
+                }
             }
 
-            $beginMandate->apply = $lastMandate?->budget ?? 0;
-            $beginMandate->expense_type_id = $lastMandate?->expense_type_id ?? 0;
+            $beginMandate->apply           = $mandate->budget ?? 0;
+            $beginMandate->expense_type_id = $mandate->expense_type_id ?? 0;
             $beginMandate->save();
 
             DB::commit();
@@ -563,6 +626,7 @@ class BudgetMandateController extends Controller
 
             return redirect()->route('budgetMandate.create', $params);
         } catch (\Throwable $e) {
+            DB::rollBack();
             Log::error('BudgetMandate store failed: ' . $e->getMessage(), ['trace' => $e->getTraceAsString()]);
 
             flash()
@@ -645,10 +709,12 @@ class BudgetMandateController extends Controller
     public function update(Request $request, $params, $id)
     {
         $validated = $request->validate([
-            'cboPaymentVoucherNumber' => 'required',
+            'cboPaymentVoucherNumber' => 'nullable',
+            'legalNumber'             => 'nullable',
             'legalName'               => 'nullable',
             'cboTemporaryId'          => 'nullable',
             'cbodayOfNumber'          => 'nullable',
+            'cboProgram'              => 'required',
             'cboProgramSub'           => 'required',
             'cboCluster'              => 'required',
             'cboAgency'               => 'nullable',
@@ -716,10 +782,11 @@ class BudgetMandateController extends Controller
                 'budget'                 => $applyValue,
                 'expense_type_id'        => $validated['cboExpenseType'],
                 'header_expense_type_id' => $validated['cboHeaderExpenseType'] ?? null,
-                'payment_voucher_number' => $validated['cboPaymentVoucherNumber'],
-                'temporary_id'           => $validated['cboTemporaryId'],
-                'day_of_number'          => $validated['cbodayOfNumber'],
-                'legal_name'             => $validated['legalName'],
+                'payment_voucher_number' => $validated['cboPaymentVoucherNumber'] ?? null,
+                'legal_number'           => $validated['legalNumber'] ?? null,
+                'temporary_id'           => $validated['cboTemporaryId'] ?? null,
+                'day_of_number'          => $validated['cbodayOfNumber'] ?? null,
+                'legal_name'             => $validated['legalName'] ?? null,
                 'description'            => strip_tags($validated['txtDescription']),
                 'transaction_date'       => $validated['transactionDate'],
                 'request_date'           => $validated['requestDate'],

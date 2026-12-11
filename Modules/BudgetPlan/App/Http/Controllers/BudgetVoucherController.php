@@ -396,7 +396,7 @@ class BudgetVoucherController extends Controller
         // Validate request inputs  
         $validated = $request->validate([
             'legalID'              => 'required',
-            'paymentVoucher'       => 'required',
+            'paymentVoucher'       => 'nullable',
             'legalNumber'          => 'nullable|string',
             'legalName'            => 'nullable|string',
             'cboProgram'           => 'required',
@@ -476,7 +476,7 @@ class BudgetVoucherController extends Controller
                 'header_expense_type_id' => $validated['cboHeaderExpenseType'] ?? null,
                 'expense_type_id'        => $validated['cboExpenseType'],
                 'legal_id'               => $validated['legalID'],
-                'payment_voucher_number' => $validated['paymentVoucher'],
+                'payment_voucher_number' => $validated['paymentVoucher'] ?? null,
                 'legal_number'           => $validated['legalNumber'] ?? null,
                 'legal_name'             => $validated['legalName'] ?? null,
                 'status'                 => 'todo',
@@ -609,7 +609,7 @@ class BudgetVoucherController extends Controller
     {
         $validated = $request->validate([
             'legalID'              => 'required',
-            'paymentVoucher'       => 'required',
+            'paymentVoucher' => 'nullable|integer|min:1',
             'legalNumber'          => 'nullable|string',
             'legalName'            => 'nullable|string|max:255',
             'cboProgram'           => 'required',
@@ -663,7 +663,7 @@ class BudgetVoucherController extends Controller
                 'expense_type_id'        => $validated['cboExpenseType'],
                 'header_expense_type_id' => $validated['cboHeaderExpenseType'] ?? null,
                 'legal_id'               => $validated['legalID'],
-                'payment_voucher_number' => $validated['paymentVoucher'],
+                'payment_voucher_number' => $validated['paymentVoucher'] ?? null,
                 'legal_number'           => $validated['legalNumber'] ?? null,
                 'legal_name'             => $validated['legalName'] ?? null,
                 'status'                 => 'todo',
@@ -1008,7 +1008,7 @@ class BudgetVoucherController extends Controller
             if ($hasDateRange) {
                 $query->addBinding($startDate, 'select');
             }
-            $query->orderBy('begin_vouchers.type_id')  
+            $query->orderBy('begin_vouchers.type_id')
                 ->orderBy('begin_vouchers.program_id')
                 ->orderBy('begin_vouchers.account_sub_id')
                 ->orderBy('begin_vouchers.no');
