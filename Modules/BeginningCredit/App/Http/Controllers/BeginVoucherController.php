@@ -74,7 +74,7 @@ class BeginVoucherController extends Controller
             )
             ->groupBy('budget_allocations.budget_header_expense_type_id')
             ->pluck('total', 'budget_header_expense_type_id');
-            
+
         return $dataTable->render('beginningcredit::beginVoucher.index', [
             'ministry'   => $ministry,
             'params' => $params,
@@ -854,20 +854,39 @@ class BeginVoucherController extends Controller
 
             if ($existingAllocation) throw new \Exception('ប្រភេទចំណាយក្នុងជុំនេះត្រូវបានបែងចែករួចហើយ!');
 
-            // 5. Check remaining budget limit
-            $currentAllocated = BudgetAllocation::where('ministry_id', $ministry->id)
+            // 5. Check remaining budget limit (Non-blocking for all Header Expense Types)
+            $finLaw = round((float) $beginVoucher->fin_law, 2);
+            $headerTypeId = (int) $validatedData['cboHeaderExpenseType'];
+            $totalAmountToDeduct = round($validatedData['amount'] * count($roundsToSave), 2);
+
+            // Sum of IDs 2, 3, 4 already saved in DB
+            $otherThreeSum = round((float) BudgetAllocation::where('ministry_id', $ministry->id)
                 ->where('budget_begin_voucher_id', $beginVoucher->id)
-                ->sum('amount');
+                ->whereIn('budget_header_expense_type_id', [2, 3, 4])
+                ->sum('amount'), 2);
 
-            $remainingBudget = (float) $beginVoucher->fin_law - $currentAllocated;
+            // Sum of ID 1 already saved in DB
+            $sumDirectAmount = round((float) BudgetAllocation::where('ministry_id', $ministry->id)
+                ->where('budget_begin_voucher_id', $beginVoucher->id)
+                ->where('budget_header_expense_type_id', 1)
+                ->sum('amount'), 2);
 
-            // Multiply the amount by the number of rows we are creating
-            $totalAmountToDeduct = $validatedData['amount'] * count($roundsToSave);
+            $currentAllocated = round($otherThreeSum + $sumDirectAmount, 2);
+            $remainingBudget = round($finLaw - $currentAllocated, 2);
 
+            // Check that the new entry does not exceed remaining fin_law (allows entering until remaining = 0)
             if ($totalAmountToDeduct > $remainingBudget) {
-                throw new \Exception('ទឹកប្រាក់បែងចែកសរុប (' . number_format($totalAmountToDeduct) . ') លើសពីច្បាប់ហិរញ្ញវត្ថុដែលនៅសល់ (' . number_format($remainingBudget) . ')');
-            }
+                if ($headerTypeId === 1) {
+                    $remainingFromOtherThree = round($finLaw - $otherThreeSum, 2);
+                    throw new \Exception(
+                        'ទឹកប្រាក់សម្រាប់ «ទូទាត់ត្រង់» លើសពីទឹកប្រាក់ដែលនៅសល់ពីប្រភេទចំណាយទាំង ៣ (' . number_format($remainingBudget) . ' / សល់សរុប ' . number_format($remainingFromOtherThree) . ')'
+                    );
+                }
 
+                throw new \Exception(
+                    'ទឹកប្រាក់បែងចែកសរុប (' . number_format($totalAmountToDeduct) . ') លើសពីច្បាប់ហិរញ្ញវត្ថុដែលនៅសល់ (' . number_format($remainingBudget) . ')'
+                );
+            }
             // 6. Save multiple rows (one for each round)
             foreach ($roundsToSave as $round) {
                 BudgetAllocation::create([
@@ -1058,29 +1077,48 @@ class BeginVoucherController extends Controller
         try {
             $ministryId = decode_params($params);
 
-            $query = BudgetAllocation::query()
-                ->join('begin_vouchers', 'budget_allocations.budget_begin_voucher_id', '=', 'begin_vouchers.id')
+            // Subquery: Sum of IDs 2, 3, and 4 per begin_voucher
+            $otherTypesSubquery = BudgetAllocation::selectRaw('COALESCE(SUM(amount), 0)')
+                ->whereColumn('budget_begin_voucher_id', 'begin_vouchers.id')
+                ->where('ministry_id', $ministryId)
+                ->whereIn('budget_header_expense_type_id', [2, 3, 4])
+                ->whereNull('deleted_at');
+
+            // Subquery: Existing ID 1 allocation ID & rounds (if already saved)
+            $idOneAllocation = BudgetAllocation::select('id')
+                ->whereColumn('budget_begin_voucher_id', 'begin_vouchers.id')
+                ->where('ministry_id', $ministryId)
+                ->where('budget_header_expense_type_id', 1)
+                ->whereNull('deleted_at')
+                ->limit(1);
+
+            $idOneRounds = BudgetAllocation::selectRaw("GROUP_CONCAT(rounds ORDER BY rounds ASC SEPARATOR ', ')")
+                ->whereColumn('budget_begin_voucher_id', 'begin_vouchers.id')
+                ->where('ministry_id', $ministryId)
+                ->where('budget_header_expense_type_id', 1)
+                ->whereNull('deleted_at');
+
+            $headerName = HeaderExpenseType::where('id', 1)->value('name_kh') ?? 'ទូទាត់ត្រង់';
+
+            $query = BeginVoucher::query()
                 ->join('types', 'begin_vouchers.type_id', '=', 'types.id')
-                ->leftJoin('header_expenses_type', 'budget_allocations.budget_header_expense_type_id', '=', 'header_expenses_type.id')
                 ->leftJoin('agency_assignments', 'begin_vouchers.agency_id', '=', 'agency_assignments.id')
                 ->leftJoin('chapters', 'begin_vouchers.chapter_id', '=', 'chapters.id')
                 ->leftJoin('accounts', 'begin_vouchers.account_id', '=', 'accounts.id')
                 ->leftJoin('account_subs', 'begin_vouchers.account_sub_id', '=', 'account_subs.id')
-                ->where('budget_allocations.ministry_id', $ministryId)
-                ->where('budget_allocations.budget_header_expense_type_id', 1)
-                ->whereNull('budget_allocations.deleted_at')
+                ->where('begin_vouchers.ministry_id', $ministryId)
                 ->select(
                     'begin_vouchers.*',
                     'types.name as type_name',
                     'chapters.no as chapter_no',
                     'accounts.no as account_no',
-                    'account_subs.no as account_sub_no',
-                    'budget_allocations.id as allocation_id',
-                    'budget_allocations.amount as allocation_amount',
-                    'budget_allocations.rounds as allocation_rounds',
-                    'header_expenses_type.name_kh as header_expense_name'
-                );
-
+                    'account_subs.no as account_sub_no'
+                )
+                ->selectSub($idOneAllocation, 'allocation_id')
+                ->selectSub($idOneRounds, 'allocation_rounds')
+                ->selectRaw('? as header_expense_name', [$headerName])
+                // Dynamically calculate ID 1 amount = fin_law - SUM(ID 2, 3, 4)
+                ->selectRaw('(begin_vouchers.fin_law - (' . $otherTypesSubquery->toSql() . ')) as allocation_amount', $otherTypesSubquery->getBindings());
 
             if ($request->filled('agency')) {
                 $query->where('agency_assignments.agency_id', $request->agency);
@@ -1101,7 +1139,10 @@ class BeginVoucherController extends Controller
                 });
             }
 
-            $query->orderBy('budget_allocations.created_at', 'DESC');
+            // Only export rows where the remaining ID 1 amount is greater than 0
+            $query->having('allocation_amount', '>', 0);
+
+            $query->orderBy('begin_vouchers.created_at', 'DESC');
 
             $data = $query->get();
 
