@@ -161,5 +161,11 @@ return [
   'th.bank_code' => 'លេខកូដធនាគារ',
   'th.report_name' => 'ឈ្មោះរបាយការណ៍',
   'th.report_date' => 'កាលបរិច្ឆេទរបាយការណ៍',
+  'th.service.code' => 'លេខកូដសេវា',
+  'th.service.name' => 'រាយនាមសេវាសាធារណៈ',
+  'th.service.fee' => 'តម្លៃសេវា',
+  'th.service.quantity' => 'ឯកតាអនុវត្ត',
+  'th.service.total' => 'សរុបទឹកប្រាក់',
+  'th.grand.total' => 'សរុបរួម',
 
 ];

@@ -162,6 +162,7 @@ return [
     'end_date' => 'ថ្ងៃបញ្ចប់',
 
     'revenue' => 'ការអនុវត្ដចំណូល',
+    'system' => 'ប្រព័ន្ធ',
 
     // Mission
     'dashboard.unpaid' => '១. ផ្ទាំងគ្រប់គ្រងការមិនទាន់ទូទាត់',
@@ -175,5 +176,10 @@ return [
     'unpaidTotalAmount' => 'ទឹកប្រាក់សរុបមិនទាន់ទូទាត់',
     'pendingTotalAmount' => 'ទឹកប្រាក់សរុបគ្រោងទូទាត់',
     'paidTotalAmount' => 'ទឹកប្រាក់សរុបមិនទាន់ទូទាត់',
+
+    // Revenue 
+    'bank.name' => 'ឈ្មោះធនាគារ',
+    'revenue.report.details' => 'ព័ត៍មានលម្អិតចំណូល',
+    'report.information' => 'ព័ត៍មានលម្អិត'
 
 ];

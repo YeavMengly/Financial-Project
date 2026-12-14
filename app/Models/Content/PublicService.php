@@ -18,6 +18,7 @@ class PublicService extends Model
 
     protected $fillable = [
         'categories_id',
+        'account_sub_id',
         'service_code',
         'service_name',
         'service_price',
@@ -30,7 +31,6 @@ class PublicService extends Model
         'percentage_interior',
         'percentage_mef',
     ];
-
     /* -----------------------------------------------------------------
      |  Activity Log Configuration
      | -----------------------------------------------------------------

@@ -158,6 +158,30 @@ class MissionExport
             $employeeIndex = 1;
 
 
+            // Merge header across A:U
+            // $sheet->mergeCells("A{$row}:U{$row}");
+
+            // $programCode = '32' .
+            //     ($employee->program_no ?? '_') .
+            //     ($employee->program_sub_no ?? '_') .
+            //     ($employee->cluster_no ?? '_');
+
+            // $sheet->setCellValue(
+            //     "A{$row}",
+            //     'សម្រាប់កម្មវិធី ' . $programCode
+            // );
+
+            // $sheet->getStyle("A{$row}:U{$row}")
+            //     ->getAlignment()
+            //     ->setHorizontal(
+            //         \PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER
+            //     )
+            //     ->setVertical(
+            //         \PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_CENTER
+            //     )
+            //     ->setWrapText(true);
+
+            // $row++;
 
             /*
             |--------------------------------------------------------------------------
@@ -275,6 +299,13 @@ class MissionExport
                     number_format($employee->total ?? 0)
                 );
 
+                $sheet->setCellValue(
+                    "V{$row}",
+                    '32' .
+                        ($employee->program_no ?? '_') .
+                        ($employee->program_sub_no ?? '_') .
+                        ($employee->cluster_no ?? '_')
+                );
                 $row++;
 
                 // Increase employee index
@@ -388,10 +419,10 @@ class MissionExport
             $grandTotal['total'] += $missionTotal;
         }
         /*
-|--------------------------------------------------------------------------
-| Grand Total - All Missions
-|--------------------------------------------------------------------------
-*/
+        |--------------------------------------------------------------------------
+        | Grand Total - All Missions
+        |--------------------------------------------------------------------------
+        */
 
         $sheet->mergeCells("A{$row}:L{$row}");
 
