@@ -17,7 +17,7 @@
 
                 {{-- @if (auth()->user()->role_id == 1) --}}
                 {{-- ========== Dashboard Second For Revenue ========== --}}
-                {{-- @if (hasPermission('revenue.index'))
+                @if (hasPermission('revenue.index'))
                     <li class="{{ Request::routeIs('dashboardSecond.*') ? 'mm-active' : '' }}">
                         <a href="{{ route('dashboardSecond.index') }}"
                             class="{{ Request::routeIs('dashboardSecond.*') ? 'active' : '' }}">
@@ -25,11 +25,11 @@
                             <span data-key="t-dashboard">{{ __('menus.dashboard') }}</span>
                         </a>
                     </li>
-                @endif --}}
+                @endif
 
                 {{-- ========== Dashboard Third For Expense ========== --}}
 
-                {{-- @if (hasPermission('expenseType.index'))
+                @if (hasPermission('expenseType.index'))
                     <li class="{{ Request::routeIs('dashboardSecond.*') ? 'mm-active' : '' }}">
                         <a href="{{ route('dashboardSecond.index') }}"
                             class="{{ Request::routeIs('dashboardSecond.*') ? 'active' : '' }}">
@@ -37,10 +37,10 @@
                             <span data-key="t-dashboard">{{ __('menus.dashboard') }}</span>
                         </a>
                     </li>
-                @endif --}}
+                @endif
                 {{-- ========== Dashboard Fourth For Mission ========== --}}
 
-                {{-- @if (hasPermission('missions.index'))
+                @if (hasPermission('missions.index'))
                     <li class="{{ Request::routeIs('dashboardMission.*') ? 'mm-active' : '' }}">
                         <a href="{{ route('dashboardMission.index') }}"
                             class="{{ Request::routeIs('dashboardMission.*') ? 'active' : '' }}">
@@ -48,11 +48,11 @@
                             <span data-key="t-dashboard">{{ __('menus.dashboard') }}</span>
                         </a>
                     </li>
-                @endif --}}
+                @endif
 
                 {{-- ========== Dashboard Fifth For Supplies ========== --}}
 
-                {{-- @if (hasPermission('project.index'))
+                @if (hasPermission('project.index'))
                     <li class="{{ Request::routeIs('dashboardSecond.*') ? 'mm-active' : '' }}">
                         <a href="{{ route('dashboardSecond.index') }}"
                             class="{{ Request::routeIs('dashboardSecond.*') ? 'active' : '' }}">
@@ -60,7 +60,7 @@
                             <span data-key="t-dashboard">{{ __('menus.dashboard') }}</span>
                         </a>
                     </li>
-                @endif --}}
+                @endif
 
                 {{-- @endif --}}
 
