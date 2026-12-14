@@ -32,7 +32,7 @@
                         @csrf
 
                         <div class="row">
-                            <div class="col-lg-4 col-md-6">
+                            <div class="col-lg-3 col-md-6">
                                 <div class="form-group mb-3">
                                     <label>{{ __('forms.legal.id') }}</label>
                                     <input required data-pristine-required-message="{{ __('messages.required') }}"
@@ -43,7 +43,7 @@
                                 </div>
                             </div>
 
-                            <div class="col-lg-4 col-md-6">
+                            <div class="col-lg-3 col-md-6">
                                 <div class="form-group mb-3">
 
                                     <label for="legalDate" class="form-label">{{ __('forms.select_legal_date') }}</label>
@@ -54,19 +54,34 @@
                                 </div>
                             </div>
 
-                            <div class="col-lg-4 col-md-6">
+                            <div class="col-lg-3 col-md-6">
                                 <div class="form-group mb-3">
-                                    <label>{{ __('forms.payment.voucher') }}</label>
-                                    <input required data-pristine-required-message="{{ __('messages.required') }}"
+                                    <div class="d-flex justify-content-between align-items-center mb-1">
+                                        <label for="paymentVoucher"
+                                            class="form-label mb-0">{{ __('forms.payment.voucher') }}</label>
+                                        <div class="form-check form-switch mb-0">
+                                            <input class="form-check-input" type="checkbox" role="switch"
+                                                id="skipPaymentVoucher" style="cursor: pointer;"
+                                                {{ empty($module->payment_voucher_number) ? 'checked' : '' }}>
+                                            <label class="form-check-label font-size-12 text-muted" for="skipPaymentVoucher"
+                                                style="cursor: pointer;">
+                                                រំលង / មិនបញ្ចូលលេខ
+                                            </label>
+                                        </div>
+                                    </div>
+
+                                    <input id="paymentVoucher" name="paymentVoucher"
+                                        {{-- data-pristine-required-message="{{ __('messages.required') }}" --}}
                                         data-pristine-min-message="លំដាប់ ត្រូវតែធំជាងសូន្យ"
-                                        data-pristine-integer-message="លំដាប់ ត្រូវតែលេខ" min="1" type="number"
+                                        data-pristine-integer-message="លំដាប់ ត្រូវតែលេខ" type="number"
                                         value="{{ old('paymentVoucher', $module->payment_voucher_number) }}"
                                         class="form-control" placeholder="{{ __('forms.payment.voucher') }}"
-                                        name="paymentVoucher" tabindex="2" />
+                                        {{ empty($module->payment_voucher_number) ? 'disabled' : 'required min=0' }}
+                                        tabindex="2" />
                                 </div>
                             </div>
 
-                            <div class="col-lg-4 col-md-6">
+                            <div class="col-lg-3 col-md-6">
                                 <div class="form-group mb-3">
                                     <div class="d-flex justify-content-between align-items-center mb-1">
                                         <label for="legalNumber"
@@ -91,10 +106,11 @@
                                 </div>
                             </div>
 
-                            <div class="col-lg-4 col-md-6">
+                            <div class="col-lg-3 col-md-6">
                                 <div class="form-group mb-3">
                                     <div class="d-flex justify-content-between align-items-center mb-1">
-                                        <label for="legalName" class="form-label mb-0">{{ __('forms.legal.name') }}</label>
+                                        <label for="legalName"
+                                            class="form-label mb-0">{{ __('forms.legal.name') }}</label>
                                         <div class="form-check form-switch mb-0">
                                             <input class="form-check-input" type="checkbox" role="switch"
                                                 id="skipLegalName" style="cursor: pointer;"
@@ -114,7 +130,7 @@
                                 </div>
                             </div>
 
-                            <div class="col-lg-4 col-md-6">
+                            <div class="col-lg-3 col-md-6">
                                 <div class="form-group mb-3">
                                     <label for="cboProgram" class="form-label font-size-13 text-muted">
                                         {{ __('forms.program') }}
@@ -135,7 +151,7 @@
                                 </div>
                             </div>
 
-                            <div class="col-lg-4 col-md-6">
+                            <div class="col-lg-3 col-md-6">
                                 <div class="form-group mb-3">
                                     <label for="cboProgramSub" class="form-label font-size-13 text-muted">
                                         {{ __('forms.program.sub') }}
@@ -152,7 +168,7 @@
                                 </div>
                             </div>
 
-                            <div class="col-lg-4 col-md-6">
+                            <div class="col-lg-3 col-md-6">
                                 <div class="form-group mb-3">
                                     <label for="cboCluster" class="form-label font-size-13 text-muted">
                                         {{ __('forms.cluster') }}
@@ -184,7 +200,7 @@
                                 </div>
                             </div> --}}
 
-                            <div class="col-lg-4 col-md-6">
+                            <div class="col-lg-3 col-md-6">
                                 <div class="form-group mb-3">
                                     <label for="cboSubAccount"
                                         class="form-label font-size-13 text-muted">{{ __('forms.sub.account') }}</label>
@@ -203,7 +219,7 @@
                                 </div>
                             </div>
 
-                            <div class="col-xl-4 col-md-6">
+                            <div class="col-xl-3 col-md-6">
                                 <div class="form-group mb-3">
                                     <label for="budget">{{ __('forms.budget') }}</label>
                                     <input type="number" min="0" name="budget" id="budget"
@@ -214,7 +230,7 @@
                                     @enderror
                                 </div>
                             </div>
-                            <div class="col-lg-4 col-md-6">
+                            <div class="col-lg-3 col-md-6">
                                 <div class="form-group mb-3">
                                     <label for="cboHeaderExpenseType"
                                         class="form-label font-size-13 text-muted">{{ __('forms.header.expense.type') }}</label>
@@ -231,7 +247,7 @@
                                     </select>
                                 </div>
                             </div>
-                            <div class="col-lg-4 col-md-6">
+                            <div class="col-lg-3 col-md-6">
                                 <div class="form-group mb-3">
                                     <label for="cboExpenseType"
                                         class="form-label font-size-13 text-muted">{{ __('forms.expense.type') }}</label>
@@ -248,7 +264,7 @@
                                 </div>
                             </div>
 
-                            <div class="col-lg-4 col-md-6">
+                            <div class="col-lg-3 col-md-6">
                                 <div class="form-group mb-3"> <label for="transactionDate"
                                         class="form-label">{{ __('forms.select_date') }}( PO
                                         FMIS )</label>
@@ -260,10 +276,10 @@
                                 </div>
                             </div>
 
-                            <div class="col-lg-4 col-md-6">
+                            <div class="col-lg-3 col-md-6">
                                 <div class="form-group mb-3">
                                     <label for="fileInput"
-                                        class="form-label mb-0">{{ __('forms.select_request_date') }}</label>
+                                        class="form-label">{{ __('forms.select_request_date') }}</label>
                                     <input type="text" id="requestDate" name="requestDate" class="form-control"
                                         value="{{ old('requestDate', $module->request_date) }}"
                                         placeholder="{{ __('forms.select_request_date') }}" required
@@ -618,16 +634,32 @@
             const form = document.getElementById('pristine-valid-example');
             if (!form) return;
 
-            const pristine = new Pristine(form, {
+            const pristineConfig = {
                 classTo: 'form-group',
                 errorClass: 'has-danger',
                 successClass: 'has-success',
                 errorTextParent: 'form-group',
                 errorTextTag: 'div',
                 errorTextClass: 'text-danger mt-1'
-            });
+            };
+
+            let pristine = new Pristine(form, pristineConfig);
+
+            const rebuildPristine = () => {
+                if (pristine && typeof pristine.destroy === 'function') {
+                    pristine.destroy();
+                }
+                // Clear any leftover pristine error text nodes
+                form.querySelectorAll('.pristine-error').forEach(el => el.remove());
+                pristine = new Pristine(form, pristineConfig);
+            };
 
             const fields = [{
+                    checkbox: document.getElementById('skipPaymentVoucher'),
+                    input: document.getElementById('paymentVoucher'),
+                    min: '1'
+                },
+                {
                     checkbox: document.getElementById('skipLegalNumber'),
                     input: document.getElementById('legalNumber')
                 },
@@ -641,60 +673,84 @@
                 }
             ];
 
-            function setupSkipField(field) {
-                const checkbox = field.checkbox;
-                const input = field.input;
-
+            function applySkipState(field) {
+                const {
+                    checkbox,
+                    input,
+                    min
+                } = field;
                 if (!checkbox || !input) return;
 
-                function toggle() {
-                    const group = input.closest('.form-group');
+                const group = input.closest('.form-group');
 
-                    if (checkbox.checked) {
-                        input.disabled = true;
-                        input.removeAttribute('required');
-                        input.value = '';
+                if (checkbox.checked) {
+                    input.value = '';
+                    input.disabled = true;
+                    input.removeAttribute('required');
+                    input.removeAttribute('min');
+                    input.removeAttribute('data-pristine-required-message');
+                    input.removeAttribute('data-pristine-min-message');
 
-                        input.classList.add('border-success', 'bg-success-subtle');
+                    input.classList.add('border-success', 'bg-success-subtle');
+                    if (group) {
+                        group.classList.remove('has-danger');
+                        group.classList.add('has-success');
+                    }
+                } else {
+                    input.disabled = false;
+                    input.setAttribute('required', 'required');
+                    input.setAttribute('data-pristine-required-message', "{{ __('messages.required') }}");
 
-                        if (group) {
-                            group.classList.remove('has-danger');
-                            group.classList.add('has-success');
-                        }
-                    } else {
-                        input.disabled = false;
-                        input.setAttribute('required', 'required');
-
-                        input.classList.remove('border-success', 'bg-success-subtle');
-
-                        if (group) {
-                            group.classList.remove('has-success');
-                        }
+                    if (min) {
+                        input.setAttribute('min', min);
+                        input.setAttribute('data-pristine-min-message', 'លំដាប់ ត្រូវតែធំជាងសូន្យ');
                     }
 
-                    pristine.reset();
+                    input.classList.remove('border-success', 'bg-success-subtle');
+                    if (group) {
+                        group.classList.remove('has-success');
+                    }
                 }
-
-                toggle();
-                checkbox.addEventListener('change', toggle);
             }
 
-            fields.forEach(field => setupSkipField(field));
+            fields.forEach(field => {
+                if (!field.checkbox || !field.input) return;
+                applySkipState(field);
+                field.checkbox.addEventListener('change', function() {
+                    applySkipState(field);
+                    rebuildPristine();
+                });
+            });
+
+            // Rebuild once after initial states are applied
+            rebuildPristine();
 
             form.addEventListener('submit', function(e) {
-                const valid = pristine.validate();
+                e.preventDefault();
 
+                // 1. Apply skip state & rebuild Pristine right before validating
+                fields.forEach(applySkipState);
+                rebuildPristine();
+
+                // 2. Validate active (non-skipped) fields only
+                const valid = pristine.validate();
                 if (!valid) {
-                    e.preventDefault();
                     return false;
                 }
 
-                fields.forEach(field => {
-                    if (field.input && field.input.disabled) {
-                        field.input.disabled = false;
-                        field.input.value = '';
+                // 3. Re-enable skipped inputs with empty value so Laravel receives paymentVoucher = null
+                fields.forEach(({
+                    checkbox,
+                    input
+                }) => {
+                    if (checkbox?.checked && input) {
+                        input.disabled = false;
+                        input.value = '';
                     }
                 });
+
+                // 4. Submit natively without re-triggering Pristine's submit listener
+                HTMLFormElement.prototype.submit.call(form);
             });
         });
     </script>

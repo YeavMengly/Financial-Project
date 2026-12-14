@@ -1,7 +1,6 @@
 <?php
 
-namespace App\Exports;
-
+namespace App\Exports\HeaderExpenseType;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use PhpOffice\PhpSpreadsheet\Style\Alignment;

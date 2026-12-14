@@ -44,7 +44,7 @@
                             @csrf
 
                             <div class="row">
-                                <div class="col-lg-4 col-md-6">
+                                <div class="col-lg-3 col-md-6">
                                     <div class="form-group mb-3">
                                         <label>{{ __('forms.legal.id') }}</label>
                                         <input required data-pristine-required-message="{{ __('messages.required') }}"
@@ -56,7 +56,7 @@
                                     </div>
                                 </div>
 
-                                <div class="col-lg-4 col-md-6">
+                                <div class="col-lg-3 col-md-6">
                                     <div class="form-group mb-3">
                                         <label for="legalDate"
                                             class="form-label">{{ __('forms.select_legal_date') }}</label>
@@ -67,10 +67,24 @@
                                     </div>
                                 </div>
 
-                                <div class="col-lg-4 col-md-6">
+                                <div class="col-lg-3 col-md-6">
                                     <div class="form-group mb-3">
-                                        <label>{{ __('forms.payment.voucher') }}</label>
-                                        <input required data-pristine-required-message="{{ __('messages.required') }}"
+                                        <div class="d-flex justify-content-between align-items-center mb-1">
+                                            <label for="paymentVoucher"
+                                                class="form-label mb-0">{{ __('forms.payment.voucher') }}</label>
+
+                                            <div class="form-check form-switch mb-0">
+                                                <input class="form-check-input" type="checkbox" role="switch"
+                                                    id="skipPaymentVoucher" style="cursor: pointer;">
+                                                <label class="form-check-label font-size-12 text-muted"
+                                                    for="skipPaymentVoucher" style="cursor: pointer;">
+                                                    រំលង / មិនបញ្ចូលលេខ
+                                                </label>
+                                            </div>
+                                        </div>
+
+                                        <input required id="paymentVoucher"
+                                            data-pristine-required-message="{{ __('messages.required') }}"
                                             data-pristine-min-message="លំដាប់ ត្រូវតែធំជាងសូន្យ"
                                             data-pristine-integer-message="លំដាប់ ត្រូវតែលេខ" type="number"
                                             class="form-control" placeholder="{{ __('forms.payment.voucher') }}"
@@ -79,7 +93,7 @@
                                     </div>
                                 </div>
 
-                                <div class="col-lg-4 col-md-6">
+                                <div class="col-lg-3 col-md-6">
                                     <div class="form-group mb-3">
                                         <div class="d-flex justify-content-between align-items-center mb-1">
                                             <label for="legalNumber"
@@ -101,7 +115,7 @@
                                     </div>
                                 </div>
 
-                                <div class="col-lg-4 col-md-6">
+                                <div class="col-lg-3 col-md-6">
                                     <div class="form-group mb-3">
                                         <div class="d-flex justify-content-between align-items-center mb-1">
                                             <label for="legalName"
@@ -124,7 +138,7 @@
                                             placeholder="{{ __('forms.legal.name') }}" required tabindex="6">
                                     </div>
                                 </div>
-                                <div class="col-lg-4 col-md-6">
+                                <div class="col-lg-3 col-md-6">
                                     <div class="form-group mb-3">
                                         <label for="cboProgram"
                                             class="form-label font-size-13 text-muted">{{ __('forms.program') }}</label>
@@ -141,7 +155,7 @@
                                     </div>
                                 </div>
 
-                                <div class="col-lg-4 col-md-6">
+                                <div class="col-lg-3 col-md-6">
                                     <div class="form-group mb-3">
                                         <label for="cboProgramSub"
                                             class="form-label font-size-13 text-muted">{{ __('forms.program.sub') }}</label>
@@ -153,7 +167,7 @@
                                     </div>
                                 </div>
 
-                                <div class="col-lg-4 col-md-6">
+                                <div class="col-lg-3 col-md-6">
                                     <div class="form-group mb-3">
                                         <label for="cboCluster"
                                             class="form-label font-size-13 text-muted">{{ __('forms.cluster') }}</label>
@@ -165,7 +179,7 @@
                                     </div>
                                 </div>
 
-                                <div class="col-lg-4 col-md-6">
+                                <div class="col-lg-3 col-md-6">
                                     <div class="form-group mb-3">
                                         <label for="cboSubAccount"
                                             class="form-label font-size-13 text-muted">{{ __('forms.sub.account') }}</label>
@@ -182,7 +196,7 @@
                                     </div>
                                 </div>
 
-                                <div class="col-xl-4 col-md-6">
+                                <div class="col-xl-3 col-md-6">
                                     <div class="form-group mb-3">
                                         <label for="budget">{{ __('forms.budget') }}</label>
                                         <input type="number" min="0" name="budget" id="budget" required
@@ -190,7 +204,7 @@
                                             data-pristine-required-message="{{ __('messages.required') }}" />
                                     </div>
                                 </div>
-                                <div class="col-lg-4 col-md-6">
+                                <div class="col-lg-3 col-md-6">
                                     <div class="form-group mb-3">
                                         <label for="cboHeaderExpenseType"
                                             class="form-label font-size-13 text-muted">{{ __('forms.header.expense.type') }}</label>
@@ -206,7 +220,7 @@
                                         </select>
                                     </div>
                                 </div>
-                                <div class="col-lg-4 col-md-6">
+                                <div class="col-lg-3 col-md-6">
                                     <div class="form-group mb-3">
                                         <label for="cboExpenseType"
                                             class="form-label font-size-13 text-muted">{{ __('forms.expense.type') }}</label>
@@ -223,7 +237,7 @@
                                     </div>
                                 </div>
 
-                                <div class="col-lg-4 col-md-6">
+                                <div class="col-lg-3 col-md-6">
                                     <div class="form-group mb-3">
                                         <label for="transactionDate" class="form-label">{{ __('forms.select_date') }}( PO
                                             FMIS )</label>
@@ -233,7 +247,7 @@
                                     </div>
                                 </div>
 
-                                <div class="col-lg-4 col-md-6">
+                                <div class="col-lg-3 col-md-6">
                                     <div class="form-group mb-3">
                                         <label for="requestDate" class="form-label">{{ __('forms.select_date') }}( PO
                                             FMIS
@@ -244,7 +258,7 @@
                                     </div>
                                 </div>
 
-                                <div class="col-lg-4 col-md-6">
+                                <div class="col-lg-3 col-md-6">
                                     <div class="form-group mb-3">
                                         <div class="d-flex justify-content-between align-items-center mb-1">
                                             <label for="fileInput"
@@ -747,7 +761,8 @@
             urls: {
                 programSub: "{{ route('budgetVoucher.by.program_sub') }}",
                 cluster: "{{ route('budgetVoucher.by.cluster') }}",
-                earlyBalance: "{{ route('budgetVoucher.getEarlyBalance', ['params' => $params]) }}"
+                earlyBalance: "{{ route('budgetVoucher.getEarlyBalance', ['params' => $params]) }}",
+                checkAllocationLimit: "{{ route('budgetVoucher.checkAllocationLimit', $params) }}"
             },
             translations: {
                 search: "{{ __('forms.search...') }}",
@@ -818,7 +833,7 @@
                         onChange: function(contents) {
                             const clean = contents.replace(/<\/?[^>]+(>|$)/g, "").trim();
                             document.getElementById('vDescription').value = clean === '' ? '' :
-                            contents;
+                                contents;
                             pristine.validate(document.getElementById('vDescription'));
                         }
                     }
@@ -986,8 +1001,96 @@
             budgetInput?.addEventListener('input', recomputeRemaining);
 
             // ==========================================
+            // 6B. HEADER EXPENSE TYPE ALLOCATION CHECK
+            // ==========================================
+            let isHeaderAllocationValid = true;
+
+            const clearAllocationWarning = () => {
+                const existing = document.getElementById('allocation-warning');
+                if (existing) existing.remove();
+                const headerSelect = document.getElementById('cboHeaderExpenseType');
+                headerSelect?.closest('.form-group')?.classList.remove('has-danger');
+            };
+
+            const showAllocationWarning = (message) => {
+                clearAllocationWarning();
+                const headerSelect = document.getElementById('cboHeaderExpenseType');
+                if (!headerSelect || !message) return;
+
+                const parentGroup = headerSelect.closest('.form-group') || headerSelect.parentElement;
+                parentGroup.classList.add('has-danger');
+
+                const warnDiv = document.createElement('div');
+                warnDiv.id = 'allocation-warning';
+                warnDiv.className = 'text-danger font-size-14 mt-1 fw-bold';
+                warnDiv.textContent = message;
+                parentGroup.appendChild(warnDiv);
+            };
+
+            const validateHeaderAllocation = async () => {
+                const programId = document.getElementById('cboProgram')?.value;
+                const programSubId = document.getElementById('cboProgramSub')?.value;
+                const clusterId = document.getElementById('cboCluster')?.value;
+                const accountSubId = document.getElementById('cboSubAccount')?.value;
+                const no = document.getElementById('no')?.value || '';
+                const budget = n(budgetInput?.value);
+                const headerExpenseTypeId = document.getElementById('cboHeaderExpenseType')?.value;
+
+                if (!programId || !programSubId || !clusterId || !accountSubId || !headerExpenseTypeId) {
+                    isHeaderAllocationValid = true;
+                    clearAllocationWarning();
+                    return true;
+                }
+
+                if (!window.BudgetFormConfig?.urls?.checkAllocationLimit) {
+                    return true;
+                }
+
+                const url = new URL(window.BudgetFormConfig.urls.checkAllocationLimit, window.location
+                    .origin);
+                url.searchParams.set('program_id', programId);
+                url.searchParams.set('program_sub_id', programSubId);
+                url.searchParams.set('cluster_id', clusterId);
+                url.searchParams.set('account_sub_id', accountSubId);
+                if (no) url.searchParams.set('no', no);
+                url.searchParams.set('budget', budget);
+                url.searchParams.set('header_expense_type_id', headerExpenseTypeId);
+
+                try {
+                    const res = await fetch(url.toString(), {
+                        headers: {
+                            'Accept': 'application/json'
+                        }
+                    });
+                    const data = await res.json();
+
+                    isHeaderAllocationValid = Boolean(data.valid);
+
+                    if (!data.valid) {
+                        showAllocationWarning(data.message);
+                    } else {
+                        clearAllocationWarning();
+                    }
+
+                    return isHeaderAllocationValid;
+                } catch (err) {
+                    console.error("Failed to check header allocation:", err);
+                    return true;
+                }
+            };
+
+            ['cboProgram', 'cboProgramSub', 'cboCluster', 'cboSubAccount', 'no', 'cboHeaderExpenseType'].forEach(
+                id => {
+                    document.getElementById(id)?.addEventListener('change', validateHeaderAllocation);
+                });
+            budgetInput?.addEventListener('input', validateHeaderAllocation);
+
+            // ==========================================
             // 7. SKIP LEGAL NUMBER LOGIC 
             // ==========================================
+            const paymentVoucherInput = document.getElementById('paymentVoucher');
+            const skipPaymentVoucherCheckbox = document.getElementById('skipPaymentVoucher');
+
             const legalInput = document.getElementById('legalNumber');
             const skipLegalCheckbox = document.getElementById('skipLegalNumber');
 
@@ -1035,6 +1138,22 @@
             };
 
             setupSkipField({
+                checkbox: skipPaymentVoucherCheckbox,
+                input: paymentVoucherInput,
+                defaultValue: '',
+                restoreValidation: () => {
+                    paymentVoucherInput.setAttribute('required', true);
+                    paymentVoucherInput.setAttribute('min', '0');
+                    paymentVoucherInput.setAttribute('data-pristine-required-message', window
+                        .BudgetFormConfig.translations.required);
+                    paymentVoucherInput.setAttribute('data-pristine-min-message',
+                        'លំដាប់ ត្រូវតែធំជាងសូន្យ');
+                    paymentVoucherInput.setAttribute('data-pristine-integer-message',
+                        'លំដាប់ ត្រូវតែលេខ');
+                }
+            });
+
+            setupSkipField({
                 checkbox: skipLegalCheckbox,
                 input: legalInput,
                 defaultValue: '0',
@@ -1069,7 +1188,7 @@
             // ==========================================
             // 8. MASTER FORM SUBMIT GATEKEEPER
             // ==========================================
-            form.addEventListener('submit', function(e) {
+            form.addEventListener('submit', async function(e) {
                 e.preventDefault();
 
                 const submitter = e.submitter;
@@ -1085,6 +1204,7 @@
                 }
 
                 [
+                    [skipPaymentVoucherCheckbox, paymentVoucherInput],
                     [skipLegalCheckbox, legalInput],
                     [skipLegalNameCheckbox, legalNameInput],
                     [skipFileCheckbox, fileInput]
@@ -1097,11 +1217,12 @@
                 });
 
                 const isValid = pristine.validate();
+                const allocationOk = await validateHeaderAllocation();
 
-                if (!isValid) return;
+                if (!isValid || !allocationOk) return;
 
                 // Re-enable before submitting so Laravel receives empty/null values instead of missing keys
-                [legalInput, legalNameInput, fileInput].forEach(input => {
+                [paymentVoucherInput, legalInput, legalNameInput, fileInput].forEach(input => {
                     if (input) input.disabled = false;
                 });
 
