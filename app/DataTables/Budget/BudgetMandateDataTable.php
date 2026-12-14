@@ -91,20 +91,21 @@ class BudgetMandateDataTable extends DataTable
         $params = $request->params;
         $id = decode_params($params);
 
-        $model = $model->newQuery();
-        $model->withTrashed();
+        $model = $model->newQuery()
+            ->from('budget_mandates')
+            ->withTrashed();
 
-        // ===== Seatch filter table =====
+        // ===== Search filter table =====
         if ($request->cboStatus) {
             if ($request->cboStatus == '2') {
-                $model->where('budget_mandates.deleted_at', null);
+                $model->whereNull('budget_mandates.deleted_at');
             } elseif ($request->cboStatus == '3') {
-                $model->where('budget_mandates.deleted_at', '!=', null);
+                $model->whereNotNull('budget_mandates.deleted_at');
             } else {
                 $model->withTrashed();
             }
         } else {
-            $model->where('budget_mandates.deleted_at', null);
+            $model->whereNull('budget_mandates.deleted_at');
         }
 
         if ($request->cboTodo) {
@@ -130,80 +131,52 @@ class BudgetMandateDataTable extends DataTable
         }
 
         if ($request->filled('cboExpenseType')) {
-            $model->where(
-                'budget_mandates.expense_type_id',
-                $request->cboExpenseType
-            );
+            $model->where('budget_mandates.expense_type_id', $request->cboExpenseType);
         }
+
         if ($request->filled('cboHeaderExpenseType')) {
-            $model->where(
-                'budget_mandates.header_expense_type_id',
-                $request->cboHeaderExpenseType
-            );
+            $model->where('budget_mandates.header_expense_type_id', $request->cboHeaderExpenseType);
         }
-        if ($request->filled('CboPaymentVoucherNumber')) {
-            $model->where('budget_mandates.payment_voucher_number', $request->CboPaymentVoucherNumber);
+
+        if ($request->filled('cboPaymentVoucherNumber')) {
+            $model->where('budget_mandates.payment_voucher_number', $request->cboPaymentVoucherNumber);
         }
 
         if ($request->filled('cboDayNumber')) {
             $model->where('budget_mandates.day_of_number', $request->cboDayNumber);
         }
 
-        // if ($request->filled('start_date') && $request->filled('end_date')) {
-        //     $model->whereDate('budget_mandates.legal_date', '>=', $request->start_date)
-        //         ->whereDate('budget_mandates.request_date', '<=', $request->end_date);
-        // } else {
-        //     if ($request->filled('start_date')) {
-        //         $model->whereDate('budget_mandates.legal_date', '>=', $request->start_date);
-        //     }
-        //     if ($request->filled('end_date')) {
-        //         $model->whereDate('budget_mandates.request_date', '<=', $request->end_date);
-        //     }
-        // }
-
         $startDateColumn = 'budget_mandates.request_date';
         if ($request->filled('start_date') && $request->filled('end_date')) {
-
             $model->whereDate($startDateColumn, '>=', $request->start_date)
-                ->whereDate(
-                    'budget_mandates.transaction_date',
-                    '<=',
-                    $request->end_date
-                );
+                ->whereDate('budget_mandates.transaction_date', '<=', $request->end_date);
         } else {
-
             if ($request->filled('start_date')) {
-                $model->whereDate(
-                    $startDateColumn,
-                    '>=',
-                    $request->start_date
-                );
+                $model->whereDate($startDateColumn, '>=', $request->start_date);
             }
-
             if ($request->filled('end_date')) {
-                $model->whereDate(
-                    'budget_mandates.transaction_date',
-                    '<=',
-                    $request->end_date
-                );
+                $model->whereDate('budget_mandates.transaction_date', '<=', $request->end_date);
             }
         }
+
         // ===== Left Join Table =====
-        $model->from('budget_mandates')
-            ->leftJoin('account_subs', function ($join) use ($id) {
-                $join->on('budget_mandates.account_sub_id', '=', 'account_subs.no')
-                    ->where('account_subs.ministry_id', $id);
-            })
+        $model->leftJoin('account_subs', function ($join) use ($id) {
+            $join->on('budget_mandates.account_sub_id', '=', 'account_subs.no')
+                ->where('account_subs.ministry_id', $id);
+        })
             ->leftJoin('programs', function ($join) use ($id) {
                 $join->on('budget_mandates.program_id', '=', 'programs.id')
                     ->where('programs.ministry_id', $id);
-            });
+            })
+            ->leftJoin('agency_assignments', 'budget_mandates.agency_id', '=', 'agency_assignments.id')
+            ->leftJoin('agencies', 'agency_assignments.agency_id', '=', 'agencies.id')
+            ->leftJoin('expense_types', 'budget_mandates.expense_type_id', '=', 'expense_types.id')
+            ->leftJoin('budget_vouchers', function ($join) use ($id) {
+                $join->on('budget_mandates.payment_voucher_number', '=', 'budget_vouchers.payment_voucher_number')
+                    ->where('budget_vouchers.ministry_id', '=', $id);
+            })
+            ->leftJoin('header_expenses_type', 'budget_mandates.header_expense_type_id', '=', 'header_expenses_type.id');
 
-        $model->leftJoin('agency_assignments', 'budget_mandates.agency_id', '=', 'agency_assignments.id');
-        $model->leftJoin('agencies', 'agency_assignments.agency_id', '=', 'agencies.id');
-        $model->leftJoin('expense_types', 'budget_mandates.expense_type_id', '=', 'expense_types.id');
-        $model->leftJoin('budget_vouchers', 'budget_mandates.payment_voucher_number', '=', 'budget_vouchers.payment_voucher_number');
-        $model->leftJoin('header_expenses_type', 'budget_mandates.header_expense_type_id', '=', 'header_expenses_type.id');
         // ===== FIXED CONDITION =====
         $model->where('budget_mandates.ministry_id', $id);
 
@@ -218,6 +191,7 @@ class BudgetMandateDataTable extends DataTable
             'budget_mandates.budget',
             'budget_mandates.legal_number',
             'budget_mandates.legal_name',
+            'budget_mandates.legal_date',
             'budget_mandates.temporary_id',
             'budget_mandates.payment_voucher_number as pvn',
             'budget_mandates.day_of_number',
@@ -231,13 +205,39 @@ class BudgetMandateDataTable extends DataTable
             'budget_mandates.transaction_date',
             'budget_mandates.request_date',
             'budget_mandates.created_at',
-            'budget_mandates.deleted_at'
+            'budget_mandates.deleted_at',
+        ]);
+
+        // Prevent duplicate rows caused by joined tables
+        $model->groupBy([
+            'budget_mandates.id',
+            'budget_mandates.ministry_id',
+            'agencies.no',
+            'agencies.name',
+            'account_subs.no',
+            'budget_mandates.no',
+            'budget_mandates.budget',
+            'budget_mandates.legal_number',
+            'budget_mandates.legal_name',
+            'budget_mandates.legal_date',
+            'budget_mandates.temporary_id',
+            'budget_mandates.payment_voucher_number',
+            'budget_mandates.day_of_number',
+            'budget_mandates.is_archived',
+            'header_expenses_type.name_kh',
+            'budget_mandates.header_expense_type_id',
+            'budget_mandates.expense_type_id',
+            'expense_types.name_kh',
+            'budget_mandates.description',
+            'budget_mandates.attachments',
+            'budget_mandates.transaction_date',
+            'budget_mandates.request_date',
+            'budget_mandates.created_at',
+            'budget_mandates.deleted_at',
         ]);
 
         $model->orderBy('budget_mandates.created_at', 'asc');
-        // ==========================================
-        // Sorting Logic
-        // ==========================================
+
         if (!$request->has('order')) {
             $model->orderBy('budget_mandates.payment_voucher_number', 'asc')
                 ->orderBy('budget_mandates.day_of_number', 'asc')

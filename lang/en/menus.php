@@ -177,4 +177,9 @@ return [
     'pendingTotalAmount' => 'ទឹកប្រាក់សរុបគ្រោងទូទាត់',
     'paidTotalAmount' => 'ទឹកប្រាក់សរុបមិនទាន់ទូទាត់',
 
+    // Revenue 
+    'bank.name' => 'ឈ្មោះធនាគារ',
+    'revenue.report.details' => 'ព័ត៍មានលម្អិតចំណូល',
+    'report.information' => 'ព័ត៍មានលម្អិត'
+
 ];

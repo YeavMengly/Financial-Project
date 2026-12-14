@@ -16,51 +16,51 @@
                 @endif
 
                 {{-- @if (auth()->user()->role_id == 1) --}}
-                    {{-- ========== Dashboard Second For Revenue ========== --}}
-                    @if (hasPermission('revenue.index'))
-                        <li class="{{ Request::routeIs('dashboardSecond.*') ? 'mm-active' : '' }}">
-                            <a href="{{ route('dashboardSecond.index') }}"
-                                class="{{ Request::routeIs('dashboardSecond.*') ? 'active' : '' }}">
-                                <i data-feather="home"></i>
-                                <span data-key="t-dashboard">{{ __('menus.dashboard') }}</span>
-                            </a>
-                        </li>
-                    @endif
+                {{-- ========== Dashboard Second For Revenue ========== --}}
+                {{-- @if (hasPermission('revenue.index'))
+                    <li class="{{ Request::routeIs('dashboardSecond.*') ? 'mm-active' : '' }}">
+                        <a href="{{ route('dashboardSecond.index') }}"
+                            class="{{ Request::routeIs('dashboardSecond.*') ? 'active' : '' }}">
+                            <i data-feather="home"></i>
+                            <span data-key="t-dashboard">{{ __('menus.dashboard') }}</span>
+                        </a>
+                    </li>
+                @endif --}}
 
-                    {{-- ========== Dashboard Third For Expense ========== --}}
+                {{-- ========== Dashboard Third For Expense ========== --}}
 
-                    @if (hasPermission('expenseType.index'))
-                        <li class="{{ Request::routeIs('dashboardSecond.*') ? 'mm-active' : '' }}">
-                            <a href="{{ route('dashboardSecond.index') }}"
-                                class="{{ Request::routeIs('dashboardSecond.*') ? 'active' : '' }}">
-                                <i data-feather="home"></i>
-                                <span data-key="t-dashboard">{{ __('menus.dashboard') }}</span>
-                            </a>
-                        </li>
-                    @endif
-                    {{-- ========== Dashboard Fourth For Mission ========== --}}
+                {{-- @if (hasPermission('expenseType.index'))
+                    <li class="{{ Request::routeIs('dashboardSecond.*') ? 'mm-active' : '' }}">
+                        <a href="{{ route('dashboardSecond.index') }}"
+                            class="{{ Request::routeIs('dashboardSecond.*') ? 'active' : '' }}">
+                            <i data-feather="home"></i>
+                            <span data-key="t-dashboard">{{ __('menus.dashboard') }}</span>
+                        </a>
+                    </li>
+                @endif --}}
+                {{-- ========== Dashboard Fourth For Mission ========== --}}
 
-                    @if (hasPermission('missions.index'))
-                        <li class="{{ Request::routeIs('dashboardMission.*') ? 'mm-active' : '' }}">
-                            <a href="{{ route('dashboardMission.index') }}"
-                                class="{{ Request::routeIs('dashboardMission.*') ? 'active' : '' }}">
-                                <i data-feather="home"></i>
-                                <span data-key="t-dashboard">{{ __('menus.dashboard') }}</span>
-                            </a>
-                        </li>
-                    @endif
+                {{-- @if (hasPermission('missions.index'))
+                    <li class="{{ Request::routeIs('dashboardMission.*') ? 'mm-active' : '' }}">
+                        <a href="{{ route('dashboardMission.index') }}"
+                            class="{{ Request::routeIs('dashboardMission.*') ? 'active' : '' }}">
+                            <i data-feather="home"></i>
+                            <span data-key="t-dashboard">{{ __('menus.dashboard') }}</span>
+                        </a>
+                    </li>
+                @endif --}}
 
-                    {{-- ========== Dashboard Fifth For Supplies ========== --}}
+                {{-- ========== Dashboard Fifth For Supplies ========== --}}
 
-                    @if (hasPermission('project.index'))
-                        <li class="{{ Request::routeIs('dashboardSecond.*') ? 'mm-active' : '' }}">
-                            <a href="{{ route('dashboardSecond.index') }}"
-                                class="{{ Request::routeIs('dashboardSecond.*') ? 'active' : '' }}">
-                                <i data-feather="home"></i>
-                                <span data-key="t-dashboard">{{ __('menus.dashboard') }}</span>
-                            </a>
-                        </li>
-                    @endif
+                {{-- @if (hasPermission('project.index'))
+                    <li class="{{ Request::routeIs('dashboardSecond.*') ? 'mm-active' : '' }}">
+                        <a href="{{ route('dashboardSecond.index') }}"
+                            class="{{ Request::routeIs('dashboardSecond.*') ? 'active' : '' }}">
+                            <i data-feather="home"></i>
+                            <span data-key="t-dashboard">{{ __('menus.dashboard') }}</span>
+                        </a>
+                    </li>
+                @endif --}}
 
                 {{-- @endif --}}
 
@@ -185,10 +185,10 @@
 
                 {{-- </li> --}}
                 {{-- Reneue --}}
-                @if (hasPermission('revenue.index'))
+                @if (hasPermission('revenueSettlement.index'))
                     <li>
                         <a href="{{ route('initialRevenue.index') }}"
-                            class="{{ Request::routeIs('revenue.*') ? 'active' : '' }}">
+                            class="{{ Request::routeIs('revenueSettlement.*') ? 'active' : '' }}">
                             <i data-feather="sliders"></i>
                             <span data-key="t-duel-entry">ចំណូលសេវាសាធារណៈ</span>
                         </a>

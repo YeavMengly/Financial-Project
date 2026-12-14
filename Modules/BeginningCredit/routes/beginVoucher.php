@@ -26,6 +26,10 @@ Route::controller(BeginVoucherController::class)->group(function () {
     Route::post('{params}/credit-approved/update/{id}', 'update')->name('beginVoucher.update');
     Route::get('{params}/credit-approved/export', 'export')->name('beginVoucher.export');
     Route::get('{params}/annual_report/export', 'exportReport')->name('beginVoucher.exportReport');
+    Route::get('{params}/header_expense_types/export', 'exportDir')->name('beginVoucher.exportDir');
+    Route::get('{params}/header_expense_types/exportProcurement', 'exportProcurement')->name('beginVoucher.exportProcurement');
+    Route::get('{params}/header_expense_types/exportImprestFund', 'exportImprestFund')->name('beginVoucher.exportImprestFund');
+    Route::get('{params}/header_expense_types/exportCashAdvance', 'exportCashAdvance')->name('beginVoucher.exportCashAdvance');
 
     // These routes are for ajax request
     Route::get('/begin-voucher/get-by-program/program-subs', 'getByProgramId')->name('beginVoucher.by.program_sub');

@@ -16,4 +16,14 @@ return [
         'credit' => 'ឥណពន្ធ',
         'budget' => 'ថវិកា',
     ],
+
+
+    'department' => 'នាយកដ្ឋាន',
+    'bank.name' => 'ឈ្មោះធនាគារ',
+    'system' => 'ប្រព័ន្ធ',
+    'report' => 'របាយការណ៍',
+    'date' => 'ថ្ងៃ ខែ ឆ្នាំ',
+    'total.service' => 'សរុបសេវា',
+    'total.quantity' => 'សរុបឯកតាអនុវត្ត',
+    'total.revenue' => 'សរុបទឹកប្រាក់'
 ];

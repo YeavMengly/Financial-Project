@@ -56,12 +56,12 @@
                             <div class="col-md-6">
                                 <div class="form-group mb-3">
                                     <label>{{ __('forms.service.code') }}</label>
-                                    <input type="text" class="form-control" name="service_code" required
+                                    <input type="text" class="form-control" name="service_code"
                                         data-pristine-required-message="{{ __('messages.required') }}" />
                                 </div>
                             </div>
 
-                            <div class="col-lg-12 col-md-6">
+                            <div class="col-lg-6 col-md-6">
                                 <div class="form-group mb-3">
                                     <label for="cboAccountSub" class="form-label font-size-13 text-muted">
                                         {{ __('forms.sub.account') }}
@@ -71,9 +71,9 @@
 
                                         <option value="">{{ __('forms.search...') }}</option>
 
-                                        @foreach ($publicServiceCategory as $category)
-                                            <option value="{{ $category->id }}">
-                                                {{ $category->code . ' - ' . $category->service_cate_name }}
+                                        @foreach ($accountSub as $item)
+                                            <option value="{{ $item->no }}">
+                                                {{ $item->no . ' - ' . $item->name }}
                                             </option>
                                         @endforeach
 

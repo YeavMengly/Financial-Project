@@ -227,7 +227,7 @@
 
                                                         @foreach ($banks as $bank)
                                                             <option value="{{ $bank->id }}">
-                                                                {{ $bank->bank_name }}
+                                                                {{ $bank->bank_code }} - {{ $bank->bank_name_en }}
                                                             </option>
                                                         @endforeach
                                                     </select>
@@ -655,6 +655,8 @@
                     const tr = $('<tr>');
 
                     tr.append($('<td>').text(row.seq_no ?? ''));
+
+                    tr.append($('<td>').text(row.service_code ?? ''));
 
                     tr.append($('<td>').text(row.service_name ?? ''));
 

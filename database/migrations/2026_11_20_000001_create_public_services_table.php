@@ -16,6 +16,7 @@ return new class extends Migration
             $table->string('service_code');
             $table->string('service_name');
             $table->unsignedBigInteger('categories_id');
+            $table->unsignedBigInteger('account_sub_id');
             $table->integer('service_price');
             $table->tinyInteger('max_service_time')->default(0);
             $table->integer('expired_as_month')->default(0);
@@ -25,7 +26,6 @@ return new class extends Migration
             $table->decimal('percentage_pfm', 10, 2)->default(0);
             $table->decimal('percentage_interior', 10, 2)->default(0);
             $table->decimal('percentage_mef', 10, 2)->default(0);
-            $table->unsignedBigInteger('account_sub_id');
             $table->timestamps();
             $table->softDeletes();
         });

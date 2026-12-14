@@ -202,21 +202,54 @@
                             </div>
 
                             <!-- 5. Expense Type -->
+                            <input type="hidden" name="type_id" value="{{ $beginVoucher->type_id }}">
+
                             <div class="col-md-12">
+                                <div class="row">
+                                    <div class="{{ old('cboHeaderExpenseType') == '2' ? 'col-md-6' : 'col-md-12' }} mb-3"
+                                        id="headerExpenseTypeWrapper">
+                                        <label for="cboHeaderExpenseType">{{ __('forms.header.expense.type') }}</label>
+                                        <select class="form-control" data-trigger id="cboHeaderExpenseType"
+                                            name="cboHeaderExpenseType" required
+                                            data-pristine-required-message="{{ __('messages.required') }}">
+                                            <option value="">{{ __('forms.search...') }}</option>
+                                            @foreach ($HeaderExpenseTypes as $item)
+                                                <option value="{{ $item->id }}"
+                                                    {{ old('cboHeaderExpenseType') == $item->id ? 'selected' : '' }}>
+                                                    {{ $item->name_kh }}
+                                                </option>
+                                            @endforeach
+                                        </select>
+                                        @error('cboHeaderExpenseType')
+                                            <div class="pristine-error text-help">{{ $message }}</div>
+                                        @enderror
+                                    </div>
+
+                                    <div class="col-md-6 mb-3" id="govStatusWrapper"
+                                        style="{{ old('cboHeaderExpenseType') == '2' ? '' : 'display: none;' }}">
+                                        <label for="cboGovStatus">កំណត់ចំណាំ</label>
+                                        <select class="form-control" id="cboGovStatus" name="cboGovStatus">
+                                            <option value="" {{ old('cboGovStatus') == '' ? 'selected' : '' }}>
+                                                ជ្រើសរើស</option>
+                                            <option value="1" {{ old('cboGovStatus') == '1' ? 'selected' : '' }}>
+                                                ថ្នាក់កណ្ដាល</option>
+                                            <option value="2" {{ old('cboGovStatus') == '2' ? 'selected' : '' }}>
+                                                ថ្នាក់ខេត្ដ</option>
+                                        </select>
+                                        @error('cboGovStatus')
+                                            <div class="pristine-error text-help">{{ $message }}</div>
+                                        @enderror
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="col-md-12" id="descriptionWrapper"
+                                style="{{ old('cboHeaderExpenseType') == '2' ? '' : 'display: none;' }}">
                                 <div class="form-group mb-3">
-                                    <label>{{ __('forms.header.expense.type') }}</label>
-                                    <!-- Updated name from 'cboHeaderExpenseType' to 'expense_type_id' -->
-                                    <select class="form-control" data-trigger id="cboHeaderExpenseType" name="cboHeaderExpenseType"
-                                        required data-pristine-required-message="{{ __('messages.required') }}">
-                                        <option value="">{{ __('forms.search...') }}</option>
-                                        @foreach ($HeaderExpenseTypes as $item)
-                                            <option value="{{ $item->id }}"
-                                                {{ old('cboHeaderExpenseType') == $item->id ? 'selected' : '' }}>
-                                                {{ $item->name_kh }}
-                                            </option>
-                                        @endforeach
-                                    </select>
-                                    @error('cboHeaderExpenseType')
+                                    <label for="vDescription">{{ __('forms.document.description') }}</label>
+                                    <textarea name="txtDescription" id="vDescription" rows="5" class="form-control" tabindex="17"
+                                        data-pristine-required-message="{{ __('messages.required') }}">{{ old('txtDescription') }}</textarea>
+                                    @error('txtDescription')
                                         <div class="pristine-error text-help">{{ $message }}</div>
                                     @enderror
                                 </div>
@@ -244,7 +277,7 @@
     <script>
         document.addEventListener('DOMContentLoaded', function() {
             const form = document.getElementById('pristine-valid-example');
-            const pristine = new Pristine(form);
+            let pristine = new Pristine(form);
 
             const baseFinLawInput = document.getElementById('base_fin_law');
             const amountInput = document.getElementById('amount_input');
@@ -255,7 +288,44 @@
             const roundCheckboxes = document.querySelectorAll('.round-checkbox');
             const submitButtons = form.querySelectorAll('button[type="submit"]');
 
+            // Elements for Header Expense Type conditional toggle
+            const headerExpenseTypeSelect = document.getElementById('cboHeaderExpenseType');
+            const govStatusWrapper = document.getElementById('govStatusWrapper');
+            const govStatusSelect = document.getElementById('cboGovStatus');
+            const descriptionWrapper = document.getElementById('descriptionWrapper');
+            const descriptionInput = document.getElementById('vDescription');
+
             const baseFinLaw = parseFloat(baseFinLawInput.getAttribute('data-raw-value')) || 0;
+
+            // ==========================================
+            // 0. Toggle GovStatus & Description (ID == 2)
+            // ==========================================
+            function toggleProcurementFields() {
+                const isProcurement = headerExpenseTypeSelect && headerExpenseTypeSelect.value === '2';
+
+                if (isProcurement) {
+                    govStatusWrapper.style.display = '';
+                    descriptionWrapper.style.display = '';
+                    descriptionInput.setAttribute('required', 'required');
+                } else {
+                    govStatusWrapper.style.display = 'none';
+                    descriptionWrapper.style.display = 'none';
+                    descriptionInput.removeAttribute('required');
+
+                    // Clear values when hidden so stale inputs aren't submitted
+                    if (govStatusSelect) govStatusSelect.value = '';
+                    if (descriptionInput) descriptionInput.value = '';
+                }
+
+                // Refresh Pristine instance so required attribute changes take effect
+                pristine.destroy();
+                pristine = new Pristine(form);
+            }
+
+            if (headerExpenseTypeSelect) {
+                headerExpenseTypeSelect.addEventListener('change', toggleProcurementFields);
+                toggleProcurementFields(); // Run immediately on page load (for Edit / old input)
+            }
 
             // ==========================================
             // 1. Budget Math & Validation Logic
@@ -296,11 +366,10 @@
                     roundCheckboxes.forEach(checkbox => {
                         if (this.checked) {
                             checkbox.checked = false;
-                            // Instead of disabled = true (which breaks form posts/validation), 
-                            // we uncheck them. We let the backend handle empty arrays safely.
                             checkbox.disabled = true;
                             checkbox.style.opacity = '0.5';
                         } else {
+                            checkbox.disabled = false;
                             checkbox.style.opacity = '1';
                         }
                     });
@@ -325,14 +394,12 @@
                 const isPristineValid = pristine.validate();
                 const isBudgetValid = checkBudgetIsValid();
 
-                // If either validation fails, stop the submission
                 if (!isPristineValid || !isBudgetValid) {
                     e.preventDefault();
                     if (!isBudgetValid) {
                         amountInput.focus();
                     }
                 } else {
-                    // VALIDATION PASSED: Lock buttons and let the native form submit proceed normally
                     submitButtons.forEach(function(button) {
                         button.disabled = true;
                         if (button === clickedButton) {
@@ -347,7 +414,6 @@
                         hiddenInput.value = clickedButton.value;
                         form.appendChild(hiddenInput);
                     }
-                    // Do NOT call e.preventDefault() here, allowing the form to submit naturally!
                 }
             });
         });

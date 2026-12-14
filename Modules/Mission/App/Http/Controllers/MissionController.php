@@ -367,7 +367,7 @@ class MissionController extends Controller
             'assign_budget.*' => 'nullable|in:0,1',
 
             'unexpected_budget' => 'nullable|array',
-            'unexpected_budget.*' => 'nullable|numeric|min:0',
+            'unexpected_budget.*' => 'nullable|numeric',
 
             'pocket_money' => 'nullable|array',
             'pocket_money.*' => 'nullable|in:0,1',
@@ -925,7 +925,7 @@ class MissionController extends Controller
             'assign_budget.*' => 'nullable|in:0,1',
 
             'unexpected_budget' => 'nullable|array',
-            'unexpected_budget.*' => 'nullable|numeric|min:0',
+            'unexpected_budget.*' => 'nullable|numeric',
 
             'pocket_money' => 'nullable|array',
             'pocket_money.*' => 'nullable|in:0,1',

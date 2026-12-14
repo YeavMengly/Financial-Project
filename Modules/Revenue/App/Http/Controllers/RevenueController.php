@@ -94,9 +94,10 @@ class RevenueController extends Controller
             for ($rowNumber = $startRow; $rowNumber <= $lastRow; $rowNumber++) {
 
                 $seqNo = $worksheet->getCell("A{$rowNumber}")->getCalculatedValue();
-                $serviceName = $worksheet->getCell("B{$rowNumber}")->getCalculatedValue();
-                $serviceFee = $worksheet->getCell("C{$rowNumber}")->getCalculatedValue();
-                $unitQty = $worksheet->getCell("D{$rowNumber}")->getCalculatedValue();
+                $serviceCode = $worksheet->getCell("B{$rowNumber}")->getCalculatedValue();
+                $serviceName = $worksheet->getCell("C{$rowNumber}")->getCalculatedValue();
+                $serviceFee = $worksheet->getCell("D{$rowNumber}")->getCalculatedValue();
+                $unitQty = $worksheet->getCell("E{$rowNumber}")->getCalculatedValue();
                 // $totalPaid = $worksheet->getCell("E{$rowNumber}")->getCalculatedValue();
 
                 // $percentageNational = $worksheet->getCell("F{$rowNumber}")->getCalculatedValue();
@@ -112,7 +113,7 @@ class RevenueController extends Controller
                 // $allocMEF = $worksheet->getCell("O{$rowNumber}")->getCalculatedValue();
 
                 if (
-                    empty($seqNo) &&
+                    empty($seqNo) &&  empty($serviceCode) &&
                     empty($serviceName) &&
                     empty($serviceFee) &&
                     empty($unitQty)
@@ -129,6 +130,7 @@ class RevenueController extends Controller
                 $rows[] = [
                     'excel_row'   => $rowNumber,
                     'seq_no'      => $seqNo,
+                    'service_code' => $serviceCode,
                     'service_name' => trim((string) $serviceName),
                     'service_fee' => $serviceFee,
                     'unit_qty'    => $unitQty,
@@ -222,9 +224,10 @@ class RevenueController extends Controller
                 }
 
                 $seqNo = $worksheet->getCell("A{$rowNumber}")->getCalculatedValue();
-                $serviceName = $worksheet->getCell("B{$rowNumber}")->getCalculatedValue();
-                $serviceFee = $worksheet->getCell("C{$rowNumber}")->getCalculatedValue();
-                $unitQty = $worksheet->getCell("D{$rowNumber}")->getCalculatedValue();
+                $serviceCode = $worksheet->getCell("B{$rowNumber}")->getCalculatedValue();
+                $serviceName = $worksheet->getCell("C{$rowNumber}")->getCalculatedValue();
+                $serviceFee = $worksheet->getCell("D{$rowNumber}")->getCalculatedValue();
+                $unitQty = $worksheet->getCell("E{$rowNumber}")->getCalculatedValue();
 
                 if (empty($seqNo) || empty($serviceName)) {
                     continue;
@@ -235,6 +238,7 @@ class RevenueController extends Controller
 
                 $rowsToImport[] = [
                     'seq_no' => (int) $seqNo,
+                    'service_code' => $serviceCode,
                     'service_name' => trim((string) $serviceName),
                     'service_fee' => $serviceFee,
                     'unit_qty' => $unitQty,
@@ -307,6 +311,7 @@ class RevenueController extends Controller
                         // 'report_date' => $request->report_date,
 
                         'seq_no'      => $row['seq_no'],
+                        'service_code'      => $row['service_code'],
                         'service_name' => $row['service_name'],
                         'service_fee' => $row['service_fee'],
                         'unit_qty'    => $row['unit_qty'],

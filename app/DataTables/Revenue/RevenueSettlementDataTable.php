@@ -4,6 +4,7 @@ namespace App\DataTables\Revenue;
 
 use App\Models\RevenueSettlement;
 use App\Models\Settlement\Store;
+use Illuminate\Http\Request;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder as QueryBuilder;
 use Yajra\DataTables\EloquentDataTable;
@@ -44,9 +45,33 @@ class RevenueSettlementDataTable extends DataTable
     /**
      * Get the query source of dataTable.
      */
-    public function query(Store $model): QueryBuilder
+    public function query(Store $model, Request $request): QueryBuilder
     {
-        return $model->newQuery();
+        // ===== Fetch Parameters =====
+        $params = request()->params;
+        $id = decode_params($params);
+
+        $model = $model->newQuery();
+
+        return $model->newQuery()
+            ->leftJoin(
+                'bank_categories',
+                'stores.bank_categorie_id',
+                '=',
+                'bank_categories.id'
+            )
+            ->leftJoin(
+                'ministries',
+                'stores.ministry_id',
+                '=',
+                'ministries.id'
+            )
+            ->select([
+                'stores.*',
+                'bank_categories.bank_name_en',
+            ])
+            // ===== FIXED CONDITION =====
+            ->where('stores.ministry_id', $id);
     }
 
     /**
@@ -61,19 +86,19 @@ class RevenueSettlementDataTable extends DataTable
                     'url' => asset('assets/lang/language.json'),
                 ],
             ])
-            ->columns($this->getColumns())
-            ->minifiedAjax()
-            //->dom('Bfrtip')
-            ->orderBy(1)
-            ->selectStyleSingle()
-            ->buttons([
-                Button::make('excel'),
-                Button::make('csv'),
-                Button::make('pdf'),
-                Button::make('print'),
-                Button::make('reset'),
-                Button::make('reload')
-            ]);
+            ->columns($this->getColumns());
+        // ->minifiedAjax()
+        // //->dom('Bfrtip')
+        // ->orderBy(1)
+        // ->selectStyleSingle()
+        // ->buttons([
+        //     Button::make('excel'),
+        //     Button::make('csv'),
+        //     Button::make('pdf'),
+        //     Button::make('print'),
+        //     Button::make('reset'),
+        //     Button::make('reload')
+        // ]);
     }
 
     /**
@@ -105,7 +130,7 @@ class RevenueSettlementDataTable extends DataTable
                 ->width(150)
                 ->addClass('align-middle'),
 
-            Column::make('bank_categorie_id')
+            Column::make('bank_name_en')
                 ->title(__('tables.th.bank_code'))
                 ->width(150)
                 ->addClass('align-middle'),

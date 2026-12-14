@@ -5,6 +5,7 @@ namespace Modules\Content\App\Http\Controllers;
 use App\DataTables\Content\PublicServiceDataTable;
 use App\Http\Controllers\Controller;
 use App\Models\Content\AccountSub;
+use App\Models\Content\Chapter;
 use App\Models\Content\PublicService;
 use App\Models\Revenue\PublicServiceCategory;
 use Illuminate\Http\RedirectResponse;
@@ -38,15 +39,19 @@ class PublicServiceController extends Controller
      */
     public function create()
     {
+        $chapters = Chapter::whereIn('no', [73, 74])->get();
 
-    // $accountSub = AccountSub::where('ministry_id', '')->get();
+        $chapterIds = $chapters->pluck('id');
+
+        $accountSub = AccountSub::whereIn('chapter_id', $chapterIds)->get();
+
         // Retrieve all categories
         $publicServiceCategory = PublicServiceCategory::where('parent', 0)
             ->where('service_is_ministry', 1)->orderBy('code')->get();
 
 
         return view('content::content.publicServices.create')
-        //    ->with('accountSub', $accountSub)
+            ->with('accountSub', $accountSub)
             ->with('publicServiceCategory', $publicServiceCategory);
     }
 
@@ -59,7 +64,8 @@ class PublicServiceController extends Controller
         // 1. Validate request
         $validated = $request->validate([
             'cboCate'             => 'required|exists:public_service_categories,id',
-            'service_code'        => 'required|string|max:100',
+            'cboAccountSub'       => 'required',
+            'service_code'        => 'nullable|string|max:100',
             'service_name'        => 'required|string',
             'service_price'       => 'required|numeric|min:0',
             'max_service_time'    => 'required|integer|min:0',
@@ -72,9 +78,8 @@ class PublicServiceController extends Controller
             'percentage_pfm'      => 'nullable|numeric|min:0|max:100',
             'percentage_interior' => 'nullable|numeric|min:0|max:100',
             'percentage_mef'      => 'nullable|numeric|min:0|max:100',
-            'cboAccountSub'       => 'required'
         ]);
-
+        // dd($validated);
         DB::beginTransaction();
 
         try {
@@ -96,7 +101,7 @@ class PublicServiceController extends Controller
                 'percentage_pfm'      => $validated['percentage_pfm'] ?? 0,
                 'percentage_interior' => $validated['percentage_interior'] ?? 0,
                 'percentage_mef'      => $validated['percentage_mef'] ?? 0,
-                'account_sub_id'      => $validated['cboAccountSub'] ?? 0,
+                'account_sub_id'      => $validated['cboAccountSub'],
             ]);
 
             DB::commit();
@@ -140,6 +145,11 @@ class PublicServiceController extends Controller
     {
 
         $id =  decode_params($params);
+
+        $chapter = Chapter::where('no', 73)->firstOrFail();
+
+        $accountSub = AccountSub::where('chapter_id', $chapter->id)->get();
+
         $publicService = PublicService::where('id', $id)->first();
         // Retrieve all categories
         $publicServiceCategory = PublicServiceCategory::where('parent', 0)
@@ -148,6 +158,7 @@ class PublicServiceController extends Controller
 
         return view('content::content.publicServices.edit')
             ->with('params', $params)
+            ->with('accountSub', $accountSub)
             ->with('publicService', $publicService)
             ->with('publicServiceCategory', $publicServiceCategory);
     }
@@ -159,7 +170,7 @@ class PublicServiceController extends Controller
     {
         $validated = $request->validate([
             'cboCate'              => 'required|exists:public_service_categories,id',
-            'service_code'         => 'required|string|max:255',
+            'service_code'         => 'nullable|string|max:255',
             'service_name'         => 'required|string',
             'service_price'        => 'required',
             'max_service_time'     => 'required',
@@ -195,6 +206,8 @@ class PublicServiceController extends Controller
                 'percentage_pfm'      => $validated['percentage_pfm'] ?? 0,
                 'percentage_interior' => $validated['percentage_interior'] ?? 0,
                 'percentage_mef'      => $validated['percentage_mef'] ?? 0,
+                'account_sub_id'      => $validated['account_sub_id'],
+
             ]);
 
             DB::commit();
