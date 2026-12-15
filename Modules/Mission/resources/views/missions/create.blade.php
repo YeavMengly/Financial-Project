@@ -310,7 +310,7 @@
                                                 {{ __('forms.mission.employee') }}
                                             </h5>
                                             <button type="button" class="btn btn-primary btn-sm" id="btnAddRow">
-                                               បន្ថែមមន្ត្រីបេសកកម្ម
+                                                បន្ថែមមន្ត្រីបេសកកម្ម
                                             </button>
                                         </div>
                                         <div class="card-body">
@@ -462,8 +462,7 @@
                                                                 <input type="number"
                                                                     class="form-control additional-travel-allowance"
                                                                     name="unexpected_budget[]" value="0"
-                                                                    min="0" step="1"
-                                                                    placeholder="បន្ថែមថវិកាធ្វើដំណើរ" />
+                                                                    step="1" placeholder="បន្ថែមថវិកាធ្វើដំណើរ" />
 
                                                                 <small class="text-muted">
                                                                     បន្ថែមថវិកាធ្វើដំណើរ
@@ -2034,8 +2033,7 @@
 
                                     <input type="number"
                                         class="form-control additional-travel-allowance"
-                                        name="unexpected_budget[]" value="0"
-                                        min="0" step="1"
+                                        name="unexpected_budget[]" value="0" step="1"
                                         placeholder="បន្ថែមថវិកាធ្វើដំណើរ" />
 
                                     <small class="text-muted">

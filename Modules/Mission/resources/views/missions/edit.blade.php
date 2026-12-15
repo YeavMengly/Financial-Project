@@ -762,7 +762,7 @@
                                                                         class="form-control additional-travel-allowance"
                                                                         name="unexpected_budget[]"
                                                                         value="{{ old('unexpected_budget.' . $index, $missionEmployee->unexpected_budget ?? 0) }}"
-                                                                        min="0" step="1"
+                                                                        step="1"
                                                                         placeholder="បន្ថែមថវិកាធ្វើដំណើរ">
 
                                                                     <small class="text-muted">

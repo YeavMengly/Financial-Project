@@ -39,7 +39,7 @@ class HeaderExpenseTypeGeneral
         $ministry = Ministry::where('id', $id)->first();
         $ministryYear = $ministry?->year ?? date('Y'); // adjust 'year' if your column is named differently
 
-        $templatePath = storage_path('app/excel/template/template_advance (2).xlsx');
+        $templatePath = storage_path('app/excel/template/template_advance.xlsx');
         $spreadsheet = IOFactory::load($templatePath);
         $sheet = $spreadsheet->getActiveSheet();
 

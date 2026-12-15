@@ -13,30 +13,35 @@ use App\Models\Content\Program;
 use App\Models\Content\Chapter;
 use App\Models\Content\ProgramSub;
 use App\Models\Content\AccountSub;
+use App\Models\Settlement\BankCategory;
 use App\Models\Settlement\SettlementItems;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use App\Models\Settlement\Store;
+use Illuminate\View\View;
 
 class RevenueController extends Controller
 {
     /**
      * Display a listing of the resource.
      */
-    public function getIndex(InitialRevenueDataTable $dataTable)
-    {
+    // public function getIndex(InitialRevenueDataTable $dataTable)
+    // {
 
-        return $dataTable->render('revenue::initialRevenue.index');
-    }
+    //     return $dataTable->render('revenue::initialRevenue.index');
+    // }
 
     public function index(SettlementDataTable $dataTable, $params)
     {
         $id = decode_params($params);
         $data = Ministry::where('id', $id)->first();
+        $banks = BankCategory::orderBy('bank_code', 'asc')->get();
+
         return $dataTable->render('revenue::revenue.index', [
             'data'          => $data,
             'params'        => $params,
+            'banks'         => $banks
         ]);
     }
 
@@ -46,7 +51,7 @@ class RevenueController extends Controller
     public function previewLACMS(Request $request, $params)
     {
         $validator = Validator::make($request->all(), [
-            'bank_code'   => 'required|string|max:50',
+            'bank_code'   => 'required',
             'report_name' => 'required|string|max:5000',
             'report_date' => 'required|date',
             'source_file' => 'required|file|mimes:xlsx,xls,csv|max:10240',
@@ -89,9 +94,10 @@ class RevenueController extends Controller
             for ($rowNumber = $startRow; $rowNumber <= $lastRow; $rowNumber++) {
 
                 $seqNo = $worksheet->getCell("A{$rowNumber}")->getCalculatedValue();
-                $serviceName = $worksheet->getCell("B{$rowNumber}")->getCalculatedValue();
-                $serviceFee = $worksheet->getCell("C{$rowNumber}")->getCalculatedValue();
-                $unitQty = $worksheet->getCell("D{$rowNumber}")->getCalculatedValue();
+                $serviceCode = $worksheet->getCell("B{$rowNumber}")->getCalculatedValue();
+                $serviceName = $worksheet->getCell("C{$rowNumber}")->getCalculatedValue();
+                $serviceFee = $worksheet->getCell("D{$rowNumber}")->getCalculatedValue();
+                $unitQty = $worksheet->getCell("E{$rowNumber}")->getCalculatedValue();
                 // $totalPaid = $worksheet->getCell("E{$rowNumber}")->getCalculatedValue();
 
                 // $percentageNational = $worksheet->getCell("F{$rowNumber}")->getCalculatedValue();
@@ -107,7 +113,7 @@ class RevenueController extends Controller
                 // $allocMEF = $worksheet->getCell("O{$rowNumber}")->getCalculatedValue();
 
                 if (
-                    empty($seqNo) &&
+                    empty($seqNo) &&  empty($serviceCode) &&
                     empty($serviceName) &&
                     empty($serviceFee) &&
                     empty($unitQty)
@@ -124,6 +130,7 @@ class RevenueController extends Controller
                 $rows[] = [
                     'excel_row'   => $rowNumber,
                     'seq_no'      => $seqNo,
+                    'service_code' => $serviceCode,
                     'service_name' => trim((string) $serviceName),
                     'service_fee' => $serviceFee,
                     'unit_qty'    => $unitQty,
@@ -217,9 +224,10 @@ class RevenueController extends Controller
                 }
 
                 $seqNo = $worksheet->getCell("A{$rowNumber}")->getCalculatedValue();
-                $serviceName = $worksheet->getCell("B{$rowNumber}")->getCalculatedValue();
-                $serviceFee = $worksheet->getCell("C{$rowNumber}")->getCalculatedValue();
-                $unitQty = $worksheet->getCell("D{$rowNumber}")->getCalculatedValue();
+                $serviceCode = $worksheet->getCell("B{$rowNumber}")->getCalculatedValue();
+                $serviceName = $worksheet->getCell("C{$rowNumber}")->getCalculatedValue();
+                $serviceFee = $worksheet->getCell("D{$rowNumber}")->getCalculatedValue();
+                $unitQty = $worksheet->getCell("E{$rowNumber}")->getCalculatedValue();
 
                 if (empty($seqNo) || empty($serviceName)) {
                     continue;
@@ -230,6 +238,7 @@ class RevenueController extends Controller
 
                 $rowsToImport[] = [
                     'seq_no' => (int) $seqNo,
+                    'service_code' => $serviceCode,
                     'service_name' => trim((string) $serviceName),
                     'service_fee' => $serviceFee,
                     'unit_qty' => $unitQty,
@@ -262,7 +271,7 @@ class RevenueController extends Controller
                 // Check duplicate LACMS import for the same report date
                 $duplicate = Store::where('ministry_id', $ministry->id)
                     ->where('system_name', 'LACMS')
-                    ->where('bank_code', $request->bank_code)
+                    ->where('bank_categorie_id', $request->bank_code)
                     ->whereDate('report_date', $request->report_date)
                     ->exists();
 
@@ -282,7 +291,7 @@ class RevenueController extends Controller
                 $store = Store::create([
                     'ministry_id' => $ministry->id,
                     'system_name' => 'LACMS',
-                    'bank_code'   => $request->bank_code,
+                    'bank_categorie_id'   => $request->bank_code,
                     'report_name' => $request->report_name,
                     'report_date' => $request->report_date,
                 ]);
@@ -302,6 +311,7 @@ class RevenueController extends Controller
                         // 'report_date' => $request->report_date,
 
                         'seq_no'      => $row['seq_no'],
+                        'service_code'      => $row['service_code'],
                         'service_name' => $row['service_name'],
                         'service_fee' => $row['service_fee'],
                         'unit_qty'    => $row['unit_qty'],
@@ -331,7 +341,7 @@ class RevenueController extends Controller
     /**
      * Show the specified resource.
      */
-    public function show($params, $id)
+    public function show($params, $id): View
     {
         // 1. Decode route parameters
         $ministryId = decode_params($params);
@@ -357,13 +367,12 @@ class RevenueController extends Controller
         });
 
         // 6. Return view
-        return view('revenue::revenue.show', compact(
-            'params',
-            'id',
-            'ministry',
-            'store',
-            'settlementItems',
-            'totalAmount'
-        ));
+        return view('revenue::revenue.show', [
+            'params' => $params,
+            'ministry' => $ministry,
+            'store' => $store,
+            'settlementItems' => $settlementItems,
+            'totalAmount' => $totalAmount,
+        ]);
     }
 }

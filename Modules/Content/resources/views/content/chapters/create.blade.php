@@ -83,9 +83,8 @@
                                     @endphp
 
                                     <div class="form-check">
-                                        <input class="form-check-input" type="checkbox" name="subType[]"
-                                            value="ចំណាយចរន្ត" id="type1"
-                                            {{ in_array('ចំណាយចរន្ត', $selectedTypes) ? 'checked' : '' }}>
+                                        <input class="form-check-input" type="checkbox" name="subType[]" value="ចំណាយចរន្ត"
+                                            id="type1" {{ in_array('ចំណាយចរន្ត', $selectedTypes) ? 'checked' : '' }}>
                                         <label class="form-check-label" for="type1">
                                             ចំណាយចរន្ត
                                         </label>
@@ -114,6 +113,15 @@
                                             {{ in_array('គម្រោងវិនិយោគផ្ទាល់', $selectedTypes) ? 'checked' : '' }}>
                                         <label class="form-check-label" for="type4">
                                             គម្រោងវិនិយោគផ្ទាល់
+                                        </label>
+                                    </div>
+
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" name="subType[]"
+                                            value="ចំណូលមិនមែនសារពើពន្ធ" id="type5"
+                                            {{ in_array('ចំណូលមិនមែនសារពើពន្ធ', $selectedTypes) ? 'checked' : '' }}>
+                                        <label class="form-check-label" for="type5">
+                                            ចំណូលមិនមែនសារពើពន្ធ
                                         </label>
                                     </div>
 

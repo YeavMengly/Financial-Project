@@ -22,6 +22,7 @@ return new class extends Migration
 
             // Service information
             $table->integer('seq_no');
+            $table->string('service_code')->nullable();
             $table->string('service_name');
             $table->decimal('service_fee', 15, 2)->default(0);
             $table->decimal('unit_qty', 15, 2)->default(0);

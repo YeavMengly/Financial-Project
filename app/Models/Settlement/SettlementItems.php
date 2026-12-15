@@ -13,6 +13,7 @@ class SettlementItems extends Model
         'ministry_id',
         'store_id',
         'seq_no',
+        'service_code',
         'service_name',
         'service_fee',
         'unit_qty',
