@@ -105,18 +105,110 @@ class DashboardController extends Controller
         $chartTotalEditorial = $loanReport->pluck('editorial')->toArray();
         $editorialCount = $loanReport->where('editorial', '>', 0)->count();
 
-        // dd(
-        //     $total_total_increase,s
-        //     $chartTotalIncrease,
-        //     $loanCount,
-        //     $total_decrease,
-        //     $chartTotalDecrease,
-        //     $decreaseCount,
-        //     $total_editorial,
-        //     $chartTotalEditorial,
-        //     $editorialCount
-        // );
+        // 1. Get all active header_expenses_type (IDs 1, 2, 3, 4)
+        $headers = DB::table('header_expenses_type')
+            ->where('status', 1)
+            ->orderBy('id', 'asc')
+            ->get();
 
+        // 2. Get counts and sums for IDs 2, 3, and 4 directly from budget_allocations (UNCHANGED)
+        $allocationsByAccount = DB::table('budget_allocations')
+            ->join('ministries', 'budget_allocations.ministry_id', '=', 'ministries.id')
+            ->join('begin_vouchers', 'budget_allocations.budget_begin_voucher_id', '=', 'begin_vouchers.id')
+            ->where('ministries.year', $year)
+            ->whereIn('budget_allocations.budget_header_expense_type_id', [2, 3, 4])
+            ->whereNull('budget_allocations.deleted_at')
+            ->select(
+                'budget_allocations.budget_header_expense_type_id as type_id',
+                'begin_vouchers.program_id',
+                'begin_vouchers.program_sub_id',
+                'begin_vouchers.chapter_id',
+                'begin_vouchers.account_id',
+                'begin_vouchers.account_sub_id',
+                DB::raw('COUNT(budget_allocations.id) as total_count'),
+                DB::raw('COALESCE(SUM(budget_allocations.amount), 0) as total_amount')
+            )
+            ->groupBy(
+                'budget_allocations.budget_header_expense_type_id',
+                'begin_vouchers.program_id',
+                'begin_vouchers.program_sub_id',
+                'begin_vouchers.chapter_id',
+                'begin_vouchers.account_id',
+                'begin_vouchers.account_sub_id'
+            )
+            ->get();
+
+        $allocations = $allocationsByAccount->groupBy('type_id')->map(function ($rows, $typeId) {
+            return (object) [
+                'type_id'      => $typeId,
+                'total_count'  => $rows->count(), // Total unique combinations of program/sub-program/account/sub-account
+                'total_amount' => $rows->sum('total_amount'),
+            ];
+        });
+
+        // Chart data for IDs 2, 3, and 4
+        $otherChartData = $allocationsByAccount->groupBy('type_id')->map(function ($rows) {
+            return $rows->pluck('total_amount')->map(fn($v) => (float) $v)->values()->toArray();
+        });
+
+        // 3. Calculate ID = 1 from begin_vouchers minus the sum of [2, 3, 4] (UNCHANGED)
+        $allocationSubquery = DB::table('budget_allocations')
+            ->select(
+                'budget_begin_voucher_id',
+                DB::raw('SUM(COALESCE(amount, 0)) AS other_three_sum')
+            )
+            ->whereIn('budget_header_expense_type_id', [2, 3, 4])
+            ->whereNull('deleted_at')
+            ->groupBy('budget_begin_voucher_id');
+
+        $type1Summary = DB::table('begin_vouchers')
+            ->join('ministries', 'begin_vouchers.ministry_id', '=', 'ministries.id')
+            ->leftJoinSub($allocationSubquery, 'alloc', function ($join) {
+                $join->on('begin_vouchers.id', '=', 'alloc.budget_begin_voucher_id');
+            })
+            ->where('ministries.year', $year)
+            ->select(
+                DB::raw('COUNT(CASE WHEN (COALESCE(begin_vouchers.new_credit_status, 0) - COALESCE(alloc.other_three_sum, 0)) > 0 THEN 1 END) as total_count'),
+                DB::raw('COALESCE(SUM(COALESCE(begin_vouchers.new_credit_status, 0) - COALESCE(alloc.other_three_sum, 0)), 0) as total_amount')
+            )
+            ->first();
+
+        // Chart data for ID = 1 (without affecting $type1Summary count)
+        $type1ChartData = DB::table('begin_vouchers')
+            ->join('ministries', 'begin_vouchers.ministry_id', '=', 'ministries.id')
+            ->leftJoinSub($allocationSubquery, 'alloc', function ($join) {
+                $join->on('begin_vouchers.id', '=', 'alloc.budget_begin_voucher_id');
+            })
+            ->where('ministries.year', $year)
+            ->select(
+                DB::raw('(COALESCE(begin_vouchers.new_credit_status, 0) - COALESCE(alloc.other_three_sum, 0)) as net_amount')
+            )
+            ->having('net_amount', '>', 0)
+            ->pluck('net_amount')
+            ->map(fn($v) => (float) $v)
+            ->values()
+            ->toArray();
+
+        // 4. Combine all 4 IDs (1, 2, 3, 4) for the UI cards
+        $expenseTypeCards = $headers->map(function ($header) use ($allocations, $type1Summary, $type1ChartData, $otherChartData) {
+            if ($header->id == 1) {
+                $count     = $type1Summary->total_count ?? 0;
+                $amount    = $type1Summary->total_amount ?? 0;
+                $chartData = $type1ChartData ?? [];
+            } else {
+                $count     = $allocations[$header->id]->total_count ?? 0;
+                $amount    = $allocations[$header->id]->total_amount ?? 0;
+                $chartData = $otherChartData[$header->id] ?? [];
+            }
+
+            return (object) [
+                'id'           => $header->id,
+                'name_kh'      => $header->name_kh,
+                'total_count'  => $count,
+                'total_amount' => $amount,
+                'chart_data'   => $chartData,
+            ];
+        });
         // DUEL Entry
         $duelEntries = DB::table('duel_entries')
             ->join('ministries', 'duel_entries.ministry_id', '=', 'ministries.id')
@@ -352,6 +444,7 @@ class DashboardController extends Controller
             ->where('budget_vouchers.is_archived', 1)
             ->where('budget_vouchers.status', 'todo')
             ->select('budget_vouchers.*')
+            ->whereNull('budget_vouchers.deleted_at')
             ->where('ministries.year', $year)
             ->get();
 
@@ -681,6 +774,7 @@ class DashboardController extends Controller
             'expense_Record' => $expense_Record,
             'payment_Deadline' => $payment_Deadline,
             'expenditure_Procurement' => $expenditure_Procurement,
+            'expenseTypeCards' =>   $expenseTypeCards,
 
             'percent_expenditure_Guarantee' => $percent_expenditure_Guarantee,
             'percent_advance_Payment' => $percent_advance_Payment,

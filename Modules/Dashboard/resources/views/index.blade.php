@@ -535,6 +535,42 @@
                 </div>
             </div>
         </div>
+        @foreach ($expenseTypeCards as $card)
+            <div class="col-xl-2 col-md-6">
+                <div class="card card-h-100">
+                    <div class="card-body">
+                        <div class="row align-items-center">
+                            <div class="d-flex flex-wrap align-items-center mb-4 w-100">
+                                <span class="text-muted lh-4 d-block text-truncate" title="{{ $card->name_kh }}">
+                                    {{ $card->name_kh }}
+                                </span>
+                                <div class="ms-auto">
+                                    <button type="button" class="btn btn-soft-primary btn-sm">
+                                        {{ $card->total_count }}
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <span class="mb-3">
+                                    <span class="counter-value" data-target="{{ $card->total_amount }}">
+                                        {{ number_format($card->total_amount) }} <span>រៀល</span>
+                                    </span>
+                                </span>
+                            </div>
+                            <div class="col-6">
+                                <div id="mini-chart-expense-{{ $card->id }}" data-colors='["#5156be"]'
+                                    class="apex-charts mb-2"></div>
+                            </div>
+                        </div>
+                        <div class="text-nowrap">
+                            <span class="badge bg-danger-subtle text-danger">
+                                {{ number_format($card->total_amount) }}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        @endforeach
     </div>
     <div class="row">
         {{-- bar chart --}}
@@ -857,7 +893,8 @@
                     <select class="form-select-sm" name="chapterLabels" id="chapterLabels">
                         <option selected="">ជំពូក</option>
                         @foreach ($chapterLabels as $ch)
-                            <option value="{{ $ch }}" {{ request('chapterLabels') == $ch ? 'selected' : '' }}>
+                            <option value="{{ $ch }}"
+                                {{ request('chapterLabels') == $ch ? 'selected' : '' }}>
                                 {{ $ch }}
                             </option>
                         @endforeach
@@ -2032,6 +2069,52 @@
 
             var chart = new ApexCharts(document.querySelector("#mini-chart3"), options);
             chart.render();
+
+        });
+    </script>
+    <script>
+        document.addEventListener("DOMContentLoaded", function() {
+
+            var expenseTypeCards = @json($expenseTypeCards);
+
+            function getChartColorsArray(id) {
+                var el = document.getElementById(id);
+                if (!el) return ["#5156be"];
+                var colors = el.getAttribute("data-colors");
+                return JSON.parse(colors);
+            }
+
+            expenseTypeCards.forEach(function(card) {
+                var chartId = "mini-chart-expense-" + card.id;
+                var chartEl = document.querySelector("#" + chartId);
+
+                if (chartEl) {
+                    var seriesData = (card.chart_data && card.chart_data.length > 0) ?
+                        card.chart_data : [0];
+
+                    var options = {
+                        chart: {
+                            type: 'line',
+                            height: 80,
+                            sparkline: {
+                                enabled: true
+                            }
+                        },
+                        stroke: {
+                            curve: 'smooth',
+                            width: 2
+                        },
+                        colors: getChartColorsArray(chartId),
+                        series: [{
+                            name: card.name_kh,
+                            data: seriesData
+                        }],
+                    };
+
+                    var chart = new ApexCharts(chartEl, options);
+                    chart.render();
+                }
+            });
 
         });
     </script>
