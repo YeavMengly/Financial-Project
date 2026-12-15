@@ -224,36 +224,11 @@
                                             <div class="pristine-error text-help">{{ $message }}</div>
                                         @enderror
                                     </div>
-
-                                    <div class="col-md-6 mb-3" id="govStatusWrapper"
-                                        style="{{ old('cboHeaderExpenseType') == '2' ? '' : 'display: none;' }}">
-                                        <label for="cboGovStatus">កំណត់ចំណាំ</label>
-                                        <select class="form-control" id="cboGovStatus" name="cboGovStatus">
-                                            <option value="" {{ old('cboGovStatus') == '' ? 'selected' : '' }}>
-                                                ជ្រើសរើស</option>
-                                            <option value="1" {{ old('cboGovStatus') == '1' ? 'selected' : '' }}>
-                                                ថ្នាក់កណ្ដាល</option>
-                                            <option value="2" {{ old('cboGovStatus') == '2' ? 'selected' : '' }}>
-                                                ថ្នាក់ខេត្ដ</option>
-                                        </select>
-                                        @error('cboGovStatus')
-                                            <div class="pristine-error text-help">{{ $message }}</div>
-                                        @enderror
-                                    </div>
+ 
                                 </div>
                             </div>
 
-                            <div class="col-md-12" id="descriptionWrapper"
-                                style="{{ old('cboHeaderExpenseType') == '2' ? '' : 'display: none;' }}">
-                                <div class="form-group mb-3">
-                                    <label for="vDescription">{{ __('forms.document.description') }}</label>
-                                    <textarea name="txtDescription" id="vDescription" rows="5" class="form-control" tabindex="17"
-                                        data-pristine-required-message="{{ __('messages.required') }}">{{ old('txtDescription') }}</textarea>
-                                    @error('txtDescription')
-                                        <div class="pristine-error text-help">{{ $message }}</div>
-                                    @enderror
-                                </div>
-                            </div>
+                           
 
                             <div class="d-flex flex-wrap gap-2">
                                 <button class="btn btn-primary" type="submit" name="submit"
@@ -296,36 +271,6 @@
             const descriptionInput = document.getElementById('vDescription');
 
             const baseFinLaw = parseFloat(baseFinLawInput.getAttribute('data-raw-value')) || 0;
-
-            // ==========================================
-            // 0. Toggle GovStatus & Description (ID == 2)
-            // ==========================================
-            function toggleProcurementFields() {
-                const isProcurement = headerExpenseTypeSelect && headerExpenseTypeSelect.value === '2';
-
-                if (isProcurement) {
-                    govStatusWrapper.style.display = '';
-                    descriptionWrapper.style.display = '';
-                    descriptionInput.setAttribute('required', 'required');
-                } else {
-                    govStatusWrapper.style.display = 'none';
-                    descriptionWrapper.style.display = 'none';
-                    descriptionInput.removeAttribute('required');
-
-                    // Clear values when hidden so stale inputs aren't submitted
-                    if (govStatusSelect) govStatusSelect.value = '';
-                    if (descriptionInput) descriptionInput.value = '';
-                }
-
-                // Refresh Pristine instance so required attribute changes take effect
-                pristine.destroy();
-                pristine = new Pristine(form);
-            }
-
-            if (headerExpenseTypeSelect) {
-                headerExpenseTypeSelect.addEventListener('change', toggleProcurementFields);
-                toggleProcurementFields(); // Run immediately on page load (for Edit / old input)
-            }
 
             // ==========================================
             // 1. Budget Math & Validation Logic
