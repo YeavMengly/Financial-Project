@@ -22,6 +22,7 @@ return new class extends Migration
         });
 
         $attributes = [
+            // តួនាទី
             'roles'                  => [
                 'view'   => 'role.index',
                 'create' => 'role.create',
@@ -32,7 +33,7 @@ return new class extends Migration
             /**
              *   Begin Credit
              */
-
+            // ឥណទានអនុម័ត
             'credit'                  => [
                 'show'   => 'initialBudgetVoucher.index',
                 'view'   => 'beginVoucher.index',
@@ -41,10 +42,19 @@ return new class extends Migration
                 'delete' => 'beginVoucher.destroy',
             ],
 
+            // និយ័តថវិកា
+            'budget.control'                  => [
+                'show'   => 'voucherLoan.index',
+                'view'   => 'voucher.index',
+                'create' => 'voucher.create',
+                'edit'   => 'voucher.edit',
+                'delete' => 'voucher.destroy',
+            ],
+
             /**
              *   Begin Credit allocation
              */
-
+            // បំណែងបែកចែកថវិកា
             'budget.allocation'                  => [
                 'view'   => 'budgetAllocation.index',
                 'create' => 'budgetAllocation.create',
@@ -53,33 +63,10 @@ return new class extends Migration
             ],
 
             /**
-             *   Payment
+             *   Expenditure guarantee and Payment
              */
+            // ធានាចំណាយ
             'expenditure.guarantee'                  => [
-                'show'   => 'initialMandate.index',
-                'view'   => 'budgetMandate.index',
-                'create' => 'budgetMandate.create',
-                'edit'   => 'budgetMandate.edit',
-                'delete' => 'budgetMandate.destroy',
-            ],
-
-            // 'expenditure.procurement'                  => [
-            //     'show'   => 'initialProcurement.index',
-            //     'view'   => 'budgetProcurement.index',
-            //     'create' => 'budgetProcurement.create',
-            //     'edit'   => 'budgetProcurement.edit',
-            //     'delete' => 'budgetProcurement.destroy',
-            // ],
-
-            // 'advance.payment'                  => [
-            //     'show'   => 'initialAdvancePayment.index',
-            //     'view'   => 'budgetAdvancePayment.index',
-            //     'create' => 'budgetAdvancePayment.create',
-            //     'edit'   => 'budgetAdvancePayment.edit',
-            //     'delete' => 'budgetAdvancePayment.destroy',
-            // ],
-
-            'payment'                  => [
                 'show'   => 'initialVoucher.index',
                 'view'   => 'budgetVoucher.index',
                 'create' => 'budgetVoucher.create',
@@ -87,51 +74,29 @@ return new class extends Migration
                 'delete' => 'budgetVoucher.destroy',
             ],
 
-            // 'expense.record.book'                  => [
-            //     'show'   => 'initialDirectPayment.expenseRecord.index',
-            //     'view'   => 'budgetDirectPayment.expenseRecord.index',
-            //     'create' => 'budgetDirectPayment.expenseRecord.create',
-            //     'edit'   => 'budgetDirectPayment.expenseRecord.edit',
-            //     'delete' => 'budgetDirectPayment.expenseRecord.destroy',
-            // ],
+            // ទូទាត់
+            'payment'                  => [
+                'show'   => 'initialMandate.index',
+                'view'   => 'budgetMandate.index',
+                'create' => 'budgetMandate.create',
+                'edit'   => 'budgetMandate.edit',
+                'delete' => 'budgetMandate.destroy',
+            ],
 
-            // 'payment.deadline'                  => [
-            //     'show'   => 'initialDirectPayment.paymentDeadline.index',
-            //     'view'   => 'budgetDirectPayment.paymentDeadline.index',
-            //     'create' => 'budgetDirectPayment.paymentDeadline.create',
-            //     'edit'   => 'budgetDirectPayment.paymentDeadline.edit',
-            //     'delete' => 'budgetDirectPayment.paymentDeadline.destroy',
-            // ],
+            /**
+             *   Start Supplies
+             */
 
-            // Royalty
+            // គម្រោង
+            'project'                  => [
+                'show'   => 'initialProject.index',
+                'view'   => 'project.index',
+                'create' => 'project.create',
+                'edit'   => 'project.edit',
+                'delete' => 'project.destroy',
+            ],
 
-            // 'royalty.voucher'                  => [
-            //     'show'   => 'initialRoyaltyVoucher.index',
-            //     'view'   => 'royaltyVoucher.index',
-            //     'create' => 'royaltyVoucher.create',
-            //     'edit'   => 'royaltyVoucher.edit',
-            //     'delete' => 'royaltyVoucher.destroy',
-            // ],
-
-            // 'royalty.mandate'                  => [
-            //     'show'   => 'initialRoyaltyMandate.index',
-            //     'view'   => 'royaltyMandate.index',
-            //     'create' => 'royaltyMandate.create',
-            //     'edit'   => 'royaltyMandate.edit',
-            //     'delete' => 'royaltyMandate.destroy',
-            // ],
-
-            // Training
-
-            // 'training'                  => [
-            //     'show'   => 'initialTraining.index',
-            //     'view'   => 'training.index',
-            //     'create' => 'training.create',
-            //     'edit'   => 'training.edit',
-            //     'delete' => 'training.destroy',
-            // ],
-
-            // Duel
+            // ប្រេងឥន្ធនៈ
             'duel.entry'                  => [
                 'show'   => 'initialDuelEntry.index',
                 'view'   => 'duelEntry.index',
@@ -148,7 +113,7 @@ return new class extends Migration
                 'delete' => 'duelRelease.destroy',
             ],
 
-            // Material
+            // សម្ភារៈផ្គត់ផ្គង់
             'material.entry'                  => [
                 'show'   => 'initialMaterialEntry.index',
                 'view'   => 'materialEntry.index',
@@ -164,7 +129,14 @@ return new class extends Migration
                 'delete' => 'materialRelease.destroy',
             ],
 
-            // Water
+            /**
+             *   End Supplies
+             */
+
+            /**
+             *   Start Ultity
+             */
+            // រដ្ឋករទឹក
             'water'                  => [
                 'show'   => 'initialWater.index',
                 'view'   => 'water.index',
@@ -173,7 +145,7 @@ return new class extends Migration
                 'delete' => 'water.destroy',
             ],
 
-            // Electric
+            // អគ្គិសនី
             'electric'                  => [
                 'show'   => 'initialElectric.index',
                 'view'   => 'electric.index',
@@ -181,11 +153,15 @@ return new class extends Migration
                 'edit'   => 'electric.edit',
                 'delete' => 'electric.destroy',
             ],
-
             /**
-             *   Content
+             *   End Ultity
              */
 
+            /**
+             *   Start Content
+             */
+
+            //  កំណត់ឆ្នាំ
             'content.ministries'                  => [
                 'view'   => 'ministries.index',
                 'create' => 'ministries.create',
@@ -193,6 +169,7 @@ return new class extends Migration
                 'delete' => 'ministries.destroy',
             ],
 
+            // ជំពូក
             'content.chapters'                  => [
                 'show'   => 'initialChapter.index',
                 'view'   => 'chapters.index',
@@ -201,6 +178,7 @@ return new class extends Migration
                 'delete' => 'chapters.destroy',
             ],
 
+            // គណនី
             'content.accounts'                  => [
                 'show'   => 'initialAccount.index',
                 'view'   => 'accounts.index',
@@ -209,6 +187,7 @@ return new class extends Migration
                 'delete' => 'accounts.destroy',
             ],
 
+            // អនុគណនី
             'content.sub.accounts'                  => [
                 'show'   => 'initialAccountSub.index',
                 'view'   => 'accountSub.index',
@@ -217,6 +196,7 @@ return new class extends Migration
                 'delete' => 'accountSub.destroy',
             ],
 
+            // កម្មវិធី
             'content.program'                  => [
                 'show'   => 'initialProgram.index',
                 'view'   => 'program.index',
@@ -225,6 +205,7 @@ return new class extends Migration
                 'delete' => 'program.destroy',
             ],
 
+            // អនុកម្មវិធី
             'content.program.sub'                  => [
                 'view'   => 'program.sub.index',
                 'create' => 'program.sub.create',
@@ -232,6 +213,7 @@ return new class extends Migration
                 'delete' => 'program.sub.destroy',
             ],
 
+            // ចង្កោម
             'content.cluster'                  => [
                 'view'   => 'cluster.index',
                 'create' => 'cluster.create',
@@ -239,6 +221,7 @@ return new class extends Migration
                 'delete' => 'cluster.destroy',
             ],
 
+            // អង្គភាព
             'content.agency'                  => [
                 'show'   => 'initialAgency.index',
                 'view'   => 'agency.index',
@@ -247,14 +230,7 @@ return new class extends Migration
                 'delete' => 'agency.destroy',
             ],
 
-            'content.agency'                  => [
-                'show'   => 'initialAgency.index',
-                'view'   => 'agency.index',
-                'create' => 'agency.create',
-                'edit'   => 'agency.edit',
-                'delete' => 'agency.destroy',
-            ],
-
+            // ប្រភេទចំណាយ
             'content.expense.type'                  => [
                 'view'   => 'expenseType.index',
                 'create' => 'expenseType.create',
@@ -262,6 +238,7 @@ return new class extends Migration
                 'delete' => 'expenseType.destroy',
             ],
 
+            // មន្ត្រីរាជការ
             'content.employee'                  => [
                 'view'   => 'employees.index',
                 'create' => 'employees.create',
@@ -270,17 +247,15 @@ return new class extends Migration
                 // 'import' => 'employees.import'
             ],
 
-            // Project
-            'project'                  => [
-                'show'   => 'initialProject.index',
-                'view'   => 'project.index',
-                'create' => 'project.create',
-                'edit'   => 'project.edit',
-                'delete' => 'project.destroy',
+            /**
+             *   End Content
+             */
 
-            ],
 
-            // Missions
+            /**
+             *   Start Mission
+             */
+            // បេសកកម្ម
             'missions'                  => [
                 'show'   => 'initialMission.index',
                 'view'   => 'missions.index',
@@ -289,22 +264,52 @@ return new class extends Migration
                 'delete' => 'missions.destroy',
             ],
 
-            // Revenue and Public Service
+            /**
+             *   End Mission
+             */
+
+            /**
+             *   Start Revenue
+             */
+            // ចំណូលសេវាសាធារណៈ
+            'revenue'                  => [
+                'show'   => 'initialRevenue.index',
+                'view'   => 'revenueSettlement.index',
+                'create' => 'revenueSettlement.create',
+                'edit'   => 'revenueSettlement.edit',
+                'delete' => 'revenueSettlement.destroy',
+            ],
+
+            // កំណត់មុខងារសេវាសាធារណៈ
             'content.public.service'                  => [
-                'show'   => 'initialPublicService.index',
+                // 'show'   => 'initialPublicService.index',
                 'view'   => 'publicServices.index',
                 'create' => 'publicServices.create',
                 'edit'   => 'publicServices.edit',
                 'delete' => 'publicServices.destroy',
             ],
-
-            'revenue'                  => [
-                'show'   => 'initialRevenue.index',
-                'view'   => 'revenue.index',
-                'create' => 'revenue.create',
-                'edit'   => 'revenue.edit',
-                'delete' => 'revenue.destroy',
+            'content.agency.service'                  => [
+                // 'show'   => 'initialPublicService.index',
+                'view'   => 'agencyAllocation.index',
+                'create' => 'agencyAllocation.create',
+                'edit'   => 'agencyAllocation.edit',
+                'delete' => 'agencyAllocation.destroy',
             ],
+
+            /**
+         *   End Revenue
+         */
+
+            /**
+         *   Start Report
+         */
+
+
+            // របាយការណ៍បេសកកម្ម
+            /**
+         *   End Report
+         */
+
         ];
 
         $admin_permission = [];
