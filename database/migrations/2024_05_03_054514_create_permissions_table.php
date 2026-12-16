@@ -288,7 +288,7 @@ return new class extends Migration
                 'edit'   => 'publicServices.edit',
                 'delete' => 'publicServices.destroy',
             ],
-             'content.agency.service'                  => [
+            'content.agency.service'                  => [
                 // 'show'   => 'initialPublicService.index',
                 'view'   => 'agencyAllocation.index',
                 'create' => 'agencyAllocation.create',
