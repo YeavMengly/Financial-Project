@@ -167,5 +167,6 @@ return [
   'th.service.quantity' => 'ឯកតាអនុវត្ត',
   'th.service.total' => 'សរុបទឹកប្រាក់',
   'th.grand.total' => 'សរុបរួម',
+  'th.department' => 'ស្ថាប័ន'
 
 ];

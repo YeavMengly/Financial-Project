@@ -14,6 +14,5 @@ use Illuminate\Support\Facades\Route;
 */
 
 Route::prefix('inventory')->middleware(['auth'])->group(function () {
-    // require_once __DIR__ . '/revenue.php';
     require_once __DIR__ . '/revenueSettlement.php';
 });
