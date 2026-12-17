@@ -18,7 +18,7 @@ use App\Models\Content\ExpenseType;
 use App\Models\HeaderExpenseType;
 use App\Exports\Budget\HeaderExpenseTypeGeneral;
 use App\Exports\Budget\HeaderExpenseTypeProcument;
-use App\Exports\Budget\HeaderExpenseTypeADVPV;
+use App\Exports\Budget\HeaderExpenseTypeADVPC;
 use App\Exports\Budget\HeaderExpenseTypeImprestFund;
 use App\Models\Content\Program;
 use App\Models\Content\ProgramSub;
@@ -1926,7 +1926,7 @@ class BudgetMandateController extends Controller
             return redirect()->route('budgetVoucher.index', $params);
         }
     }
-    public function exportADVPV(Request $request, $params)
+    public function exportADVPC(Request $request, $params)
     {
         try {
             $id = decode_params($params);
@@ -2136,7 +2136,7 @@ class BudgetMandateController extends Controller
 
             $data = $query->get();
 
-            $export = new HeaderExpenseTypeADVPV(
+            $export = new HeaderExpenseTypeADVPC(
                 $data,
                 $id,
                 $request->start_date,

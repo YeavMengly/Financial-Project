@@ -47,12 +47,11 @@
                                 <div class="col-lg-3 col-md-6">
                                     <div class="form-group mb-3">
                                         <label>{{ __('forms.legal.id') }}</label>
-                                        <input required data-pristine-required-message="{{ __('messages.required') }}"
-                                            data-pristine-min-message="លំដាប់ ត្រូវតែធំជាងសូន្យ"
-                                            data-pristine-integer-message="លំដាប់ ត្រូវតែលេខ" type="number"
+                                        <input data-pristine-min-message="លំដាប់ ត្រូវតែធំជាងសូន្យ"
+                                            data-pristine-integer-message="លំដាប់ ត្រូវតែលេខ" type="text"
                                             class="form-control" placeholder="{{ __('forms.legal.id') }}" tabindex="1"
-                                            name="legalID" min="0" max="999"
-                                            oninput="if(this.value.length > 3) this.value = this.value.slice(0,3)" />
+                                            name="legalID" min="0" {{-- max="999"
+                                            oninput="if(this.value.length > 3) this.value = this.value.slice(0,3)" --}} />
                                     </div>
                                 </div>
 
@@ -84,12 +83,10 @@
                                         </div>
 
                                         <input required id="paymentVoucher"
-                                            data-pristine-required-message="{{ __('messages.required') }}"
-                                            data-pristine-min-message="លំដាប់ ត្រូវតែធំជាងសូន្យ"
-                                            data-pristine-integer-message="លំដាប់ ត្រូវតែលេខ" type="number"
-                                            class="form-control" placeholder="{{ __('forms.payment.voucher') }}"
-                                            name="paymentVoucher" tabindex="3" min="0" max="9999"
-                                            oninput="if(this.value.length > 4) this.value = this.value.slice(0,4)" />
+                                            data-pristine-required-message="{{ __('messages.required') }}" type="text"
+                                            inputmode="numeric" maxlength="4" class="form-control" placeholder="0000"
+                                            name="paymentVoucher" tabindex="3" value="{{ old('paymentVoucher') }}"
+                                            oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 4);" />
                                     </div>
                                 </div>
 
@@ -220,7 +217,7 @@
                                         </select>
                                     </div>
                                 </div>
-                                <div class="col-lg-3 col-md-6">
+                                <div class="col-xl-3 col-md-6">
                                     <div class="form-group mb-3">
                                         <label for="cboExpenseType"
                                             class="form-label font-size-13 text-muted">{{ __('forms.expense.type') }}</label>
@@ -1086,7 +1083,7 @@
             budgetInput?.addEventListener('input', validateHeaderAllocation);
 
             // ==========================================
-            // 7. SKIP LEGAL NUMBER LOGIC 
+            // 7. SKIP LEGAL NUMBER & VOUCHER LOGIC
             // ==========================================
             const paymentVoucherInput = document.getElementById('paymentVoucher');
             const skipPaymentVoucherCheckbox = document.getElementById('skipPaymentVoucher');
@@ -1143,13 +1140,8 @@
                 defaultValue: '',
                 restoreValidation: () => {
                     paymentVoucherInput.setAttribute('required', true);
-                    paymentVoucherInput.setAttribute('min', '0');
-                    paymentVoucherInput.setAttribute('data-pristine-required-message', window
-                        .BudgetFormConfig.translations.required);
-                    paymentVoucherInput.setAttribute('data-pristine-min-message',
-                        'លំដាប់ ត្រូវតែធំជាងសូន្យ');
-                    paymentVoucherInput.setAttribute('data-pristine-integer-message',
-                        'លំដាប់ ត្រូវតែលេខ');
+                    paymentVoucherInput.setAttribute('data-pristine-required-message',
+                        window.BudgetFormConfig.translations.required);
                 }
             });
 
@@ -1159,8 +1151,8 @@
                 defaultValue: '0',
                 restoreValidation: () => {
                     legalInput.setAttribute('required', true);
-                    legalInput.setAttribute('data-pristine-required-message', window.BudgetFormConfig
-                        .translations.required);
+                    legalInput.setAttribute('data-pristine-required-message',
+                        window.BudgetFormConfig.translations.required);
                 }
             });
 
@@ -1170,8 +1162,8 @@
                 defaultValue: '',
                 restoreValidation: () => {
                     legalNameInput.setAttribute('required', true);
-                    legalNameInput.setAttribute('data-pristine-required-message', window
-                        .BudgetFormConfig.translations.required);
+                    legalNameInput.setAttribute('data-pristine-required-message',
+                        window.BudgetFormConfig.translations.required);
                 }
             });
 
@@ -1180,8 +1172,8 @@
                 input: fileInput,
                 restoreValidation: () => {
                     fileInput.setAttribute('required', true);
-                    fileInput.setAttribute('data-pristine-required-message', window.BudgetFormConfig
-                        .translations.required);
+                    fileInput.setAttribute('data-pristine-required-message',
+                        window.BudgetFormConfig.translations.required);
                 }
             });
 

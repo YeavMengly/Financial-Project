@@ -265,9 +265,9 @@
                                     class="btn btn-warning d-flex align-items-center px-3">
                                     <i class="bx bx-download me-1"></i> រជ្ជទេយ្យបុរេប្រទាន<span class="badge bg-white text-primary ms-2">{{ $headerExpenseCounts[3] ?? 0 }}</span>
                                 </a>
-                                 <a id="btnExportADVPV"
+                                 <a id="btnExportADVPC"
                                     href="{{ route(
-                                        'budgetVoucher.exportADVPV',
+                                        'budgetVoucher.exportADVPC',
                                         array_merge(
                                             ['params' => $params],
                                             request()->only([

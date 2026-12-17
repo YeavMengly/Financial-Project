@@ -267,9 +267,9 @@
                                     <i class="bx bx-download me-1"></i> រជ្ជទេយ្យបុរេប្រទាន<span
                                         class="badge bg-white text-primary ms-2">{{ $headerExpenseCounts[3] ?? 0 }}</span>
                                 </a>
-                                <a id="btnExportADVPV"
+                                <a id="btnExportADVPC"
                                     href="{{ route(
-                                        'budgetMandate.exportADVPV',
+                                        'budgetMandate.exportADVPC',
                                         array_merge(
                                             ['params' => $params],
                                             request()->only(['cboTodo', 'cboStatus', 'cboExpenseType', 'cboAccountSub', 'start_date', 'end_date']),

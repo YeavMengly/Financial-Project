@@ -15,7 +15,7 @@ use PhpOffice\PhpSpreadsheet\Shared\Date;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
 
-class HeaderExpenseTypeADVPV
+class HeaderExpenseTypeADVPC
 {
     protected $data;
     protected $ministryId;
@@ -395,7 +395,7 @@ class HeaderExpenseTypeADVPV
                 ->setFormatCode('0.00"%"');
         }
 
-        $fileName = 'tb_ADVPV_report.xlsx';
+        $fileName = 'tb_ADVPC_report.xlsx';
 
         return response()->streamDownload(function () use ($spreadsheet) {
             $writer = new Xlsx($spreadsheet);
