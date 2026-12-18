@@ -21,6 +21,20 @@ class Store extends Model
         'report_date',
     ];
 
+    public function settlementItems()
+    {
+        return $this->hasMany(SettlementItems::class, 'store_id', 'id');
+    }
+
+    protected static function booted()
+    {
+        static::deleting(function ($store) {
+
+            // Delete all settlement items belonging to this store
+            $store->settlementItems()->delete();
+        });
+    }
+
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()

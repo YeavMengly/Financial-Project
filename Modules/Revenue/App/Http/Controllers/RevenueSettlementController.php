@@ -15,6 +15,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\View\View;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 
@@ -34,11 +35,13 @@ class RevenueSettlementController extends Controller
         $id = decode_params($params);
         $data = Ministry::where('id', $id)->first();
         $banks = BankCategory::orderBy('bank_code', 'asc')->get();
+        $publicServices = PublicService::all();
 
         return $dataTable->render('revenue::revenue.index', [
             'data'          => $data,
             'params'        => $params,
-            'banks'         => $banks
+            'banks'         => $banks,
+            'publicServices' => $publicServices
         ]);
     }
     // Working with LACMS Excel data
@@ -738,32 +741,43 @@ class RevenueSettlementController extends Controller
     }
 
 
+
+
     public function importFWCMS(Request $request, $params)
     {
-        // =====================================================
-        // 1. VALIDATE REQUEST
-        // =====================================================
-
-        $validator = Validator::make($request->all(), [
-            'bank_code'     => 'required|string|max:50',
-            'report_name'   => 'required|string|max:5000',
-            'report_date'   => 'required|date',
-            'source_file'   => 'required|file|mimes:xlsx,xls,csv|max:10240',
-            'selected_rows' => 'required|json',
-        ]);
-
-        if ($validator->fails()) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Please check the submitted information.',
-                'errors'  => $validator->errors(),
-            ], 422);
-        }
-
         try {
 
             // =====================================================
-            // 2. FIND MINISTRY
+            // 1. VALIDATION
+            // =====================================================
+
+            $validator = Validator::make($request->all(), [
+
+                'bank_code' => 'required',
+
+                'report_name' => 'required|string|max:5000',
+
+                'report_date' => 'required|date',
+
+                'source_file' => 'required|file|mimes:xlsx,xls,csv|max:10240',
+
+                'service_mapping' => 'required|json',
+
+                'selected_rows' => 'required|json',
+
+            ]);
+
+            if ($validator->fails()) {
+
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Validation failed.',
+                    'errors' => $validator->errors(),
+                ], 422);
+            }
+
+            // =====================================================
+            // 2. DECODE MINISTRY
             // =====================================================
 
             $id = decode_params($params);
@@ -773,6 +787,7 @@ class RevenueSettlementController extends Controller
                 ->first();
 
             if (!$ministry) {
+
                 return response()->json([
                     'success' => false,
                     'message' => 'Ministry not found.',
@@ -780,37 +795,7 @@ class RevenueSettlementController extends Controller
             }
 
             // =====================================================
-            // 3. DECODE SELECTED ROWS
-            // =====================================================
-
-            $selectedRows = json_decode(
-                $request->input('selected_rows'),
-                true
-            );
-
-            if (!is_array($selectedRows) || empty($selectedRows)) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Please select at least one row to import.',
-                ], 422);
-            }
-
-            // Only allow valid Excel row numbers.
-            $selectedRows = collect($selectedRows)
-                ->map(fn($row) => filter_var($row, FILTER_VALIDATE_INT))
-                ->filter(fn($row) => $row !== false)
-                ->unique()
-                ->values();
-
-            if ($selectedRows->isEmpty()) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'No valid selected rows found.',
-                ], 422);
-            }
-
-            // =====================================================
-            // 4. DEFINE EXCEL STRUCTURE
+            // 3. SERVICE COLUMN CONFIGURATION
             // =====================================================
 
             $serviceColumns = [
@@ -823,28 +808,158 @@ class RevenueSettlementController extends Controller
                 'AE',
             ];
 
-            // IMPORTANT:
-            // Replace these placeholders with actual PublicService
-            // service_code values from your database.
-            //
-            // Each Excel quantity column maps to one fixed service.
-            //
-            $serviceCodeMap = [
-                'G'  => 'REPLACE_SERVICE_CODE_1',
-                'L'  => 'REPLACE_SERVICE_CODE_2',
-                'Q'  => 'REPLACE_SERVICE_CODE_3',
-                'V'  => 'REPLACE_SERVICE_CODE_4',
-                'X'  => 'REPLACE_SERVICE_CODE_5',
-                'AC' => 'REPLACE_SERVICE_CODE_6',
-                'AE' => 'REPLACE_SERVICE_CODE_7',
-            ];
+            // =====================================================
+            // 4. DECODE SERVICE MAPPING
+            // =====================================================
+
+            $serviceMapping = json_decode(
+                $request->input('service_mapping'),
+                true
+            );
+
+            if (!is_array($serviceMapping)) {
+
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Invalid service mapping.',
+                ], 422);
+            }
+
+            $normalizedMapping = [];
+
+            $missingColumns = [];
+
+            foreach ($serviceColumns as $column) {
+
+                $serviceCode = trim(
+                    (string) ($serviceMapping[$column] ?? '')
+                );
+
+                if ($serviceCode === '') {
+
+                    $missingColumns[] = $column;
+
+                    continue;
+                }
+
+                $normalizedMapping[$column] = $serviceCode;
+            }
+
+            if (!empty($missingColumns)) {
+
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Please select a service code for every Excel quantity column.',
+                    'missing_columns' => $missingColumns,
+                ], 422);
+            }
 
             // =====================================================
-            // 5. LOAD EXCEL FILE
+            // 5. LOOKUP PUBLIC SERVICES
             // =====================================================
+
+            $selectedCodes = array_values(
+                array_unique($normalizedMapping)
+            );
+
+            $publicServices = PublicService::query()
+                ->whereIn('service_code', $selectedCodes)
+                ->get()
+                ->keyBy(function ($service) {
+                    return trim((string) $service->service_code);
+                });
+
+            $missingCodes = [];
+
+            foreach ($normalizedMapping as $column => $serviceCode) {
+
+                if (!$publicServices->has($serviceCode)) {
+
+                    $missingCodes[] = $serviceCode;
+                }
+            }
+
+            if (!empty($missingCodes)) {
+
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Some selected service codes do not exist in Public Services.',
+                    'missing_codes' => array_values(array_unique($missingCodes)),
+                ], 422);
+            }
+
+            // =====================================================
+            // 6. DECODE SELECTED EXCEL ROWS
+            // =====================================================
+
+            $selectedRows = json_decode(
+                $request->input('selected_rows'),
+                true
+            );
+
+            if (
+                !is_array($selectedRows) ||
+                empty($selectedRows)
+            ) {
+
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Please select at least one Excel row.',
+                ], 422);
+            }
+
+            // Only accept rows 12, 13 and 15 onwards.
+            // Row 14 is excluded.
+            $selectedRows = array_values(array_unique(
+                array_filter($selectedRows, function ($row) {
+
+                    $row = filter_var($row, FILTER_VALIDATE_INT);
+
+                    return $row !== false &&
+                        (
+                            $row === 12 ||
+                            $row === 13 ||
+                            $row >= 15
+                        );
+                })
+            ));
+
+            if (empty($selectedRows)) {
+
+                return response()->json([
+                    'success' => false,
+                    'message' => 'No valid Excel rows were selected.',
+                ], 422);
+            }
+
+            // =====================================================
+            // 7. DUPLICATE STORE VALIDATION
+            // =====================================================
+
+            $duplicateStore = Store::query()
+                ->where('ministry_id', $ministry->id)
+                ->where('system_name', 'FWCMS')
+                ->where('bank_categorie_id', $request->bank_code)
+                ->where('report_name', $request->report_name)
+                ->whereDate('report_date', $request->report_date)
+                ->first();
+
+            if ($duplicateStore) {
+
+                return response()->json([
+                    'success' => false,
+                    'message' => 'This FWCMS report has already been imported for the selected bank and report date.',
+                ], 422);
+            }
+
+            // =====================================================
+            // 8. LOAD EXCEL FILE
+            // =====================================================
+
+            $file = $request->file('source_file');
 
             $spreadsheet = IOFactory::load(
-                $request->file('source_file')->getRealPath()
+                $file->getRealPath()
             );
 
             $worksheet = $spreadsheet->getActiveSheet();
@@ -852,171 +967,92 @@ class RevenueSettlementController extends Controller
             $lastRow = $worksheet->getHighestDataRow();
 
             // =====================================================
-            // 6. HELPER FUNCTIONS
+            // 9. QUANTITY HELPER
             // =====================================================
 
-            $numeric = function ($value) {
+            $getQuantity = function ($value) {
 
-                if ($value === null || trim((string) $value) === '') {
+                if ($value === null || $value === '') {
                     return 0;
                 }
 
-                return (float) str_replace(
-                    ',',
-                    '',
-                    trim((string) $value)
-                );
+                if (is_string($value)) {
+
+                    $value = str_replace(
+                        [',', ' '],
+                        '',
+                        trim($value)
+                    );
+                }
+
+                if (!is_numeric($value)) {
+                    return 0;
+                }
+
+                return (float) $value;
             };
 
             // =====================================================
-            // 7. READ SELECTED EXCEL ROWS
+            // 10. VALIDATE SELECTED ROWS AGAINST EXCEL
             // =====================================================
 
-            $rowsToImport = [];
+            $validRows = [];
 
             foreach ($selectedRows as $rowNumber) {
 
-                // Only allow rows 12, 13, and 15 onwards.
-                if (
-                    $rowNumber < 12 ||
-                    $rowNumber > $lastRow ||
-                    $rowNumber == 14
-                ) {
+                if ($rowNumber > $lastRow) {
                     continue;
                 }
 
-                // Column A: Sequence number
                 $seqNo = $worksheet
-                    ->getCell("A{$rowNumber}")
+                    ->getCell('A' . $rowNumber)
                     ->getCalculatedValue();
 
-                // Column B: Organization / Department
-                $serviceDepartment = $worksheet
-                    ->getCell("B{$rowNumber}")
+                $department = $worksheet
+                    ->getCell('B' . $rowNumber)
                     ->getCalculatedValue();
 
-                // Read all seven quantity columns.
-                $serviceValues = [];
+                $quantities = [];
 
-                foreach ($serviceColumns as $column) {
-
-                    $value = $worksheet
-                        ->getCell("{$column}{$rowNumber}")
-                        ->getCalculatedValue();
-
-                    $serviceValues[$column] = $numeric($value);
-                }
-
-                // Skip completely empty rows.
                 $hasQuantity = false;
 
                 foreach ($serviceColumns as $column) {
 
-                    $cellValue = $worksheet
-                        ->getCell("{$column}{$rowNumber}")
+                    $value = $worksheet
+                        ->getCell($column . $rowNumber)
                         ->getCalculatedValue();
 
-                    if (
-                        $cellValue !== null &&
-                        trim((string) $cellValue) !== ''
-                    ) {
+                    $quantity = $getQuantity($value);
+
+                    $quantities[$column] = $quantity;
+
+                    if ($quantity > 0) {
                         $hasQuantity = true;
-                        break;
                     }
                 }
 
+                // Skip completely empty rows.
                 if (
-                    ($seqNo === null || trim((string) $seqNo) === '') &&
-                    ($serviceDepartment === null || trim((string) $serviceDepartment) === '') &&
+                    trim((string) $seqNo) === '' &&
+                    trim((string) $department) === '' &&
                     !$hasQuantity
                 ) {
                     continue;
                 }
 
-                // Store Excel row information.
-                $rowsToImport[] = [
+                $validRows[] = [
                     'excel_row' => $rowNumber,
                     'seq_no' => $seqNo,
-                    'service_department' => trim(
-                        (string) ($serviceDepartment ?? '')
-                    ),
-                    'service_values' => $serviceValues,
+                    'department' => $department,
+                    'quantities' => $quantities,
                 ];
             }
 
-            if (empty($rowsToImport)) {
+            if (empty($validRows)) {
+
                 return response()->json([
                     'success' => false,
-                    'message' => 'No valid selected Excel rows found.',
-                ], 422);
-            }
-
-            // =====================================================
-            // 8. VALIDATE SERVICE CODE MAPPING
-            // =====================================================
-
-            foreach ($serviceColumns as $column) {
-
-                $code = trim((string) ($serviceCodeMap[$column] ?? ''));
-
-                if (
-                    $code === '' ||
-                    str_starts_with($code, 'REPLACE_')
-                ) {
-                    return response()->json([
-                        'success' => false,
-                        'message' => "Please configure the PublicService service code for Excel column {$column}.",
-                    ], 422);
-                }
-            }
-
-            // =====================================================
-            // 9. GET PUBLIC SERVICES
-            // =====================================================
-
-            $serviceCodes = array_values($serviceCodeMap);
-
-            $serviceMap = PublicService::query()
-                ->whereIn('service_code', $serviceCodes)
-                ->get()
-                ->keyBy(function ($service) {
-                    return trim((string) $service->service_code);
-                });
-
-            $missingCodes = collect($serviceCodes)
-                ->filter(function ($code) use ($serviceMap) {
-                    return !$serviceMap->has(trim((string) $code));
-                })
-                ->values();
-
-            if ($missingCodes->isNotEmpty()) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Some service codes were not found in Public Services.',
-                    'missing_codes' => $missingCodes->all(),
-                ], 422);
-            }
-
-            // =====================================================
-            // 10. CHECK DUPLICATE FWCMS REPORT
-            // =====================================================
-
-            $duplicate = Store::query()
-                ->where('ministry_id', $ministry->id)
-                ->where('system_name', 'FWCMS')
-                ->where('bank_categorie_id', $request->bank_code)
-                ->whereDate('report_date', $request->report_date)
-                ->exists();
-
-            if ($duplicate) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'របាយការណ៍ FWCMS សម្រាប់ធនាគារ និងកាលបរិច្ឆេទនេះមានក្នុងប្រព័ន្ធរួចហើយ។',
-                    'errors' => [
-                        'report_date' => [
-                            'This FWCMS report already exists for this bank and report date.'
-                        ]
-                    ]
+                    'message' => 'No valid data was found in the selected Excel rows.',
                 ], 422);
             }
 
@@ -1024,55 +1060,66 @@ class RevenueSettlementController extends Controller
             // 11. DATABASE TRANSACTION
             // =====================================================
 
-            $importedCount = 0;
-            $storeId = null;
-
-            DB::transaction(function () use (
-                $rowsToImport,
-                $serviceColumns,
-                $serviceCodeMap,
-                $serviceMap,
+            $result = DB::transaction(function () use (
                 $request,
                 $ministry,
-                &$importedCount,
-                &$storeId
+                $publicServices,
+                $normalizedMapping,
+                $serviceColumns,
+                $validRows
             ) {
 
-                // Create Store.
+                // ---------------------------------------------
+                // 11.1 CREATE STORE
+                // ---------------------------------------------
+
                 $store = Store::create([
-                    'ministry_id'       => $ministry->id,
-                    'system_name'       => 'FWCMS',
+
+                    'ministry_id' => $ministry->id,
+
+                    'system_name' => 'FWCMS',
+
                     'bank_categorie_id' => $request->bank_code,
-                    'report_name'       => $request->report_name,
-                    'report_date'       => $request->report_date,
+
+                    'report_name' => $request->report_name,
+
+                    'report_date' => $request->report_date,
+
                 ]);
 
-                $storeId = $store->id;
+                $importedCount = 0;
 
-                // =================================================
-                // 12. IMPORT EACH SELECTED ROW
-                // =================================================
+                $importedQuantity = 0;
 
-                foreach ($rowsToImport as $row) {
+                $importedAmount = 0;
+
+                // ---------------------------------------------
+                // 11.2 IMPORT EACH SELECTED EXCEL ROW
+                // ---------------------------------------------
+
+                foreach ($validRows as $row) {
+
+                    $seqNo = $row['seq_no'];
+
+                    $quantities = $row['quantities'];
 
                     foreach ($serviceColumns as $column) {
 
-                        $serviceCode = trim(
-                            (string) $serviceCodeMap[$column]
+                        // Selected service code for this column.
+                        $serviceCode = $normalizedMapping[$column];
+
+                        // Official PublicService record.
+                        $publicService = $publicServices->get(
+                            $serviceCode
                         );
 
-                        // Find official PublicService.
-                        $publicService = $serviceMap->get($serviceCode);
-
                         if (!$publicService) {
-                            throw new \RuntimeException(
-                                "PublicService not found: {$serviceCode}"
-                            );
+                            continue;
                         }
 
-                        // Get quantity from the corresponding Excel column.
+                        // Read quantity directly from Excel.
                         $unitQty = (float) (
-                            $row['service_values'][$column] ?? 0
+                            $quantities[$column] ?? 0
                         );
 
                         // Skip zero or negative quantities.
@@ -1080,84 +1127,197 @@ class RevenueSettlementController extends Controller
                             continue;
                         }
 
-                        // Use official service price.
+                        // -------------------------------------
+                        // SERVICE PRICE
+                        // -------------------------------------
+
                         $serviceFee = (float) (
                             $publicService->service_price ?? 0
                         );
 
-                        // Calculate total payment.
+                        // -------------------------------------
+                        // TOTAL PAID
+                        // -------------------------------------
+
                         $totalPaid = $serviceFee * $unitQty;
 
-                        // Get official percentages.
-                        $national = (float) ($publicService->percentage_national ?? 0);
-                        $mlvt = (float) ($publicService->percentage_mlvt ?? 0);
-                        $pfm = (float) ($publicService->percentage_pfm ?? 0);
-                        $interior = (float) ($publicService->percentage_interior ?? 0);
-                        $mef = (float) ($publicService->percentage_mef ?? 0);
+                        // -------------------------------------
+                        // PERCENTAGES
+                        // -------------------------------------
 
-                        // Calculate allocations.
-                        $allocNational = $totalPaid * $national / 100;
-                        $allocMlvt = $totalPaid * $mlvt / 100;
-                        $allocPfm = $totalPaid * $pfm / 100;
-                        $allocInterior = $totalPaid * $interior / 100;
-                        $allocMef = $totalPaid * $mef / 100;
+                        $percentageNational = (float) (
+                            $publicService->percentage_national ?? 0
+                        );
 
-                        // Save Settlement Item.
+                        $percentageMlvt = (float) (
+                            $publicService->percentage_mlvt ?? 0
+                        );
+
+                        $percentagePfm = (float) (
+                            $publicService->percentage_pfm ?? 0
+                        );
+
+                        $percentageInterior = (float) (
+                            $publicService->percentage_interior ?? 0
+                        );
+
+                        $percentageMef = (float) (
+                            $publicService->percentage_mef ?? 0
+                        );
+
+                        // -------------------------------------
+                        // ALLOCATION AMOUNTS
+                        // -------------------------------------
+
+                        $allocNational = (
+                            $totalPaid * $percentageNational
+                        ) / 100;
+
+                        $allocMlvt = (
+                            $totalPaid * $percentageMlvt
+                        ) / 100;
+
+                        $allocPfm = (
+                            $totalPaid * $percentagePfm
+                        ) / 100;
+
+                        $allocInterior = (
+                            $totalPaid * $percentageInterior
+                        ) / 100;
+
+                        $allocMef = (
+                            $totalPaid * $percentageMef
+                        ) / 100;
+
+                        // -------------------------------------
+                        // CREATE SETTLEMENT ITEM
+                        // -------------------------------------
+
                         SettlementItems::create([
 
                             'ministry_id' => $ministry->id,
+
                             'store_id' => $store->id,
 
-                            'seq_no' => (int) $row['seq_no'],
+                            'seq_no' => $seqNo,
+
+                            'account_sub_id' => $publicService->account_sub_id,
 
                             'service_code' => $publicService->service_code,
+
                             'service_name' => $publicService->service_name,
 
                             'service_fee' => $serviceFee,
+
                             'unit_qty' => $unitQty,
+
                             'total_paid' => $totalPaid,
 
-                            'percentage_national' => $national,
-                            'percentage_mlvt' => $mlvt,
-                            'percentage_pfm' => $pfm,
-                            'percentage_interior' => $interior,
-                            'percentage_mef' => $mef,
+                            'percentage_national' => $percentageNational,
+
+                            'percentage_mlvt' => $percentageMlvt,
+
+                            'percentage_pfm' => $percentagePfm,
+
+                            'percentage_interior' => $percentageInterior,
+
+                            'percentage_mef' => $percentageMef,
 
                             'alloc_national' => $allocNational,
+
                             'alloc_mlvt' => $allocMlvt,
+
                             'alloc_pfm' => $allocPfm,
+
                             'alloc_interior' => $allocInterior,
+
                             'alloc_mef' => $allocMef,
+
                         ]);
 
                         $importedCount++;
+
+                        $importedQuantity += $unitQty;
+
+                        $importedAmount += $totalPaid;
                     }
                 }
+
+                // ---------------------------------------------
+                // 11.3 CHECK IMPORTED RECORDS
+                // ---------------------------------------------
+
+                if ($importedCount === 0) {
+
+                    throw new \RuntimeException(
+                        'No settlement items were created. Please check the selected Excel quantities.'
+                    );
+                }
+
+                return [
+
+                    'store_id' => $store->id,
+
+                    'imported_count' => $importedCount,
+
+                    'imported_quantity' => $importedQuantity,
+
+                    'imported_amount' => $importedAmount,
+
+                ];
             });
 
             // =====================================================
-            // 13. RETURN SUCCESS
+            // 12. SUCCESS RESPONSE
             // =====================================================
 
             return response()->json([
+
                 'success' => true,
-                'message' => 'FWCMS data imported successfully.',
-                'store_id' => $storeId,
-                'imported_count' => $importedCount,
+
+                'message' => 'FWCMS revenue imported successfully.',
+
+                'store_id' => $result['store_id'],
+
+                'imported_count' => $result['imported_count'],
+
+                'imported_quantity' => $result['imported_quantity'],
+
+                'imported_amount' => $result['imported_amount'],
+
+                'service_mapping' => $normalizedMapping,
+
             ]);
         } catch (\Throwable $e) {
 
-            report($e);
+            // =====================================================
+            // 13. ERROR LOG
+            // =====================================================
+
+            Log::error('FWCMS IMPORT ERROR', [
+
+                'message' => $e->getMessage(),
+
+                'file' => $e->getFile(),
+
+                'line' => $e->getLine(),
+
+                'ministry_params' => $params,
+
+            ]);
 
             return response()->json([
+
                 'success' => false,
-                'message' => 'FWCMS import failed.',
-                'error' => config('app.debug')
+
+                'message' => config('app.debug')
                     ? $e->getMessage()
-                    : null,
+                    : 'An error occurred while importing FWCMS data.',
+
             ], 500);
         }
     }
+
 
 
     /**
@@ -1233,8 +1393,20 @@ class RevenueSettlementController extends Controller
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy($id)
+    public function destroy($params, $id)
     {
         //
+        $id = decode_params($id);
+        $store = Store::where('id', $id)->first();
+
+        $store->delete();
+
+        flash()
+            ->translate('en')
+            ->option('timeout', 2000)
+            ->error('delete_msg', 'delete')
+            ->flash();
+
+        return redirect()->route('revenueSettlement.index', $params);
     }
 }

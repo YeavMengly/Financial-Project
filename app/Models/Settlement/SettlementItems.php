@@ -9,6 +9,8 @@ class SettlementItems extends Model
 {
     use HasFactory;
 
+    protected $table = 'settlement_items';
+
     protected $fillable = [
         'ministry_id',
         'store_id',

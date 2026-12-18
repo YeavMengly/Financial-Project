@@ -27,6 +27,14 @@
                 </li>
             @endif
 
+            @if (hasPermission('revenueSettlement.destroy'))
+                <a href="#"
+                    onclick="confirm('{{ route('revenueSettlement.destroy', ['params' => encode_params($module->ministry_id), 'id' => encode_params($module->id)]) }}', 1)"
+                    class="dropdown-item">
+                    <i class="bx bx-trash"></i> {{ __('buttons.delete') }}
+                </a>
+            @endif
+
         </ul>
 
     </div>
