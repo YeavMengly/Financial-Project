@@ -66,8 +66,6 @@ class BudgetVoucherLoanDataTable extends DataTable
 
         $model = $model->newQuery();
 
-        $model->leftJoin('agencies', 'budget_voucher_loans.agency_id', '=', 'agencies.id');
-
         // ===== FILTERS =====
 
         if ($request->cboAgency) {
@@ -87,6 +85,8 @@ class BudgetVoucherLoanDataTable extends DataTable
         }
         // ===== FIXED CONDITION =====
         $model->where('budget_voucher_loans.ministry_id', $id);
+        $model->leftJoin('agency_assignments', 'budget_voucher_loans.agency_id', '=', 'agency_assignments.id');
+        $model->leftJoin('agencies', 'agency_assignments.agency_id', '=', 'agencies.id');
 
         // ===== SELECT =====
         $model->select([
@@ -163,7 +163,7 @@ class BudgetVoucherLoanDataTable extends DataTable
                 ->addClass('text-center align-middle')
                 ->orderable(false),
 
-            Column::make('agency')->title(__('tables.th.number'))->width(30)->addClass('align-middle'),
+            Column::make('agency')->title(__('tables.th.agency'))->width(30)->addClass('align-middle'),
             Column::make('account_sub_id')->title(__('tables.th.sub.account'))->width(30)->addClass('align-middle'),
             Column::make('no')->title(__('tables.th.program'))->width(30)->addClass('align-middle'),
             Column::make('internal_increase')->title(__('tables.th.internal'))->width(80)->addClass('align-middle'),

@@ -1259,6 +1259,20 @@ class BeginVoucherController extends Controller
         try {
             $ministryId = decode_params($params);
 
+            $groupColumns = [
+                'begin_vouchers.id',
+                'begin_vouchers.ministry_id',
+                'begin_vouchers.agency_id',
+                'begin_vouchers.program_id',
+                'begin_vouchers.program_sub_id',
+                'begin_vouchers.cluster_id',
+                'begin_vouchers.type_id',
+                'begin_vouchers.chapter_id',
+                'begin_vouchers.account_id',
+                'begin_vouchers.account_sub_id',
+                'begin_vouchers.no',
+            ];
+
             $query = BudgetAllocation::query()
                 ->join('begin_vouchers', 'budget_allocations.budget_begin_voucher_id', '=', 'begin_vouchers.id')
                 ->join('types', 'begin_vouchers.type_id', '=', 'types.id')
@@ -1270,17 +1284,17 @@ class BeginVoucherController extends Controller
                 ->where('budget_allocations.ministry_id', $ministryId)
                 ->where('budget_allocations.budget_header_expense_type_id', 3)
                 ->whereNull('budget_allocations.deleted_at')
-                ->select(
-                    'begin_vouchers.*',
-                    'types.name as type_name',
-                    'chapters.no as chapter_no',
-                    'accounts.no as account_no',
-                    'account_subs.no as account_sub_no',
-                    'budget_allocations.id as allocation_id',
-                    'budget_allocations.amount as allocation_amount',
-                    'budget_allocations.rounds as allocation_rounds',
-                    'header_expenses_type.name_kh as header_expense_name'
-                );
+                ->select(array_merge($groupColumns, [
+                    DB::raw('MAX(types.name) as type_name'),
+                    DB::raw('MAX(chapters.no) as chapter_no'),
+                    DB::raw('MAX(accounts.no) as account_no'),
+                    DB::raw('MAX(account_subs.no) as account_sub_no'),
+                    DB::raw('MIN(budget_allocations.id) as allocation_id'),
+                    DB::raw('SUM(COALESCE(budget_allocations.amount, 0)) as allocation_amount'),
+                    DB::raw('COUNT(budget_allocations.id) as allocation_count'),
+                    DB::raw('GROUP_CONCAT(DISTINCT budget_allocations.rounds ORDER BY budget_allocations.rounds SEPARATOR ", ") as allocation_rounds'),
+                    DB::raw('MAX(header_expenses_type.name_kh) as header_expense_name'),
+                ]));
 
             if ($request->filled('agency')) {
                 $query->where('agency_assignments.agency_id', $request->agency);
@@ -1301,7 +1315,8 @@ class BeginVoucherController extends Controller
                 });
             }
 
-            $query->orderBy('budget_allocations.created_at', 'DESC');
+            $query->groupBy($groupColumns);
+            $query->orderBy(DB::raw('MAX(budget_allocations.created_at)'), 'DESC');
 
             $data = $query->get();
 
@@ -1332,11 +1347,26 @@ class BeginVoucherController extends Controller
             return redirect()->route('beginVoucher.index', $params);
         }
     }
+    
     public function exportCashAdvance(Request $request, $params)
     {
         loadRunUnlimitedTime();
         try {
             $ministryId = decode_params($params);
+
+            $groupColumns = [
+                'begin_vouchers.id',
+                'begin_vouchers.ministry_id',
+                'begin_vouchers.agency_id',
+                'begin_vouchers.program_id',
+                'begin_vouchers.program_sub_id',
+                'begin_vouchers.cluster_id',
+                'begin_vouchers.type_id',
+                'begin_vouchers.chapter_id',
+                'begin_vouchers.account_id',
+                'begin_vouchers.account_sub_id',
+                'begin_vouchers.no',
+            ];
 
             $query = BudgetAllocation::query()
                 ->join('begin_vouchers', 'budget_allocations.budget_begin_voucher_id', '=', 'begin_vouchers.id')
@@ -1349,18 +1379,17 @@ class BeginVoucherController extends Controller
                 ->where('budget_allocations.ministry_id', $ministryId)
                 ->where('budget_allocations.budget_header_expense_type_id', 4)
                 ->whereNull('budget_allocations.deleted_at')
-                ->select(
-                    'begin_vouchers.*',
-                    'types.name as type_name',
-                    'chapters.no as chapter_no',
-                    'accounts.no as account_no',
-                    'account_subs.no as account_sub_no',
-                    'budget_allocations.id as allocation_id',
-                    'budget_allocations.amount as allocation_amount',
-                    'budget_allocations.rounds as allocation_rounds',
-                    'header_expenses_type.name_kh as header_expense_name'
-                );
-
+                ->select(array_merge($groupColumns, [
+                    DB::raw('MAX(types.name) as type_name'),
+                    DB::raw('MAX(chapters.no) as chapter_no'),
+                    DB::raw('MAX(accounts.no) as account_no'),
+                    DB::raw('MAX(account_subs.no) as account_sub_no'),
+                    DB::raw('MIN(budget_allocations.id) as allocation_id'),
+                    DB::raw('SUM(COALESCE(budget_allocations.amount, 0)) as allocation_amount'),
+                    DB::raw('COUNT(budget_allocations.id) as allocation_count'),
+                    DB::raw('GROUP_CONCAT(DISTINCT budget_allocations.rounds ORDER BY budget_allocations.rounds SEPARATOR ", ") as allocation_rounds'),
+                    DB::raw('MAX(header_expenses_type.name_kh) as header_expense_name'),
+                ]));
 
             if ($request->filled('agency')) {
                 $query->where('agency_assignments.agency_id', $request->agency);
@@ -1381,7 +1410,8 @@ class BeginVoucherController extends Controller
                 });
             }
 
-            $query->orderBy('budget_allocations.created_at', 'DESC');
+            $query->groupBy($groupColumns);
+            $query->orderBy(DB::raw('MAX(budget_allocations.created_at)'), 'DESC');
 
             $data = $query->get();
 
@@ -1395,7 +1425,7 @@ class BeginVoucherController extends Controller
                 return redirect()->route('beginVoucher.index', $params);
             }
 
-            $export = new HeaderExpenseTypeCashAdvance($data, $ministryId); // Update to your Cash Advance export class name
+            $export = new HeaderExpenseTypeCashAdvance($data, $ministryId);
 
             return $export->export($request);
         } catch (\Throwable $e) {

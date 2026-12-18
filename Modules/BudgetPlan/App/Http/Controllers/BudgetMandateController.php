@@ -51,7 +51,7 @@ class BudgetMandateController extends Controller
         $accountSub = AccountSub::where('ministry_id', $data->id)->orderBy('no', 'asc')->get();
         $agency = Agency::where('ministry_id', $id)->get();
         $budgetMandate = BudgetMandate::where('ministry_id', $data->id)->get();
-         // Count budget vouchers grouped by budget_header_expense_type_id
+        // Count budget vouchers grouped by budget_header_expense_type_id
         $headerExpenseCounts = $budgetMandate
             ->whereNull('deleted_at')
             ->countBy('header_expense_type_id');
@@ -557,8 +557,20 @@ class BudgetMandateController extends Controller
                 $filePath = $request->file('attachments')->store($path_store, 'public');
             }
 
-            $rawLegalDate = $budgetVoucher?->legal_date ?? null;
-            $legalDate    = ($rawLegalDate && $rawLegalDate !== '0000-00-00') ? $rawLegalDate : null;
+            $rawLegalDate = $budgetVoucher?->legal_date;
+            $legalDate    = null;
+
+            if ($rawLegalDate instanceof \DateTimeInterface) {
+                $formatted = $rawLegalDate->format('Y-m-d');
+                if (!str_starts_with($formatted, '0000-00-00')) {
+                    $legalDate = $formatted;
+                }
+            } elseif (is_string($rawLegalDate)) {
+                $trimmed = trim($rawLegalDate);
+                if ($trimmed !== '' && !str_starts_with($trimmed, '0000-00-00')) {
+                    $legalDate = substr($trimmed, 0, 10);
+                }
+            }
 
             $mandate = BudgetMandate::create([
                 'ministry_id'            => $ministry->id,

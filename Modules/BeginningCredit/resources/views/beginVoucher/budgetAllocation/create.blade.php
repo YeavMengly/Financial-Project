@@ -145,7 +145,7 @@
                             </div>
 
                             <!-- 4. Checkbox for Rounds (ជុំទី១ - ទី៤) -->
-                            <div class="col-md-12">
+                            <div class="col-md-12" hidden>
                                 <div class="form-group mb-3">
                                     <!-- Label and Skip Toggle Switch -->
                                     <div class="d-flex justify-content-between align-items-center mb-1">
@@ -265,9 +265,6 @@
 
             // Elements for Header Expense Type conditional toggle
             const headerExpenseTypeSelect = document.getElementById('cboHeaderExpenseType');
-            const govStatusWrapper = document.getElementById('govStatusWrapper');
-            const govStatusSelect = document.getElementById('cboGovStatus');
-            const descriptionWrapper = document.getElementById('descriptionWrapper');
             const descriptionInput = document.getElementById('vDescription');
 
             const baseFinLaw = parseFloat(baseFinLawInput.getAttribute('data-raw-value')) || 0;

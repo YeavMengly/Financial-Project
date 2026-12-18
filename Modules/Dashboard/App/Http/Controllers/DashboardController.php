@@ -125,6 +125,7 @@ class DashboardController extends Controller
                 'budget_allocations.budget_header_expense_type_id as type_id',
                 'begin_vouchers.program_id',
                 'begin_vouchers.program_sub_id',
+                'begin_vouchers.cluster_id',  
                 'begin_vouchers.chapter_id',
                 'begin_vouchers.account_id',
                 'begin_vouchers.account_sub_id',
@@ -135,6 +136,7 @@ class DashboardController extends Controller
                 'budget_allocations.budget_header_expense_type_id',
                 'begin_vouchers.program_id',
                 'begin_vouchers.program_sub_id',
+                'begin_vouchers.cluster_id', 
                 'begin_vouchers.chapter_id',
                 'begin_vouchers.account_id',
                 'begin_vouchers.account_sub_id'
