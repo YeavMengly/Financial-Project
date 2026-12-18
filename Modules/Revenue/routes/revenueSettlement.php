@@ -18,13 +18,21 @@ Route::controller(RevenueSettlementController::class)->group(function () {
     Route::post('revenue_settlement/{params}/update/{id}', 'update')->name('revenueSettlement.update');
 
     // Preview LACMS Excel
-        Route::post('/settlement/{params}/preview-lacms', 'previewLACMS')
-            ->name('revenue.preview.lacams');
+    Route::post('/settlement/{params}/preview-lacms', 'previewLACMS')
+        ->name('revenue.preview.lacams');
 
-        // Import LACMS Excel
-        Route::post('/settlement/{params}/import-lacms', 'importLACMS')
-            ->name('revenue.import.lacams');
-            
+    // Import LACMS Excel
+    Route::post('/settlement/{params}/import-lacms', 'importLACMS')
+        ->name('revenue.import.lacams');
+
+    // Preview FWCMS Excel
+    Route::post('/settlement/{params}/preview-fwcms', 'previewFWCMS')
+        ->name('revenue.preview.fwcms');
+
+    // Import FWCMS Excel
+    Route::post('/settlement/{params}/import-fwcms', 'importFWCMS')
+        ->name('revenue.import.fwcms');
+
     // Info Details
     Route::get('revenue_settlement/{params}/show/{id}/details', 'show')->name('revenueSettlement.show');
 });

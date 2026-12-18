@@ -72,7 +72,7 @@
 
                                         @foreach ($accountSub as $item)
                                             <option value="{{ $item->no }}"
-                                                {{ $item->no == $publicService->account_sub_id }}>
+                                                {{ old('cboAccountSub', $publicService->account_sub_id) == $item->no ? 'selected' : '' }}>
                                                 {{ $item->no . ' - ' . $item->name }}
                                             </option>
                                         @endforeach

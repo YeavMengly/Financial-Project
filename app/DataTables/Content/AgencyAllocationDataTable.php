@@ -77,15 +77,15 @@ class AgencyAllocationDataTable extends DataTable
                 ->searchable(false),
 
             Column::make('agency_code')
-                ->title(__('tables.th.service.code'))
-                ->addClass('align-middle'),
-
-            Column::make('department_name')
-                ->title(__('tables.th.department'))
+                ->title(__('tables.th.agency.code'))
                 ->addClass('align-middle'),
 
             Column::make('agency_name')
                 ->title(__('tables.th.agency'))
+                ->addClass('align-middle'),
+
+            Column::make('department_name')
+                ->title(__('tables.th.department'))
                 ->addClass('align-middle'),
 
             Column::make('dateTime')

@@ -367,106 +367,101 @@
                 {{-- ========== Reports ========== --}}
                 <li class="menu-title" data-key="t-reports">{{ __('menus.reports') }}</li>
                 {{-- @if (hasPermission('budgetVoucher.index') || hasPermission('budgetMandate.index')) --}}
+
                 {{-- ========== Setting ========== --}}
-                <li
-                    class="{{ Request::routeIs('cost.implement.*') || Request::routeIs('states.assets.vehicles.*') ? 'mm-active' : '' }}">
-                    <a href="javascript:void(0);" class="has-arrow">
-                        <i data-feather="folder"></i>
-                        <span>{{ __('menus.reports') }}</span>
-                    </a>
-
-                    <ul class="sub-menu"
-                        aria-expanded="{{ Request::routeIs('cost.implement.*') || Request::routeIs('states.assets.vehicles.*') ? 'true' : 'false' }}">
-
-                        <li>
-                            <a href="{{ route('cost.implement.agency.index') }}"
-                                class="{{ Request::routeIs('cost.implement.agency.*') ? 'active' : '' }}">
-                                <i data-feather="folder"></i>
-                                {{ __('menus.cost.implement.agency') }}
-                            </a>
-                        </li>
-
-                        {{-- program --}}
-                        <li
-                            class="{{ Request::routeIs('cost.implement.*') || Request::routeIs('states.assets.vehicles.*') ? 'mm-active' : '' }}">
-                            <a href="javascript:void(0);" class="has-arrow">
-                                <i data-feather="folder"></i>
-                                <span> {{ __('menus.cost.implement.program') }}</span>
-                            </a>
-
-                            <ul class="sub-menu"
-                                aria-expanded="{{ Request::routeIs('cost.implement.*') || Request::routeIs('states.assets.vehicles.*') ? 'true' : 'false' }}">
-
-                                <li>
-                                    <a href="{{ route('cost.implement.program.index') }}"
-                                        class="{{ Request::routeIs('cost.implement.program.*') ? 'active' : '' }}">
-                                        <i data-feather="package"></i>
-                                        {{ __('menus.expenditure.guarantee') }}
-                                    </a>
-                                </li>
-
-                                <li>
-                                    <a href="{{ route('cost.implement.programMandate.index') }}"
-                                        class="{{ Request::routeIs('cost.implement.programMandate.*') ? 'active' : '' }}">
-                                        <i data-feather="package"></i>
-                                        {{ __('menus.payment') }}
-                                    </a>
-                                </li>
-                            </ul>
-                        </li>
-                        {{-- chapter --}}
-                        <li
-                            class="{{ Request::routeIs('cost.implement.*') || Request::routeIs('states.assets.vehicles.*') ? 'mm-active' : '' }}">
-                            <a href="javascript:void(0);" class="has-arrow">
-                                <i data-feather="folder"></i>
-                                <span> {{ __('menus.cost.implement.chapter') }}</span>
-                            </a>
-
-                            <ul class="sub-menu"
-                                aria-expanded="{{ Request::routeIs('cost.implement.*') || Request::routeIs('states.assets.vehicles.*') ? 'true' : 'false' }}">
-
-                                <li>
-                                    <a href="{{ route('cost.implement.chapter.index') }}"
-                                        class="{{ Request::routeIs('cost.implement.chapter.*') ? 'active' : '' }}">
-                                        <i data-feather="package"></i>
-                                        {{ __('menus.expenditure.guarantee') }}
-                                    </a>
-                                </li>
-
-                                <li>
-                                    <a href="{{ route('cost.implement.chapterMandate.index') }}"
-                                        class="{{ Request::routeIs('cost.implement.chapterMandate.*') ? 'active' : '' }}">
-                                        <i data-feather="package"></i>
-                                        {{ __('menus.payment') }}
-                                    </a>
-                                </li>
-                            </ul>
-                        </li>
-                        <li>
-                            <a href="{{ route('cost.implement.importants.index') }}"
-                                class="{{ Request::routeIs('cost.implement.importants.*') ? 'active' : '' }}">
-                                <i data-feather="folder"></i>
-                                {{ __('menus.cost.implement.importants') }}
-                            </a>
-                        </li>
-
-                        <li>
-                            <a href="{{ route('states.assets.vehicles.index') }}"
-                                class="{{ Request::routeIs('states.assets.vehicles.*') ? 'active' : '' }}">
-                                <i data-feather="folder"></i>
-                                {{ __('menus.state.assets.vehicles') }}
-                            </a>
-                        </li>
-                        {{-- header expense type --}}
-                        {{-- <li>
-                        <a href="{{ route('cost.implement.headerExpenseType.index') }}"
-                            class="{{ Request::routeIs('cost.implement.headerExpenseType.*') ? 'active' : '' }}">
+                @if (hasPermission('beginVoucher.index') || hasPermission('budgetVoucher.index'))
+                    <li
+                        class="{{ Request::routeIs('cost.implement.*') || Request::routeIs('states.assets.vehicles.*') ? 'mm-active' : '' }}">
+                        <a href="javascript:void(0);" class="has-arrow">
                             <i data-feather="folder"></i>
-                            ទិន្នន័យឧបសម្ព័ន
+                            <span>{{ __('menus.reports') }}</span>
                         </a>
-                    </li> --}}
-                    </ul>
-                </li>
+
+                        <ul class="sub-menu"
+                            aria-expanded="{{ Request::routeIs('cost.implement.*') || Request::routeIs('states.assets.vehicles.*') ? 'true' : 'false' }}">
+
+                            <li>
+                                <a href="{{ route('cost.implement.agency.index') }}"
+                                    class="{{ Request::routeIs('cost.implement.agency.*') ? 'active' : '' }}">
+                                    <i data-feather="folder"></i>
+                                    {{ __('menus.cost.implement.agency') }}
+                                </a>
+                            </li>
+
+                            {{-- program --}}
+                            <li
+                                class="{{ Request::routeIs('cost.implement.*') || Request::routeIs('states.assets.vehicles.*') ? 'mm-active' : '' }}">
+                                <a href="javascript:void(0);" class="has-arrow">
+                                    <i data-feather="folder"></i>
+                                    <span> {{ __('menus.cost.implement.program') }}</span>
+                                </a>
+
+                                <ul class="sub-menu"
+                                    aria-expanded="{{ Request::routeIs('cost.implement.*') || Request::routeIs('states.assets.vehicles.*') ? 'true' : 'false' }}">
+
+                                    <li>
+                                        <a href="{{ route('cost.implement.program.index') }}"
+                                            class="{{ Request::routeIs('cost.implement.program.*') ? 'active' : '' }}">
+                                            <i data-feather="package"></i>
+                                            {{ __('menus.expenditure.guarantee') }}
+                                        </a>
+                                    </li>
+
+                                    <li>
+                                        <a href="{{ route('cost.implement.programMandate.index') }}"
+                                            class="{{ Request::routeIs('cost.implement.programMandate.*') ? 'active' : '' }}">
+                                            <i data-feather="package"></i>
+                                            {{ __('menus.payment') }}
+                                        </a>
+                                    </li>
+                                </ul>
+                            </li>
+                            {{-- chapter --}}
+                            <li
+                                class="{{ Request::routeIs('cost.implement.*') || Request::routeIs('states.assets.vehicles.*') ? 'mm-active' : '' }}">
+                                <a href="javascript:void(0);" class="has-arrow">
+                                    <i data-feather="folder"></i>
+                                    <span> {{ __('menus.cost.implement.chapter') }}</span>
+                                </a>
+
+                                <ul class="sub-menu"
+                                    aria-expanded="{{ Request::routeIs('cost.implement.*') || Request::routeIs('states.assets.vehicles.*') ? 'true' : 'false' }}">
+
+                                    <li>
+                                        <a href="{{ route('cost.implement.chapter.index') }}"
+                                            class="{{ Request::routeIs('cost.implement.chapter.*') ? 'active' : '' }}">
+                                            <i data-feather="package"></i>
+                                            {{ __('menus.expenditure.guarantee') }}
+                                        </a>
+                                    </li>
+
+                                    <li>
+                                        <a href="{{ route('cost.implement.chapterMandate.index') }}"
+                                            class="{{ Request::routeIs('cost.implement.chapterMandate.*') ? 'active' : '' }}">
+                                            <i data-feather="package"></i>
+                                            {{ __('menus.payment') }}
+                                        </a>
+                                    </li>
+                                </ul>
+                            </li>
+                            <li>
+                                <a href="{{ route('cost.implement.importants.index') }}"
+                                    class="{{ Request::routeIs('cost.implement.importants.*') ? 'active' : '' }}">
+                                    <i data-feather="folder"></i>
+                                    {{ __('menus.cost.implement.importants') }}
+                                </a>
+                            </li>
+
+                            <li>
+                                <a href="{{ route('states.assets.vehicles.index') }}"
+                                    class="{{ Request::routeIs('states.assets.vehicles.*') ? 'active' : '' }}">
+                                    <i data-feather="folder"></i>
+                                    {{ __('menus.state.assets.vehicles') }}
+                                </a>
+                            </li>
+                        </ul>
+                    </li>
+                @endif
                 {{-- @endif --}}
 
                 {{-- Mission Reports --}}

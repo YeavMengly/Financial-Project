@@ -94,14 +94,14 @@ class PublicServiceController extends Controller
                 'max_service_time'    => $validated['max_service_time'],
                 'expired_as_month'    => $validated['expired_as_month'],
                 'expired'             => $validated['expired'] ?? null,
-
+                'account_sub_id'      => $validated['cboAccountSub'],
                 // Revenue Distribution
                 'percentage_national' => $validated['percentage_national'] ?? 0,
                 'percentage_mlvt'     => $validated['percentage_mlvt'] ?? 0,
                 'percentage_pfm'      => $validated['percentage_pfm'] ?? 0,
                 'percentage_interior' => $validated['percentage_interior'] ?? 0,
                 'percentage_mef'      => $validated['percentage_mef'] ?? 0,
-                'account_sub_id'      => $validated['cboAccountSub'],
+
             ]);
 
             DB::commit();
@@ -149,8 +149,8 @@ class PublicServiceController extends Controller
         $chapter = Chapter::where('no', 73)->firstOrFail();
 
         $accountSub = AccountSub::where('chapter_id', $chapter->id)->get();
-
         $publicService = PublicService::where('id', $id)->first();
+
         // Retrieve all categories
         $publicServiceCategory = PublicServiceCategory::where('parent', 0)
             ->where('service_is_ministry', 1)->orderBy('code')->get();
@@ -170,6 +170,7 @@ class PublicServiceController extends Controller
     {
         $validated = $request->validate([
             'cboCate'              => 'required|exists:public_service_categories,id',
+            'cboAccountSub'       => 'required',
             'service_code'         => 'nullable|string|max:255',
             'service_name'         => 'required|string',
             'service_price'        => 'required',
@@ -183,13 +184,13 @@ class PublicServiceController extends Controller
             'percentage_interior'  => 'nullable|numeric|min:0|max:100',
             'percentage_mef'       => 'nullable|numeric|min:0|max:100',
         ]);
-
+        // dd($validated);
         DB::beginTransaction();
 
         try {
 
             $publicService = PublicService::where('id', decode_params($params))->first();
-
+            // dd($publicService);
             // Retrieve selected category
             // Update existing service
             $publicService->update([
@@ -199,6 +200,7 @@ class PublicServiceController extends Controller
                 'service_price'       => $validated['service_price'],
                 'max_service_time'    => $validated['max_service_time'],
                 'expired'             => $validated['expired'],
+                'account_sub_id'      => $validated['cboAccountSub'],
 
                 // Revenue Distribution
                 'percentage_national' => $validated['percentage_national'] ?? 0,
@@ -206,7 +208,6 @@ class PublicServiceController extends Controller
                 'percentage_pfm'      => $validated['percentage_pfm'] ?? 0,
                 'percentage_interior' => $validated['percentage_interior'] ?? 0,
                 'percentage_mef'      => $validated['percentage_mef'] ?? 0,
-                'account_sub_id'      => $validated['account_sub_id'],
 
             ]);
 

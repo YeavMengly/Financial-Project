@@ -23,7 +23,7 @@ class SettlementItems extends Model
         'percentage_pfm',
         'percentage_interior',
         'percentage_mef',
-        'alloc_national_budget',
+        'alloc_national',
         'alloc_mlvt',
         'alloc_pfm',
         'alloc_interior',

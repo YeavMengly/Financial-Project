@@ -120,10 +120,15 @@
                                 {{-- <th class="text-center" width="60">No.</th> --}}
                                 <th class="text-center" width="60"> {{ __('tables.th.no') }} </th>
                                 <th>{{ __('tables.th.service.code') }}</th>
-                                <th>{{ __('tables.th.service.name') }}</th>
+                                <th  width="300">{{ __('tables.th.service.name') }}</th>
                                 <th>{{ __('tables.th.service.fee') }}</th>
                                 <th>{{ __('tables.th.service.quantity') }}</th>
-                                <th>{{__('tables.th.service.total')}}</th>
+                                <th>{{ __('tables.th.service.total') }}</th>
+                                <th>{{ __('tables.th.national') }}</th>
+                                <th>{{ __('tables.th.mlvt') }}</th>
+                                <th>{{ __('tables.th.pfm') }}</th>
+                                <th>{{ __('tables.th.interior') }}</th>
+                                <th>{{ __('tables.th.mef') }}</th>
                             </tr>
                         </thead>
 
@@ -156,6 +161,27 @@
                                     <td class="text-end">
                                         {{ number_format($item->service_fee * $item->unit_qty, 2) }}
                                     </td>
+
+                                    <td class="text-end">
+                                        {{ number_format($item->alloc_national, 2) }}
+                                    </td>
+
+                                    <td class="text-end">
+                                        {{ number_format($item->alloc_mlvt, 2) }}
+                                    </td>
+
+                                    <td class="text-end">
+                                        {{ number_format($item->alloc_pfm, 2) }}
+                                    </td>
+
+                                    <td class="text-end">
+                                        {{ number_format($item->alloc_interior, 2) }}
+                                    </td>
+
+                                    <td class="text-end">
+                                        {{ number_format($item->alloc_mef, 2) }}
+                                    </td>
+
                                 </tr>
                             @empty
                                 <tr>
@@ -166,11 +192,11 @@
                             @endforelse
                         </tbody>
 
-                        @if ($settlementItems->isNotEmpty())
+                        {{-- @if ($settlementItems->isNotEmpty())
                             <tfoot class="table-light">
                                 <tr>
                                     <th colspan="4" class="text-end">
-                                     {{__('tables.th.grand.total')}}
+                                        {{ __('tables.th.grand.total') }}
                                     </th>
 
                                     <th class="text-end">
@@ -182,7 +208,7 @@
                                     </th>
                                 </tr>
                             </tfoot>
-                        @endif
+                        @endif --}}
 
                     </table>
                 </div>

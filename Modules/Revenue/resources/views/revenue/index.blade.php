@@ -97,11 +97,11 @@
                                     </button>
 
                                     {{-- Import FWCM --}}
-                                    {{-- <button type="button" class="btn btn-success" data-bs-toggle="modal"
+                                    <button type="button" class="btn btn-success" data-bs-toggle="modal"
                                         data-bs-target="#modalImportFWCM">
                                         <i class="bx bx-cloud-download me-1"></i>
                                         Import FWCM
-                                    </button> --}}
+                                    </button>
 
                                     {{-- Import CamDX --}}
                                     {{-- <button type="button" class="btn btn-info" data-bs-toggle="modal"
@@ -116,73 +116,6 @@
                     @endif
 
                     {{-- Import Modal LACMS --}}
-
-                    {{-- <div class="modal fade" id="modalImportLACMS" tabindex="-1" aria-labelledby="modalImportLACMSLabel"
-                        aria-hidden="true">
-
-                        <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
-                            <div class="modal-content">
-
-                                <div class="modal-header">
-                                    <h5 class="modal-title" id="modalImportLACMSLabel">
-                                        <i class="bx bx-data text-primary me-1"></i>
-                                        Import Public Services - LACMS
-                                    </h5>
-                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                                </div>
-
-                                <div class="modal-body">
-
-                                    <div class="row mb-3">
-                                        <div class="col-md-6">
-                                            <label class="form-label">ជ្រើសរើសឯកសារ</label>
-                                            <input type="file" class="form-control" id="lacmsFile"
-                                                accept=".xlsx,.xls,.csv">
-                                        </div>
-                                        <div class="col-md-6 d-flex align-items-end">
-                                            <button type="button" class="btn btn-primary" id="btnPreviewLACMS">
-                                                <i class="bx bx-search me-1"></i> Preview Data
-                                            </button>
-                                        </div>
-                                    </div>
-
-                                    <div class="table-responsive">
-                                        <table class="table table-bordered table-hover">
-                                            <thead class="table-light text-center">
-                                                <tr>
-                                                    <th>ល.រ</th>
-                                                    <th>រាយនាមសេវាសាធារណៈ</th>
-                                                    <th>តម្លៃសេវា</th>
-                                                    <th>ឯកតាអនុវត្ត</th>
-                                                    <th>
-                                                        <input type="checkbox" id="checkAllLACMS">
-                                                    </th>
-                                                </tr>
-                                            </thead>
-                                            <tbody id="tableLACMS">
-                                                <tr>
-                                                    <td colspan="5" class="text-center text-muted">
-                                                        No data available
-                                                    </td>
-                                                </tr>
-                                            </tbody>
-                                        </table>
-                                    </div>
-
-                                </div>
-
-                                <div class="modal-footer">
-                                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">
-                                        បិទ
-                                    </button>
-                                    <button type="button" class="btn btn-success" id="btnSaveLACMS">
-                                        <i class="bx bx-import me-1"></i> Import LACMS
-                                    </button>
-                                </div>
-
-                            </div>
-                        </div>
-                    </div> --}}
 
                     <div class="modal fade" id="modalImportLACMS" tabindex="-1" aria-labelledby="modalImportLACMSLabel"
                         aria-hidden="true">
@@ -279,6 +212,7 @@
                                             <thead class="table-light text-center">
                                                 <tr>
                                                     <th>ល.រ</th>
+                                                    <th>លេខកូដសេវា</th>
                                                     <th>រាយនាមសេវាសាធារណៈ</th>
                                                     <th>តម្លៃសេវា</th>
                                                     <th>ឯកតាអនុវត្ត</th>
@@ -317,73 +251,246 @@
                     </div>
 
                     {{-- Import Modal FWCMS --}}
-                    {{-- <div class="modal fade" id="modalImportFWCM" tabindex="-1" aria-labelledby="modalImportFWCMLabel"
+
+
+                    {{-- FWCM IMPORT MODAL --}}
+                    <div class="modal fade" id="modalImportFWCM" tabindex="-1" aria-labelledby="modalImportFWCMLabel"
                         aria-hidden="true">
 
                         <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+
                             <div class="modal-content">
 
-                                <div class="modal-header">
+                                {{-- Modal Header --}}
+                                <div class="modal-header bg-primary text-white">
+
                                     <h5 class="modal-title" id="modalImportFWCMLabel">
-                                        <i class="bx bx-cloud-download text-success me-1"></i>
-                                        Import Public Services - FWCM
+                                        <i class="fas fa-file-import me-2"></i>
+                                        Import FWCM Revenue
                                     </h5>
-                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+
+                                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
+                                        aria-label="Close">
+                                    </button>
+
                                 </div>
 
+                                {{-- Modal Body --}}
                                 <div class="modal-body">
 
-                                    <div class="row mb-3">
-                                        <div class="col-md-6">
-                                            <label class="form-label">ជ្រើសរើសឯកសារ FWCM</label>
-                                            <input type="file" class="form-control" id="fwcmFile"
-                                                accept=".xlsx,.xls,.csv">
+                                    {{-- Import Information --}}
+                                    <div class="card mb-3">
+
+                                        <div class="card-header bg-light">
+                                            <strong>
+                                                <i class="fas fa-info-circle me-1"></i>
+                                                Report Information
+                                            </strong>
                                         </div>
-                                        <div class="col-md-6 d-flex align-items-end">
-                                            <button type="button" class="btn btn-primary" id="btnPreviewFWCM">
-                                                <i class="bx bx-search me-1"></i> Preview Data
-                                            </button>
+
+                                        <div class="card-body">
+
+                                            <div class="row g-3">
+
+                                                {{-- Bank Code --}}
+                                                <div class="col-md-4">
+
+                                                    <label for="fwcmsBankCode" class="form-label">
+                                                        Bank <span class="text-danger">*</span>
+                                                    </label>
+
+                                                    <select class="form-select" id="fwcmsBankCode" name="bank_code"
+                                                        required>
+                                                        <option value="">-- Select Bank --</option>
+
+                                                        @foreach ($banks as $bank)
+                                                            <option value="{{ $bank->id }}">
+                                                                {{ $bank->bank_code }} - {{ $bank->bank_name_en }}
+                                                            </option>
+                                                        @endforeach
+                                                    </select>
+
+                                                </div>
+
+                                                {{-- Report Name --}}
+                                                <div class="col-md-4">
+
+                                                    <label for="fwcmsReportName" class="form-label">
+                                                        Report Name <span class="text-danger">*</span>
+                                                    </label>
+
+                                                    <input type="text" class="form-control" id="fwcmsReportName"
+                                                        name="report_name" placeholder="Enter report name">
+
+                                                </div>
+
+                                                {{-- Report Date --}}
+                                                <div class="col-md-4">
+
+                                                    <label for="fwcmsReportDate" class="form-label">
+                                                        Report Date <span class="text-danger">*</span>
+                                                    </label>
+
+                                                    <input type="date" class="form-control" id="fwcmsReportDate"
+                                                        name="report_date">
+
+                                                </div>
+
+                                                {{-- Excel File --}}
+                                                <div class="col-md-12">
+
+                                                    <label for="fwcmFile" class="form-label">
+                                                        Excel File <span class="text-danger">*</span>
+                                                    </label>
+
+                                                    <input type="file" class="form-control" id="fwcmFile"
+                                                        name="source_file" accept=".xlsx,.xls,.csv">
+
+                                                    <small class="text-muted">
+                                                        Supported formats: XLSX, XLS, CSV. Maximum size: 10 MB.
+                                                    </small>
+
+                                                </div>
+
+                                            </div>
+
                                         </div>
+
                                     </div>
 
-                                    <div class="table-responsive">
-                                        <table class="table table-bordered table-hover">
-                                            <thead class="table-light text-center">
-                                                <tr>
-                                                    <th>ល.រ</th>
-                                                    <th>Service Name</th>
-                                                    <th>Service Code</th>
-                                                    <th>Service Price</th>
-                                                    <th>Organization</th>
-                                                    <th>
-                                                        <input type="checkbox" id="checkAllFWCM">
-                                                    </th>
-                                                </tr>
-                                            </thead>
-                                            <tbody id="tableFWCM">
-                                                <tr>
-                                                    <td colspan="6" class="text-center text-muted">
-                                                        No data available
-                                                    </td>
-                                                </tr>
-                                            </tbody>
-                                        </table>
+                                    {{-- Preview Section --}}
+                                    <div class="card">
+
+                                        <div
+                                            class="card-header bg-light d-flex
+                        justify-content-between align-items-center">
+
+                                            <strong>
+                                                <i class="fas fa-table me-1"></i>
+                                                FWCM Data Preview
+                                            </strong>
+
+                                            <span class="badge bg-secondary" id="fwcmPreviewCount">
+                                                0 Rows
+                                            </span>
+
+                                        </div>
+
+                                        <div class="card-body p-0">
+
+                                            <div class="table-responsive">
+
+                                                <table
+                                                    class="table table-bordered table-hover
+                                table-sm align-middle mb-0"
+                                                    id="fwcmPreviewTable">
+
+                                                    <thead class="table-light text-center">
+
+                                                        <tr>
+                                                            <th rowspan="2" style="min-width:60px;">
+                                                                ល.រ
+                                                            </th>
+
+                                                            <th rowspan="2" style="min-width:180px;">
+                                                                Organization
+                                                            </th>
+
+                                                            <th colspan="7">
+                                                                Service Quantity
+                                                            </th>
+
+                                                            <th rowspan="2" style="min-width:60px;">
+                                                                <input type="checkbox" class="form-check-input"
+                                                                    id="checkAllFWCM" checked>
+                                                            </th>
+                                                        </tr>
+
+                                                        <tr>
+                                                            <th>G</th>
+                                                            <th>L</th>
+                                                            <th>Q</th>
+                                                            <th>V</th>
+                                                            <th>X</th>
+                                                            <th>AC</th>
+                                                            <th>AE</th>
+                                                        </tr>
+
+                                                    </thead>
+
+                                                    <tbody id="tableFWCM">
+
+                                                        <tr>
+                                                            <td colspan="10" class="text-center text-muted py-4">
+
+                                                                <i class="fas fa-file-excel fa-2x mb-2"></i>
+
+                                                                <div>
+                                                                    Please select an Excel file
+                                                                    and click Preview.
+                                                                </div>
+
+                                                            </td>
+                                                        </tr>
+
+                                                    </tbody>
+
+                                                </table>
+
+                                            </div>
+
+                                        </div>
+
+                                    </div>
+
+                                    {{-- Preview Information --}}
+                                    <div class="alert alert-info mt-3 mb-0">
+
+                                        <i class="fas fa-info-circle me-1"></i>
+
+                                        <strong>Note:</strong>
+
+                                        Quantities are read directly from Excel columns
+                                        G, L, Q, V, X, AC, and AE.
+
+                                        Excel row 14 is excluded.
+
                                     </div>
 
                                 </div>
 
+                                {{-- Modal Footer --}}
                                 <div class="modal-footer">
-                                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">
-                                        បិទ
+
+                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+
+                                        <i class="fas fa-times me-1"></i>
+                                        Close
+
                                     </button>
+
+                                    <button type="button" class="btn btn-info text-white" id="btnPreviewFWCM">
+
+                                        <i class="fas fa-eye me-1"></i>
+                                        Preview
+
+                                    </button>
+
                                     <button type="button" class="btn btn-success" id="btnSaveFWCM">
-                                        <i class="bx bx-import me-1"></i> Import FWCM
+
+                                        <i class="fas fa-save me-1"></i>
+                                        Import Selected
+
                                     </button>
+
                                 </div>
 
                             </div>
+
                         </div>
-                    </div> --}}
+
+                    </div>
+
 
                     {{-- Import Modal CamDX --}}
                     {{-- <div class="modal fade" id="modalImportCamDX" tabindex="-1" aria-labelledby="modalImportCamDXLabel"
@@ -499,6 +606,7 @@
                 });
     </script>
 
+    {{-- LACMS --}}
     <script>
         $(document).ready(function() {
 
@@ -913,6 +1021,647 @@
 
                 console.log('[LACMS] Modal closed.');
 
+            });
+
+        });
+    </script>
+
+
+    {{-- FWCMS --}}
+    <script>
+        $(document).ready(function() {
+
+            console.log('========== FWCM SCRIPT LOADED ==========');
+
+            const previewUrl = "{{ route('revenue.preview.fwcms', $params) }}";
+            const importUrl = "{{ route('revenue.import.fwcms', $params) }}";
+
+            let fwcmPreviewRows = [];
+
+            // =====================================================
+            // 1. CONFIGURATION
+            // =====================================================
+
+            // Direct Excel column mapping. No service-name comparison.
+            const fwcmServiceColumns = [
+                'G',
+                'L',
+                'Q',
+                'V',
+                'X',
+                'AC',
+                'AE'
+            ];
+
+            const fwcmColspan = 10;
+
+            // =====================================================
+            // 2. GET FORM DATA
+            // =====================================================
+
+            function getFWCMFormData() {
+
+                const formData = new FormData();
+
+                const bankCode = $('#fwcmsBankCode').val();
+                const reportName = $('#fwcmsReportName').val();
+                const reportDate = $('#fwcmsReportDate').val();
+                const file = $('#fwcmFile')[0]?.files[0];
+
+                if (!bankCode) {
+                    Swal.fire('Warning', 'សូមជ្រើសរើសធនាគារ', 'warning');
+                    return null;
+                }
+
+                if (!reportName) {
+                    Swal.fire('Warning', 'សូមបញ្ចូលឈ្មោះរបាយការណ៍', 'warning');
+                    return null;
+                }
+
+                if (!reportDate) {
+                    Swal.fire('Warning', 'សូមជ្រើសរើសកាលបរិច្ឆេទរបាយការណ៍', 'warning');
+                    return null;
+                }
+
+                if (!file) {
+                    Swal.fire('Warning', 'សូមជ្រើសរើសឯកសារ FWCM', 'warning');
+                    return null;
+                }
+
+                formData.append(
+                    '_token',
+                    $('meta[name="csrf-token"]').attr('content')
+                );
+
+                formData.append('bank_code', bankCode);
+                formData.append('report_name', reportName);
+                formData.append('report_date', reportDate);
+                formData.append('source_file', file);
+
+                return formData;
+            }
+
+            // =====================================================
+            // 3. FORMAT QUANTITY
+            // =====================================================
+
+            function formatFWCMQuantity(value) {
+
+                if (value === null || value === undefined || value === '') {
+                    return '0.00';
+                }
+
+                const number = Number(
+                    String(value).replace(/,/g, '')
+                );
+
+                if (!Number.isFinite(number)) {
+                    return '0.00';
+                }
+
+                return number.toLocaleString('en-US', {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2
+                });
+            }
+
+            // =====================================================
+            // 4. RENDER PREVIEW TABLE
+            // =====================================================
+
+            function renderFWCMPreview(rows) {
+
+                const tbody = $('#tableFWCM');
+
+                tbody.empty();
+
+                if (!Array.isArray(rows) || rows.length === 0) {
+
+                    tbody.html(`
+                    <tr>
+                        <td colspan="${fwcmColspan}"
+                            class="text-center text-muted">
+                            No data available
+                        </td>
+                    </tr>
+                `);
+
+                    $('#checkAllFWCM').prop('checked', false);
+
+                    return;
+                }
+
+                let renderedCount = 0;
+
+                rows.forEach(function(row) {
+
+                    const excelRow = Number(row.excel_row);
+
+                    // Allow rows 12, 13 and 15 onwards.
+                    // Exclude row 14 and any earlier rows.
+                    if (
+                        !Number.isInteger(excelRow) ||
+                        (
+                            excelRow !== 12 &&
+                            excelRow !== 13 &&
+                            excelRow < 15
+                        )
+                    ) {
+                        return;
+                    }
+
+                    const tr = $('<tr>');
+
+                    // Excel sequence number
+                    tr.append(
+                        $('<td>', {
+                            class: 'text-center'
+                        }).text(row.seq_no ?? '')
+                    );
+
+                    // Organization / Department
+                    tr.append(
+                        $('<td>').text(row.service_department ?? '')
+                    );
+
+                    // Read quantities directly from Excel columns.
+                    // Do not compare against service names.
+                    fwcmServiceColumns.forEach(function(column) {
+
+                        const quantity =
+                            row.service_values?.[column] ?? 0;
+
+                        tr.append(
+                            $('<td>', {
+                                class: 'text-end'
+                            }).text(formatFWCMQuantity(quantity))
+                        );
+
+                    });
+
+                    // Checkbox for selected Excel row
+                    const checkbox = $('<input>', {
+                        type: 'checkbox',
+                        class: 'form-check-input fwcm-row-check',
+                        value: excelRow,
+                        checked: true
+                    });
+
+                    tr.append(
+                        $('<td>', {
+                            class: 'text-center'
+                        }).append(checkbox)
+                    );
+
+                    tbody.append(tr);
+
+                    renderedCount++;
+                });
+
+                if (renderedCount === 0) {
+
+                    tbody.html(`
+                    <tr>
+                        <td colspan="${fwcmColspan}"
+                            class="text-center text-muted">
+                            No valid Excel rows found.
+                        </td>
+                    </tr>
+                `);
+
+                    $('#checkAllFWCM').prop('checked', false);
+
+                    return;
+                }
+
+                $('#checkAllFWCM').prop('checked', true);
+
+                console.log('[FWCM] Rendered rows:', renderedCount);
+            }
+
+            // =====================================================
+            // 5. PREVIEW BUTTON
+            // =====================================================
+
+            $('#btnPreviewFWCM').on('click', function(e) {
+
+                e.preventDefault();
+
+                const formData = getFWCMFormData();
+
+                if (!formData) {
+                    return;
+                }
+
+                $.ajax({
+
+                    url: previewUrl,
+                    type: 'POST',
+                    data: formData,
+                    processData: false,
+                    contentType: false,
+
+                    beforeSend: function() {
+
+                        $('#btnPreviewFWCM').prop('disabled', true);
+
+                        fwcmPreviewRows = [];
+
+                        $('#tableFWCM').html(`
+                        <tr>
+                            <td colspan="${fwcmColspan}"
+                                class="text-center">
+                                <div class="spinner-border spinner-border-sm text-primary"></div>
+                                Loading FWCM data...
+                            </td>
+                        </tr>
+                    `);
+
+                        $('#checkAllFWCM').prop('checked', false);
+                    },
+
+                    success: function(response) {
+
+                        if (!response.success) {
+
+                            renderFWCMPreview([]);
+
+                            Swal.fire(
+                                'Error',
+                                response.message || 'Preview failed.',
+                                'error'
+                            );
+
+                            return;
+                        }
+
+                        fwcmPreviewRows = response.rows || [];
+
+                        renderFWCMPreview(fwcmPreviewRows);
+
+                        Swal.fire({
+                            icon: 'success',
+                            title: 'Preview completed',
+                            text: fwcmPreviewRows.length + ' rows found.',
+                            timer: 2000,
+                            showConfirmButton: false
+                        });
+
+                        console.log('[FWCM PREVIEW]', fwcmPreviewRows);
+                    },
+
+                    error: function(xhr) {
+
+                        console.error(
+                            '[FWCM PREVIEW ERROR]',
+                            xhr.responseJSON || xhr.responseText
+                        );
+
+                        let message =
+                            xhr.responseJSON?.message ||
+                            'Unable to preview FWCM file.';
+
+                        if (xhr.responseJSON?.errors) {
+
+                            message += '\n' +
+                                Object.values(xhr.responseJSON.errors)
+                                .flat()
+                                .join('\n');
+                        }
+
+                        renderFWCMPreview([]);
+
+                        Swal.fire('Preview Error', message, 'error');
+                    },
+
+                    complete: function() {
+
+                        $('#btnPreviewFWCM').prop('disabled', false);
+                    }
+                });
+            });
+
+            // =====================================================
+            // 6. SELECT ALL CHECKBOX
+            // =====================================================
+
+            $(document).on('change', '#checkAllFWCM', function() {
+
+                const checked = $(this).is(':checked');
+
+                $('#tableFWCM .fwcm-row-check')
+                    .prop('checked', checked);
+            });
+
+            // Update master checkbox when individual rows change.
+            $(document).on('change', '.fwcm-row-check', function() {
+
+                const total = $('#tableFWCM .fwcm-row-check').length;
+
+                const checked = $('#tableFWCM .fwcm-row-check:checked').length;
+
+                $('#checkAllFWCM').prop(
+                    'checked',
+                    total > 0 && total === checked
+                );
+            });
+
+            // =====================================================
+            // 7. GET SELECTED EXCEL ROWS
+            // =====================================================
+
+            function getSelectedFWCMRows() {
+
+                const selectedRows = [];
+
+                // Only allow rows currently returned by preview.
+                const availableRows = new Set(
+                    fwcmPreviewRows.map(function(row) {
+                        return Number(row.excel_row);
+                    })
+                );
+
+                $('#tableFWCM .fwcm-row-check:checked').each(function() {
+
+                    const rowNumber = Number($(this).val());
+
+                    if (
+                        availableRows.has(rowNumber) &&
+                        Number.isInteger(rowNumber) &&
+                        (
+                            rowNumber === 12 ||
+                            rowNumber === 13 ||
+                            rowNumber >= 15
+                        )
+                    ) {
+                        selectedRows.push(rowNumber);
+                    }
+                });
+
+                return [...new Set(selectedRows)];
+            }
+
+            // =====================================================
+            // 8. IMPORT BUTTON
+            // =====================================================
+
+            $('#btnSaveFWCM').on('click', function(e) {
+
+                e.preventDefault();
+
+                if (fwcmPreviewRows.length === 0) {
+
+                    Swal.fire(
+                        'Warning',
+                        'សូម Preview ឯកសារជាមុនសិន។',
+                        'warning'
+                    );
+
+                    return;
+                }
+
+                const formData = getFWCMFormData();
+
+                if (!formData) {
+                    return;
+                }
+
+                const bankCode = formData.get('bank_code');
+                const reportName = formData.get('report_name');
+                const reportDate = formData.get('report_date');
+                const sourceFile = formData.get('source_file');
+
+                // Validate file
+                if (!(sourceFile instanceof File) || sourceFile.size === 0) {
+
+                    Swal.fire(
+                        'Warning',
+                        'សូមជ្រើសរើសឯកសារ FWCM ជាមុនសិន។',
+                        'warning'
+                    );
+
+                    return;
+                }
+
+                const allowedExtensions = ['xlsx', 'xls', 'csv'];
+
+                const extension = sourceFile.name
+                    .split('.')
+                    .pop()
+                    .toLowerCase();
+
+                if (!allowedExtensions.includes(extension)) {
+
+                    Swal.fire(
+                        'Invalid File',
+                        'អនុញ្ញាតតែឯកសារ XLSX, XLS និង CSV ប៉ុណ្ណោះ។',
+                        'warning'
+                    );
+
+                    return;
+                }
+
+                // Get selected rows
+                const selectedRows = getSelectedFWCMRows();
+
+                if (selectedRows.length === 0) {
+
+                    Swal.fire(
+                        'Warning',
+                        'សូមជ្រើសរើសយ៉ាងហោចណាស់មួយជួរដើម្បីនាំចូល។',
+                        'warning'
+                    );
+
+                    return;
+                }
+
+                // Add selected Excel rows
+                formData.append(
+                    'selected_rows',
+                    JSON.stringify(selectedRows)
+                );
+
+                // Confirm import
+                Swal.fire({
+
+                    title: 'Confirm Import FWCM',
+
+                    html: `
+                    <div class="text-start">
+                        <p>
+                            <strong>Bank ID:</strong>
+                            ${$('<div>').text(bankCode).html()}
+                        </p>
+
+                        <p>
+                            <strong>Report Name:</strong>
+                            ${$('<div>').text(reportName).html()}
+                        </p>
+
+                        <p>
+                            <strong>Report Date:</strong>
+                            ${$('<div>').text(reportDate).html()}
+                        </p>
+
+                        <p>
+                            <strong>File:</strong>
+                            ${$('<div>').text(sourceFile.name).html()}
+                        </p>
+
+                        <p>
+                            <strong>Selected Rows:</strong>
+                            ${selectedRows.length}
+                        </p>
+                    </div>
+
+                    <p>
+                        តើអ្នកពិតជាចង់នាំចូលទិន្នន័យ FWCM ទាំងនេះមែនទេ?
+                    </p>
+                `,
+
+                    icon: 'question',
+                    showCancelButton: true,
+                    confirmButtonText: 'Yes, Import',
+                    cancelButtonText: 'Cancel'
+
+                }).then(function(result) {
+
+                    if (!result.isConfirmed) {
+                        return;
+                    }
+
+                    $.ajax({
+
+                        url: importUrl,
+                        type: 'POST',
+                        data: formData,
+                        processData: false,
+                        contentType: false,
+
+                        beforeSend: function() {
+
+                            $('#btnSaveFWCM').prop('disabled', true);
+                        },
+
+                        success: function(response) {
+
+                            console.log(
+                                '[FWCM IMPORT SUCCESS]',
+                                response
+                            );
+
+                            Swal.fire({
+
+                                title: 'Success',
+
+                                text: (response.message ||
+                                        'Import completed.') +
+                                    ' Imported: ' +
+                                    (response.imported_count ?? 0),
+
+                                icon: 'success'
+
+                            }).then(function() {
+
+                                $('#modalImportFWCM').modal('hide');
+
+                                location.reload();
+                            });
+                        },
+
+                        error: function(xhr) {
+
+                            console.error(
+                                '[FWCM IMPORT ERROR]',
+                                xhr.responseJSON || xhr.responseText
+                            );
+
+                            let message = 'Import failed.';
+                            let title = 'Import Failed';
+                            let icon = 'error';
+
+                            if (xhr.status === 422) {
+
+                                title = 'Validation Warning';
+                                icon = 'warning';
+
+                                message =
+                                    xhr.responseJSON?.message ||
+                                    'Please check the submitted information.';
+
+                                const errors = xhr.responseJSON?.errors;
+
+                                if (errors) {
+
+                                    message += '\n\n' +
+                                        Object.values(errors)
+                                        .flat()
+                                        .join('\n');
+                                }
+
+                                if (xhr.responseJSON?.missing_codes) {
+
+                                    message +=
+                                        '\nMissing service codes: ' +
+                                        xhr.responseJSON.missing_codes.join(', ');
+                                }
+
+                            } else if (xhr.status === 404) {
+
+                                message =
+                                    xhr.responseJSON?.message ||
+                                    'Ministry not found.';
+
+                            } else if (xhr.status === 500) {
+
+                                message =
+                                    xhr.responseJSON?.message ||
+                                    'Server error. Please contact the administrator.';
+                            }
+
+                            Swal.fire({
+                                title: title,
+                                text: message,
+                                icon: icon
+                            });
+                        },
+
+                        complete: function() {
+
+                            $('#btnSaveFWCM').prop('disabled', false);
+                        }
+                    });
+                });
+            });
+
+            // =====================================================
+            // 9. MODAL EVENTS
+            // =====================================================
+
+            $('#modalImportFWCM').on('shown.bs.modal', function() {
+
+                console.log('[FWCM] Modal opened.');
+            });
+
+            $('#modalImportFWCM').on('hidden.bs.modal', function() {
+
+                console.log('[FWCM] Modal closed.');
+
+                $('#tableFWCM').html(`
+                <tr>
+                    <td colspan="${fwcmColspan}"
+                        class="text-center text-muted">
+                        No data available
+                    </td>
+                </tr>
+            `);
+
+                $('#checkAllFWCM').prop('checked', false);
+
+                fwcmPreviewRows = [];
+
+                $('#btnPreviewFWCM').prop('disabled', false);
+                $('#btnSaveFWCM').prop('disabled', false);
             });
 
         });
