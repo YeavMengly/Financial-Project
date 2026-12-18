@@ -36,7 +36,6 @@ class HeaderExpenseTypeDir
             'G1' => 'ប្រភេទ',
             'H1' => 'បរិយាយ',
             'I1' => 'ប្រភេទចំណាយ',
-            'J1' => 'ជុំ',
             'K1' => 'ទឹកប្រាក់',
         ];
 
@@ -56,7 +55,6 @@ class HeaderExpenseTypeDir
             $sheet->setCellValue('G' . $row, $item->type_name);
             $sheet->setCellValue('H' . $row, $item->txtDescription);
             $sheet->setCellValue('I' . $row, $item->header_expense_name);
-            $sheet->setCellValue('J' . $row, $item->allocation_rounds);
             $sheet->setCellValue('K' . $row, $item->allocation_amount);
 
             $row++;

@@ -218,7 +218,6 @@ class LoanBudgetVoucherController extends Controller
             'cboProgram'     => 'required',
             'cboProgramSub'  => 'required',
             'cboCluster'     => 'required',
-            'cboAgency'           => 'required|integer',
             'cboSubAccount'       => 'required|integer',
             'internal_increase'   => 'nullable|numeric|min:0',
             'unexpected_increase' => 'nullable|numeric|min:0',
@@ -270,9 +269,23 @@ class LoanBudgetVoucherController extends Controller
                 + $validatedData['unexpected_increase']
                 + $validatedData['additional_increase'];
 
+            // $agencyId = $beginVoucher?->agency_id
+            //     ?? $beginMandate?->agency_id
+            //     ?? DB::table('agency_assignments')
+            //     ->where('program_id', $validatedData['cboProgram'])
+            //     ->where('program_sub_id', $validatedData['cboProgramSub'])
+            //     ->where('cluster_id', $validatedData['cboCluster'])
+            //     ->value('agency_id');
+
+            // if (!$agencyId) {
+            //     flash()->translate('en')->option('timeout', 2000)
+            //         ->error('មិនមានទិន្ន័យឥណទាន', 'បញ្ហា')->flash();
+            //     return back()->withInput();
+            // }
+
             BudgetVoucherLoan::create([
                 'ministry_id'         => $ministry->id,
-                'agency_id'           => $validatedData['cboAgency'],
+                'agency_id'           => $beginVoucher->agency_id,
                 'program_id'          => $validatedData['cboProgram'],
                 'program_sub_id'      => $validatedData['cboProgramSub'],
                 'cluster_id'          => $validatedData['cboCluster'],
@@ -289,7 +302,7 @@ class LoanBudgetVoucherController extends Controller
 
             BudgetMandateLoan::create([
                 'ministry_id'        => $ministry->id,
-                'agency_id'          => $validatedData['cboAgency'],
+                'agency_id'           => $beginVoucher->agency_id,
                 'program_id'          => $validatedData['cboProgram'],
                 'program_sub_id'      => $validatedData['cboProgramSub'],
                 'cluster_id'          => $validatedData['cboCluster'],
@@ -453,7 +466,6 @@ class LoanBudgetVoucherController extends Controller
             'cboProgram'     => 'required',
             'cboProgramSub'  => 'required',
             'cboCluster'     => 'required',
-            'cboAgency' => 'required',
             'cboSubAccount' => 'required',
             'internal_increase' => 'nullable|numeric|min:0',
             'unexpected_increase' => 'nullable|numeric|min:0',
@@ -547,7 +559,7 @@ class LoanBudgetVoucherController extends Controller
             $law_correction_mandate = $new_credit_status_mandate ? ($deadline_balance_mandate / $new_credit_status_mandate) * 100 : 0;
 
             $voucherLoan->update([
-                'agency_id' => $validatedData['cboAgency'],
+                'agency_id'           => $beginVoucher->agency_id,
                 'program_id'          => $validatedData['cboProgram'],
                 'program_sub_id'      => $validatedData['cboProgramSub'],
                 'cluster_id'          => $validatedData['cboCluster'],
@@ -564,7 +576,7 @@ class LoanBudgetVoucherController extends Controller
             $voucherLoan->save();
 
             $mandateLoan->update([
-                'agency_id' => $validatedData['cboAgency'],
+                'agency_id'           => $beginVoucher->agency_id,
                 'program_id'          => $validatedData['cboProgram'],
                 'program_sub_id'      => $validatedData['cboProgramSub'],
                 'cluster_id'          => $validatedData['cboCluster'],
