@@ -12,26 +12,21 @@
         <div class="col-12">
             <div class="page-title-box d-sm-flex align-items-center justify-content-between">
                 <h4 class="mb-sm-0 font-size-18">
-                    {{-- {{ __('menus.voucher') }} --}}
                     {{ __('menus.budget.control') }}
                 </h4>
                 <div class="page-title-right">
-                    <div class="page-title-right">
-                        <ol class="breadcrumb m-0">
-                            <li class="breadcrumb-item"><a href="javascript: void(0);">
-                                    {{-- {{ __('menus.voucher') }} --}}
-                                    {{ __('menus.budget.control') }}
-                                </a></li>
-                            <li class="breadcrumb-item active">{{ __('buttons.create') }}</li>
-                        </ol>
-                    </div>
+                    <ol class="breadcrumb m-0">
+                        <li class="breadcrumb-item"><a href="javascript: void(0);">
+                                {{ __('menus.budget.control') }}
+                            </a></li>
+                        <li class="breadcrumb-item active">{{ __('buttons.create') }}</li>
+                    </ol>
                 </div>
             </div>
         </div>
     </div>
 
     <div class="row">
-        <div class="col-12"></div>
         <div class="col-12">
             <div class="card">
                 <div class="card-body">
@@ -97,22 +92,6 @@
 
                                 <div class="col-lg-4 col-md-6">
                                     <div class="form-group mb-3">
-                                        <label for="cboAgency" class="form-label font-size-13 text-muted">
-                                            {{ __('forms.agency') }}
-                                        </label>
-                                        <select id="cboAgency" class="form-select" name="cboAgency" required
-                                            data-old="{{ old('cboAgency', $module->agency_id ?? '') }}"
-                                            data-pristine-required-message="{{ __('messages.required') }}">
-                                            <option value="">{{ __('forms.search...') }}</option>
-                                        </select>
-                                        @error('cboAgency')
-                                            <div class="pristine-error text-help">{{ $message }}</div>
-                                        @enderror
-                                    </div>
-                                </div>
-
-                                <div class="col-lg-4 col-md-6">
-                                    <div class="form-group mb-3">
                                         <label for="cboSubAccount" class="form-label font-size-13 text-muted">
                                             {{ __('forms.sub.account') }}
                                         </label>
@@ -134,7 +113,7 @@
 
                                 <div class="col-xl-4 col-md-6">
                                     <div class="form-group mb-3">
-                                        <label for="internal">{{ __('forms.internal') }}</label>
+                                        <label for="internal_increase">{{ __('forms.internal') }}</label>
                                         <input type="number" min="0" name="internal_increase" id="internal_increase"
                                             class="form-control"
                                             value="{{ old('internal_increase', $module->internal_increase) }}"
@@ -147,7 +126,7 @@
 
                                 <div class="col-xl-4 col-md-6">
                                     <div class="form-group mb-3">
-                                        <label for="unexpected">{{ __('forms.unexpected') }}</label>
+                                        <label for="unexpected_increase">{{ __('forms.unexpected') }}</label>
                                         <input type="number" min="0" name="unexpected_increase"
                                             id="unexpected_increase" class="form-control"
                                             value="{{ old('unexpected_increase', $module->unexpected_increase) }}"
@@ -160,7 +139,7 @@
 
                                 <div class="col-xl-4 col-md-6">
                                     <div class="form-group mb-3">
-                                        <label for="additional">{{ __('forms.additional') }}</label>
+                                        <label for="additional_increase">{{ __('forms.additional') }}</label>
                                         <input type="number" min="0" name="additional_increase"
                                             id="additional_increase" class="form-control"
                                             value="{{ old('additional_increase', $module->additional_increase) }}"
@@ -199,8 +178,7 @@
                                     <div class="form-group mb-3">
                                         <label for="vDescription">{{ __('forms.document.description') }}</label>
                                         <textarea name="txtDescription" id="vDescription" rows="5" class="form-control" required
-                                            data-pristine-required-message="{{ __('messages.required') }}">
-                                       {{ old('txtDescription', $module->txtDescription) }}</textarea>
+                                            data-pristine-required-message="{{ __('messages.required') }}">{{ old('txtDescription', $module->txtDescription) }}</textarea>
                                         @error('txtDescription')
                                             <div class="pristine-error text-help">{{ $message }}</div>
                                         @enderror
@@ -237,7 +215,6 @@
         });
     </script>
     <script src="{{ asset('assets/libs/summernote/summernote.min.js') }}"></script>
-
     <script>
         $(document).ready(function() {
             $('#vDescription').summernote({
@@ -254,19 +231,15 @@
     <script src="{{ asset('assets/libs/dropzone/min/dropzone.min.js') }}"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function() {
-            const element = document.getElementById('cboProgram');
-            const choices = new Choices(element, {
+            new Choices(document.getElementById('cboProgram'), {
                 searchEnabled: true,
                 itemSelectText: '',
                 placeholder: true,
                 placeholderValue: 'ស្វែងរក...',
                 shouldSort: false
             });
-        });
 
-        document.addEventListener('DOMContentLoaded', function() {
-            const element = document.getElementById('cboSubAccount');
-            const choices = new Choices(element, {
+            new Choices(document.getElementById('cboSubAccount'), {
                 searchEnabled: true,
                 itemSelectText: '',
                 placeholder: true,
@@ -275,43 +248,9 @@
             });
         });
     </script>
-
-    <script>
-        $(document).ready(function() {
-            const element = document.getElementById('cboAgency');
-            let choicesInstance = new Choices(element, {
-                searchEnabled: true,
-                itemSelectText: '',
-                shouldSort: false,
-            });
-
-            $('#cboAgency').on('change', function() {
-                const selected = $(this).val();
-                let message = '';
-
-                switch (selected) {
-                    case '1':
-                        message = 'You selected Choice 1';
-                        break;
-                    case '2':
-                        message = 'You selected Choice 2';
-                        break;
-                    case '3':
-                        message = 'You selected Choice 3';
-                        break;
-                    default:
-                        message = '';
-                }
-                $('#resultDisplay').text(message);
-            });
-        });
-    </script>
     <script>
         document.addEventListener('DOMContentLoaded', function() {
-
-            /* ================== Choices Instances ================== */
             let programSubChoices = initChoices('#cboProgramSub');
-            let agencyChoices = initChoices('#cboAgency');
             let clusterChoices = initChoices('#cboCluster');
 
             function initChoices(selector) {
@@ -323,7 +262,6 @@
                 });
             }
 
-            /* ================== Helpers ================== */
             function resetSelect(selector) {
                 $(selector).html(`<option value="">{{ __('forms.search...') }}</option>`);
             }
@@ -353,7 +291,6 @@
                 });
             }
 
-            /* ================== Handlers ================== */
             function handleProgramChangeForProgramSub(programId, selectedId = null) {
                 resetSelect('#cboProgramSub');
                 programSubChoices = resetChoices('#cboProgramSub', programSubChoices);
@@ -369,25 +306,6 @@
                     targetSelect: '#cboProgramSub',
                     instanceRefSetter: () => {
                         programSubChoices = resetChoices('#cboProgramSub', programSubChoices);
-                    }
-                });
-            }
-
-            function handleProgramChangeForAgency(programId, selectedId = null) {
-                resetSelect('#cboAgency');
-                agencyChoices = resetChoices('#cboAgency', agencyChoices);
-
-                if (!programId) return;
-
-                loadOptions({
-                    url: "{{ route('voucher.edit.agency') }}",
-                    data: {
-                        program_id: programId,
-                        selected_id: selectedId
-                    },
-                    targetSelect: '#cboAgency',
-                    instanceRefSetter: () => {
-                        agencyChoices = resetChoices('#cboAgency', agencyChoices);
                     }
                 });
             }
@@ -414,12 +332,10 @@
             /* ================== PRELOAD EDIT DATA ================== */
             const programId = $('#cboProgram').val();
             const oldProgramSubId = $('#cboProgramSub').data('old');
-            const oldAgencyId = $('#cboAgency').data('old');
             const oldClusterId = $('#cboCluster').data('old');
 
             if (programId) {
                 handleProgramChangeForProgramSub(programId, oldProgramSubId);
-                handleProgramChangeForAgency(programId, oldAgencyId);
 
                 if (oldProgramSubId) {
                     handleProgramSubChangeForCluster(oldProgramSubId, oldClusterId);
@@ -429,9 +345,7 @@
             /* ================== EVENTS ================== */
             $('#cboProgram').on('change', function() {
                 const programId = $(this).val();
-
                 handleProgramChangeForProgramSub(programId);
-                handleProgramChangeForAgency(programId);
                 handleProgramSubChangeForCluster(null);
             });
 
