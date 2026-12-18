@@ -1579,18 +1579,16 @@ class MissionController extends Controller
     {
         // Unlimited execution time and memory
         loadRunUnlimitedTime();
-        try {
 
+        try {
             // ==========================================================
             // 1. Ministry
             // ==========================================================
-
             $ministryId = decode_params($params);
 
             // ==========================================================
             // 2. Validate selected missions
             // ==========================================================
-
             $validated = $request->validate([
                 'cboId' => ['nullable', 'array'],
                 'cboId.*' => [
@@ -1599,17 +1597,12 @@ class MissionController extends Controller
                 ],
             ]);
 
-            $selectedMissionIds =
-                $validated['cboId'] ?? [];
-
-            // Remove duplicate IDs
-            $selectedMissionIds =
-                array_values(array_unique($selectedMissionIds));
+            $selectedMissionIds = $validated['cboId'] ?? [];
+            $selectedMissionIds = array_values(array_unique($selectedMissionIds));
 
             // ==========================================================
             // 3. Base query
             // ==========================================================
-
             $query = DB::table('missions')
                 ->leftJoin('programs', 'missions.program_id', '=', 'programs.id')
                 ->leftJoin('program_subs', 'missions.program_sub_id', '=', 'program_subs.id')
@@ -1618,11 +1611,7 @@ class MissionController extends Controller
                 ->leftJoin('employees', 'mission_employees.employee_id', '=', 'employees.id')
                 ->leftJoin('positions', 'mission_employees.position_id', '=', 'positions.id')
                 ->leftJoin('provinces', 'missions.province_id', '=', 'provinces.id')
-
-                // Ministry
                 ->where('missions.ministry_id', $ministryId)
-
-                // Soft delete
                 ->whereNull('missions.deleted_at')
                 ->select([
                     'missions.id',
@@ -1667,80 +1656,45 @@ class MissionController extends Controller
 
                     'positions.name as position_name',
                 ]);
+
             // ==========================================================
             // 4. Selected missions
-            //
-            // If missions were selected, export ONLY those missions.
-            // Do not apply the default unpaid filter.
             // ==========================================================
-
             if (!empty($selectedMissionIds)) {
                 $query->whereIn('missions.id', $selectedMissionIds);
             } else {
                 // ======================================================
-                // 5. No selected missions
-                //
-                // Use normal filters.
+                // 5. Normal filters
                 // ======================================================
-
-                // ------------------------------------------------------
-                // Payment Status
-                // ------------------------------------------------------
-
                 $cboTodo = $request->input('cboTodo');
 
                 if ($cboTodo == 2) {
-                    // Unpaid
                     $query->where('missions.payment_is_archived', 1);
                 } elseif ($cboTodo == 3) {
-                    // Paid
                     $query->where('missions.payment_is_archived', 2);
                 } else {
-                    // Default
                     $query->where('missions.payment_is_archived', 1);
                 }
-
-                // ------------------------------------------------------
-                // Mission Type
-                // ------------------------------------------------------
 
                 $missionType = $request->input('cboMissionType', 2);
 
                 if ($missionType == 2) {
-                    // Local
                     $query->where('missions.mission_type_is_archived', 1);
                 } elseif ($missionType == 3) {
-                    // Abroad
                     $query->where('missions.mission_type_is_archived', 2);
                 }
-
-                // ------------------------------------------------------
-                // Leader / Employee
-                // ------------------------------------------------------
 
                 if ($request->filled('cboName')) {
                     $query->where('missions.leader_id', $request->input('cboName'));
                 }
 
-                // ------------------------------------------------------
-                // Province
-                // ------------------------------------------------------
-
                 if ($request->filled('cboProvince')) {
                     $query->where('missions.province_id', $request->input('cboProvince'));
                 }
 
-                // ------------------------------------------------------
-                // Start Date
-                // ------------------------------------------------------
-
                 if ($request->filled('start_date')) {
                     $query->whereDate('missions.start_date', '>=', $request->input('start_date'));
                 }
-
-                // ------------------------------------------------------
-                // End Date
-                // ------------------------------------------------------
 
                 if ($request->filled('end_date')) {
                     $query->whereDate('missions.end_date', '<=', $request->input('end_date'));
@@ -1752,130 +1706,74 @@ class MissionController extends Controller
             }
 
             // ==========================================================
-            // 6. Order
+            // 6. Order (by program group, then mission created_at)
             // ==========================================================
-
-            $query->orderBy(
-                'missions.created_at',
-                'ASC'
-            );
+            $query->orderBy('programs.no', 'ASC')
+                ->orderBy('program_subs.no', 'ASC')
+                ->orderBy('clusters.no', 'ASC')
+                ->orderBy('missions.created_at', 'ASC');
 
             // ==========================================================
             // 7. Get data
             // ==========================================================
-
             $rows = $query->get();
 
             // ==========================================================
             // 8. Group by mission ID
             // ==========================================================
-
             $data = $rows->groupBy('id');
 
             // ==========================================================
             // 9. Log
             // ==========================================================
-
             Log::info('Mission Export', [
-
-                'ministry_id' =>
-                $ministryId,
-
-                'selected_mission_ids' =>
-                $selectedMissionIds,
-
-                'cboTodo' =>
-                $request->input('cboTodo'),
-
-                'mission_type' =>
-                $request->input('cboMissionType'),
-
-                'province' =>
-                $request->input('cboProvince'),
-
-                'employee' =>
-                $request->input('cboName'),
-
-                'start_date' =>
-                $request->input('start_date'),
-
-                'end_date' =>
-                $request->input('end_date'),
-
-                'row_count' =>
-                $rows->count(),
-
-                'mission_count' =>
-                $data->count(),
+                'ministry_id' => $ministryId,
+                'selected_mission_ids' => $selectedMissionIds,
+                'cboTodo' => $request->input('cboTodo'),
+                'mission_type' => $request->input('cboMissionType'),
+                'province' => $request->input('cboProvince'),
+                'employee' => $request->input('cboName'),
+                'start_date' => $request->input('start_date'),
+                'end_date' => $request->input('end_date'),
+                'row_count' => $rows->count(),
+                'mission_count' => $data->count(),
             ]);
 
             // ==========================================================
             // 10. No data
             // ==========================================================
-
             if ($data->isEmpty()) {
-
                 flash()
                     ->translate('en')
                     ->option('timeout', 2000)
-                    ->error(
-                        'មិនមានទិន្នន័យសម្រាប់បង្ហាញទេ!',
-                        'បញ្ហា'
-                    )
+                    ->error('មិនមានទិន្នន័យសម្រាប់បង្ហាញទេ!', 'បញ្ហា')
                     ->flash();
 
-                return redirect()
-                    ->route(
-                        'missions.index',
-                        $params
-                    );
+                return redirect()->route('missions.index', $params);
             }
 
             // ==========================================================
             // 11. Export Excel
             // ==========================================================
-
-            $export = new MissionExport(
-                $data,
-                $ministryId
-            );
+            $export = new MissionExport($data, $ministryId);
 
             return $export->export($request);
         } catch (\Throwable $e) {
-
-            Log::error(
-                'Mission Export Error: ' .
-                    $e->getMessage(),
-                [
-                    'trace' =>
-                    $e->getTraceAsString(),
-
-                    'request' =>
-                    $request->all(),
-
-                    'params' =>
-                    $params,
-                ]
-            );
+            Log::error('Mission Export Error: ' . $e->getMessage(), [
+                'trace' => $e->getTraceAsString(),
+                'request' => $request->all(),
+                'params' => $params,
+            ]);
 
             flash()
                 ->translate('en')
                 ->option('timeout', 2000)
-                ->error(
-                    'បញ្ហាក្នុងការនាំចេញទិន្នន័យ: ' .
-                        $e->getMessage(),
-                    'បញ្ហា'
-                )
+                ->error('បញ្ហាក្នុងការនាំចេញទិន្នន័យ: ' . $e->getMessage(), 'បញ្ហា')
                 ->flash();
 
-            return redirect()
-                ->route(
-                    'missions.index',
-                    $params
-                );
+            return redirect()->route('missions.index', $params);
         }
     }
-
     public function getPaidMissionExportIds(Request $request, $params)
     {
         $request->validate([
