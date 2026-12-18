@@ -27,6 +27,14 @@ Route::prefix('dashboard')->middleware(['auth'])->group(function () {
             ->name("dashboard.program.subs");
         Route::get("/account/{account}/subs", "getAccountSubs")
             ->name("dashboard.account.subs");
+
+        // AJAX: Get paid mission IDs by payment date
+        Route::get('/export-ids', 'exportIds')
+            ->name('dashboard.exportIds');
+
+        // Export paid missions again
+        Route::get('/export/{params}', 'export')
+            ->name('dashboard.export');
     });
 });
 Route::prefix('dashboard_second')->middleware(['auth'])->group(function () {
@@ -40,19 +48,11 @@ Route::get(
     [DashboardController::class, 'getClusters']
 );
 
-Route::prefix('dashboard_mission')
-    ->middleware(['auth'])
-    ->controller(DashboardMissionController::class)
-    ->group(function () {
+// Route::prefix('dashboard_mission')
+//     ->middleware(['auth'])
+//     ->controller(DashboardMissionController::class)
+//     ->group(function () {
 
-        Route::get('/', 'index')
-            ->name('dashboardMission.index');
-
-        // AJAX: Get paid mission IDs by payment date
-        Route::get('/export-ids', 'exportIds')
-            ->name('dashboardMission.exportIds');
-
-        // Export paid missions again
-        Route::get('/export/{params}', 'export')
-            ->name('dashboardMission.export');
-    });
+//         Route::get('/', 'index')
+//             ->name('dashboardMission.index');
+//     });

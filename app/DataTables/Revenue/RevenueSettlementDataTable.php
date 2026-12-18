@@ -31,6 +31,9 @@ class RevenueSettlementDataTable extends DataTable
                 return Carbon::parse($module->created_at)
                     ->format('Y-m-d h:i:s A');
             })
+            ->editColumn('report_name', function ($row) {
+                return '<div style="max-height: 40px; overflow-x: auto; white-space: normal;">' . e($row->report_name) . '</div>';
+            })
             ->addColumn('action', function ($module) {
 
                 // logger()->info('Store Data:', $module->toArray());
@@ -39,6 +42,7 @@ class RevenueSettlementDataTable extends DataTable
                     'module' => $module
                 ]);
             })
+            ->rawColumns(['report_name'])
             ->setRowId('id');
     }
 
@@ -106,17 +110,6 @@ class RevenueSettlementDataTable extends DataTable
      */
     public function getColumns(): array
     {
-        // return [
-        //     Column::computed('action')
-        //           ->exportable(false)
-        //           ->printable(false)
-        //           ->width(60)
-        //           ->addClass('text-center'),
-        //     Column::make('id'),
-        //     Column::make('add your columns'),
-        //     Column::make('created_at'),
-        //     Column::make('updated_at'),
-        // ];
         return [
             Column::computed('DT_RowIndex')
                 ->title(__('tables.th.no'))
@@ -127,17 +120,17 @@ class RevenueSettlementDataTable extends DataTable
 
             Column::make('system_name')
                 ->title(__('tables.th.system_name'))
-                ->width(150)
+                ->width(60)
                 ->addClass('align-middle'),
 
             Column::make('bank_name_en')
                 ->title(__('tables.th.bank_code'))
-                ->width(150)
+                ->width(60)
                 ->addClass('align-middle'),
 
             Column::make('report_name')
                 ->title(__('tables.th.report_name'))
-                ->width(150)
+                // ->width(400)
                 ->addClass('align-middle'),
 
             Column::make('report_date')

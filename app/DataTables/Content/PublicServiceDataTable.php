@@ -33,12 +33,12 @@ class PublicServiceDataTable extends DataTable
             ->addColumn("dateTime", function ($module) {
                 return Carbon::parse($module->created_at)->format('Y-m-d  h:i:s A');
             })
-            // ->addColumn('service_name', function ($module) {
-            //     return '<strong>'
-            //         . e($module->service_prefix_name)
-            //         . '</strong><br/><hr/>'
-            //         . e($module->service_name);
-            // })
+            ->addColumn('service_name', function ($module) {
+                return '<strong>'
+                    . e($module->service_code)
+                    . '</strong><br/><hr/>'
+                    . e($module->service_name);
+            })
             ->addColumn('category', function ($row) {
                 return $row->category_code . ' - ' . $row->service_cate_name;
             })
@@ -72,7 +72,7 @@ class PublicServiceDataTable extends DataTable
             //         ? '<span class="badge bg-danger">Expired</span>'
             //         : '<span class="badge bg-success">Active</span>';
             // })
-            ->rawColumns(['soft_delete', 'action', 'expired', 'service_name'])
+            ->rawColumns(['soft_delete', 'action', 'expired', 'service_name', 'account_sub_id'])
             ->setRowId('id');
     }
 
@@ -85,7 +85,6 @@ class PublicServiceDataTable extends DataTable
 
         $model = $model->newQuery();
         // $model->withTrashed();
-
 
         // // ===== Filter Employee =====
         if ($request->filled('cboCate')) {
@@ -115,7 +114,7 @@ class PublicServiceDataTable extends DataTable
 
                 // Service information
                 'public_services.service_code',
-                // 'public_services.service_prefix_name',
+                'public_services.account_sub_id',
                 'public_services.service_name',
                 'public_services.service_price',
                 'public_services.max_service_time',
@@ -177,65 +176,66 @@ class PublicServiceDataTable extends DataTable
                 ->orderable(false)
                 ->searchable(false),
 
-            Column::make('category')
-                ->title(__('forms.public.service.agency'))
-                ->addClass('align-middle'),
-
-            Column::make('service_code')
-                ->title(__('forms.service.code'))
-                ->addClass('align-middle'),
-
             // Column::make('service_prefix_name')
             //     ->title('បុព្វបទឈ្មោះសេវា')
             //     ->addClass('align-middle'),
-
             Column::make('service_name')
                 ->title(__('forms.service.name'))
+                // ->width(200)
+                ->addClass('align-middle'),
+
+            Column::make('account_sub_id')
+                ->title(__('forms.service.code'))
+                ->width(60)
                 ->addClass('align-middle'),
 
             Column::make('service_price')
                 ->title(__('forms.service.price'))
-                ->width(120)
+                // ->width(120)
                 ->addClass('text-end align-middle'),
 
             Column::make('max_service_time')
                 ->title(__('forms.max.service.time'))
-                ->width(120)
+                // ->width(120)
                 ->addClass('text-center align-middle'),
 
             Column::make('expired')
                 ->title(__('forms.expired'))
-                ->width(100)
+                // ->width(100)
                 ->addClass('text-center align-middle'),
 
             Column::make('percentage_national')
                 ->title(__('forms.percentage.national'))
-                ->width(100)
+                // ->width(100)
                 ->addClass('text-center align-middle'),
 
             Column::make('percentage_mlvt')
                 ->title(__('forms.percentage.mlvt'))
-                ->width(100)
+                // ->width(100)
                 ->addClass('text-center align-middle'),
 
             Column::make('percentage_pfm')
                 ->title(__('forms.percentage.pfm'))
-                ->width(100)
+                // ->width(100)
                 ->addClass('text-center align-middle'),
 
             Column::make('percentage_interior')
                 ->title(__('forms.percentage.interior'))
-                ->width(100)
+                // ->width(100)
                 ->addClass('text-center align-middle'),
 
             Column::make('percentage_mef')
                 ->title(__('forms.percentage.mef'))
-                ->width(100)
+                // ->width(100)
                 ->addClass('text-center align-middle'),
+
+            Column::make('category')
+                ->title(__('forms.public.service.agency'))
+                ->addClass('align-middle'),
 
             Column::make('created_at')
                 ->title(__('tables.th.createdAt'))
-                ->width(160)
+                ->width(60)
                 ->addClass('text-center align-middle'),
 
             Column::computed('action', __('tables.th.action'))

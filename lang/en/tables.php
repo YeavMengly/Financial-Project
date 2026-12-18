@@ -35,6 +35,7 @@ return [
   'th.txtSubAccount' => 'នាមអនុគណនី',
   'th.number' => 'លេខ',
   'th.agency' => 'អង្គភាព',
+  'th.agency.code' => 'លេខកូដអង្គភាព',
   'th.agency.executive.unit' => 'អង្គភាពប្រតិបត្តិ',
   'th.sub.program' => 'អនុកម្មវិធី',
   'th.program' => 'កម្មវិធី',
@@ -167,6 +168,12 @@ return [
   'th.service.quantity' => 'ឯកតាអនុវត្ត',
   'th.service.total' => 'សរុបទឹកប្រាក់',
   'th.grand.total' => 'សរុបរួម',
-  'th.department' => 'ស្ថាប័ន'
+  'th.department' => 'ក្រសួង និងមន្ទីរ ក.ប រាជធានី-ខេត្ត',
+
+  'th.national' => 'ថវិកាជាតិ',
+  'th.mlvt' => 'MLVT',
+  'th.pfm' => 'PFM',
+  'th.interior' => 'ក.មហាផ្ទៃ',
+  'th.mef' => 'MEF'
 
 ];
