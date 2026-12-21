@@ -16,7 +16,7 @@ return new class extends Migration
             // Bank and store information
             $table->unsignedBigInteger('ministry_id');
             $table->string('system_name', 50);
-            $table->string('bank_code', 50);
+            $table->unsignedBigInteger('bank_categorie_id');
             $table->string('report_name', 5000);
             $table->date('report_date');
 

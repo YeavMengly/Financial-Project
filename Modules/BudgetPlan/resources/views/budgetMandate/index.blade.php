@@ -231,6 +231,54 @@
                                     class="btn btn-success d-flex align-items-center px-3">
                                     <i class="bx bx-download me-1"></i> {{ __('buttons.download') }}
                                 </a>
+                                <a id="btnExportGeneral"
+                                    href="{{ route(
+                                        'budgetMandate.exportGeneral',
+                                        array_merge(
+                                            ['params' => $params],
+                                            request()->only(['cboTodo', 'cboStatus', 'cboExpenseType', 'cboAccountSub', 'start_date', 'end_date']),
+                                        ),
+                                    ) }}"
+                                    class="btn btn-dark d-flex align-items-center px-3">
+                                    <i class="bx bx-download me-1"></i> ទូទាត់ត្រង់<span
+                                        class="badge bg-white text-primary ms-2">{{ $headerExpenseCounts[1] ?? 0 }}</span>
+                                </a>
+                                <a id="btnExportProcurement"
+                                    href="{{ route(
+                                        'budgetMandate.exportProcurement',
+                                        array_merge(
+                                            ['params' => $params],
+                                            request()->only(['cboTodo', 'cboStatus', 'cboExpenseType', 'cboAccountSub', 'start_date', 'end_date']),
+                                        ),
+                                    ) }}"
+                                    class="btn btn-info d-flex align-items-center px-3">
+                                    <i class="bx bx-download me-1"></i> លទ្ធកម្មសាធារណៈ<span
+                                        class="badge bg-white text-primary ms-2">{{ $headerExpenseCounts[2] ?? 0 }}</span>
+                                </a>
+                                <a id="btnExportImprestFund"
+                                    href="{{ route(
+                                        'budgetMandate.exportImprestFund',
+                                        array_merge(
+                                            ['params' => $params],
+                                            request()->only(['cboTodo', 'cboStatus', 'cboExpenseType', 'cboAccountSub', 'start_date', 'end_date']),
+                                        ),
+                                    ) }}"
+                                    class="btn btn-warning d-flex align-items-center px-3">
+                                    <i class="bx bx-download me-1"></i> រជ្ជទេយ្យបុរេប្រទាន<span
+                                        class="badge bg-white text-primary ms-2">{{ $headerExpenseCounts[3] ?? 0 }}</span>
+                                </a>
+                                <a id="btnExportADVPC"
+                                    href="{{ route(
+                                        'budgetMandate.exportADVPC',
+                                        array_merge(
+                                            ['params' => $params],
+                                            request()->only(['cboTodo', 'cboStatus', 'cboExpenseType', 'cboAccountSub', 'start_date', 'end_date']),
+                                        ),
+                                    ) }}"
+                                    class="btn btn-secondary d-flex align-items-center px-3">
+                                    <i class="bx bx-download me-1"></i> បើកផ្តល់សាច់ប្រាក់មុន<span
+                                        class="badge bg-white text-primary ms-2">{{ $headerExpenseCounts[4] ?? 0 }}</span>
+                                </a>
                             </div>
                         </div>
                     </form>
@@ -393,7 +441,7 @@
                 shouldSort: false
             });
         });
-         document.addEventListener('DOMContentLoaded', function() {
+        document.addEventListener('DOMContentLoaded', function() {
             const taskTypeSelect = document.getElementById('cboHeaderExpenseType');
             const taskTypeChoices = new Choices(taskTypeSelect, {
                 searchEnabled: true,

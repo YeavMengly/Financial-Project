@@ -21,6 +21,10 @@ Route::controller(BudgetMandateController::class)->group(function () {
 
     // Report Export
     Route::get('mandate/{params}/export', 'export')->name('budgetMandate.export');
+     Route::get('mandate/{params}/exportGeneral', 'exportGeneral')->name('budgetMandate.exportGeneral');
+    Route::get('mandate/{params}/exportProcurement', 'exportProcurement')->name('budgetMandate.exportProcurement');
+    Route::get('mandate/{params}/exportImprestFund', 'exportImprestFund')->name('budgetMandate.exportImprestFund');
+    Route::get('mandate/{params}/exportADVPC', 'exportADVPC')->name('budgetMandate.exportADVPC');
 
     Route::get('mandate/{params}/get-early-balance', 'getEarlyBalance')
         ->name('budgetMandate.getEarlyBalance');

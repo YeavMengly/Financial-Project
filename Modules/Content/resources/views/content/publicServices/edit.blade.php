@@ -60,10 +60,34 @@
                                 </div>
                             </div>
 
+                            <div class="col-lg-6 col-md-6">
+                                <div class="form-group mb-3">
+                                    <label for="cboAccountSub" class="form-label font-size-13 text-muted">
+                                        {{ __('forms.sub.account') }}
+                                    </label>
+                                    <select class="form-select" id="cboAccountSub" name="cboAccountSub" required
+                                        data-pristine-required-message="{{ __('messages.required') }}">
+
+                                        <option value="">{{ __('forms.search...') }}</option>
+
+                                        @foreach ($accountSub as $item)
+                                            <option value="{{ $item->no }}"
+                                                {{ old('cboAccountSub', $publicService->account_sub_id) == $item->no ? 'selected' : '' }}>
+                                                {{ $item->no . ' - ' . $item->name }}
+                                            </option>
+                                        @endforeach
+
+                                    </select>
+                                    @error('cboAccountSub')
+                                        <div class="pristine-error text-help">{{ $message }}</div>
+                                    @enderror
+                                </div>
+                            </div>
+
                             <div class="col-md-12">
                                 <div class="form-group mb-3">
                                     <label>{{ __('forms.service.name') }}</label>
-                                    <textarea id="vDescription" rows="5" class="form-control" name="service_name" required>{{ old('service_name', $publicService->service_name) }}</textarea>
+                                    <textarea id="vDescription" rows="5" class="form-control" name="service_name">{{ old('service_name', $publicService->service_name) }}</textarea>
                                     @error('service_name')
                                         <div class="pristine-error text-help">{{ $message }}</div>
                                     @enderror

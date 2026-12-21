@@ -2,19 +2,22 @@
 
 namespace Modules\Dashboard\App\Http\Controllers;
 
+use App\Exports\Mission\MissionExport;
 use App\Http\Controllers\Controller;
 use App\Models\Content\Account;
 use App\Models\Content\AccountSub;
 use App\Models\Content\Chapter;
 use App\Models\Content\Cluster;
 use App\Models\Content\ExpenseType;
+use App\Models\Content\Ministry;
 use App\Models\Content\ProgramSub;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use App\Models\Material\MaterialEntry;
 use App\Models\Material\MaterialRelease;
+use App\Models\Mission\Mission;
 use Carbon\Carbon;
-
+use Illuminate\Support\Facades\Log;
 
 class DashboardController extends Controller
 {
@@ -105,18 +108,112 @@ class DashboardController extends Controller
         $chartTotalEditorial = $loanReport->pluck('editorial')->toArray();
         $editorialCount = $loanReport->where('editorial', '>', 0)->count();
 
-        // dd(
-        //     $total_total_increase,s
-        //     $chartTotalIncrease,
-        //     $loanCount,
-        //     $total_decrease,
-        //     $chartTotalDecrease,
-        //     $decreaseCount,
-        //     $total_editorial,
-        //     $chartTotalEditorial,
-        //     $editorialCount
-        // );
+        // 1. Get all active header_expenses_type (IDs 1, 2, 3, 4)
+        $headers = DB::table('header_expenses_type')
+            ->where('status', 1)
+            ->orderBy('id', 'asc')
+            ->get();
 
+        // 2. Get counts and sums for IDs 2, 3, and 4 directly from budget_allocations (UNCHANGED)
+        $allocationsByAccount = DB::table('budget_allocations')
+            ->join('ministries', 'budget_allocations.ministry_id', '=', 'ministries.id')
+            ->join('begin_vouchers', 'budget_allocations.budget_begin_voucher_id', '=', 'begin_vouchers.id')
+            ->where('ministries.year', $year)
+            ->whereIn('budget_allocations.budget_header_expense_type_id', [2, 3, 4])
+            ->whereNull('budget_allocations.deleted_at')
+            ->select(
+                'budget_allocations.budget_header_expense_type_id as type_id',
+                'begin_vouchers.program_id',
+                'begin_vouchers.program_sub_id',
+                'begin_vouchers.cluster_id',  
+                'begin_vouchers.chapter_id',
+                'begin_vouchers.account_id',
+                'begin_vouchers.account_sub_id',
+                DB::raw('COUNT(budget_allocations.id) as total_count'),
+                DB::raw('COALESCE(SUM(budget_allocations.amount), 0) as total_amount')
+            )
+            ->groupBy(
+                'budget_allocations.budget_header_expense_type_id',
+                'begin_vouchers.program_id',
+                'begin_vouchers.program_sub_id',
+                'begin_vouchers.cluster_id', 
+                'begin_vouchers.chapter_id',
+                'begin_vouchers.account_id',
+                'begin_vouchers.account_sub_id'
+            )
+            ->get();
+
+        $allocations = $allocationsByAccount->groupBy('type_id')->map(function ($rows, $typeId) {
+            return (object) [
+                'type_id'      => $typeId,
+                'total_count'  => $rows->count(), // Total unique combinations of program/sub-program/account/sub-account
+                'total_amount' => $rows->sum('total_amount'),
+            ];
+        });
+
+        // Chart data for IDs 2, 3, and 4
+        $otherChartData = $allocationsByAccount->groupBy('type_id')->map(function ($rows) {
+            return $rows->pluck('total_amount')->map(fn($v) => (float) $v)->values()->toArray();
+        });
+
+        // 3. Calculate ID = 1 from begin_vouchers minus the sum of [2, 3, 4] (UNCHANGED)
+        $allocationSubquery = DB::table('budget_allocations')
+            ->select(
+                'budget_begin_voucher_id',
+                DB::raw('SUM(COALESCE(amount, 0)) AS other_three_sum')
+            )
+            ->whereIn('budget_header_expense_type_id', [2, 3, 4])
+            ->whereNull('deleted_at')
+            ->groupBy('budget_begin_voucher_id');
+
+        $type1Summary = DB::table('begin_vouchers')
+            ->join('ministries', 'begin_vouchers.ministry_id', '=', 'ministries.id')
+            ->leftJoinSub($allocationSubquery, 'alloc', function ($join) {
+                $join->on('begin_vouchers.id', '=', 'alloc.budget_begin_voucher_id');
+            })
+            ->where('ministries.year', $year)
+            ->select(
+                DB::raw('COUNT(CASE WHEN (COALESCE(begin_vouchers.new_credit_status, 0) - COALESCE(alloc.other_three_sum, 0)) > 0 THEN 1 END) as total_count'),
+                DB::raw('COALESCE(SUM(COALESCE(begin_vouchers.new_credit_status, 0) - COALESCE(alloc.other_three_sum, 0)), 0) as total_amount')
+            )
+            ->first();
+
+        // Chart data for ID = 1 (without affecting $type1Summary count)
+        $type1ChartData = DB::table('begin_vouchers')
+            ->join('ministries', 'begin_vouchers.ministry_id', '=', 'ministries.id')
+            ->leftJoinSub($allocationSubquery, 'alloc', function ($join) {
+                $join->on('begin_vouchers.id', '=', 'alloc.budget_begin_voucher_id');
+            })
+            ->where('ministries.year', $year)
+            ->select(
+                DB::raw('(COALESCE(begin_vouchers.new_credit_status, 0) - COALESCE(alloc.other_three_sum, 0)) as net_amount')
+            )
+            ->having('net_amount', '>', 0)
+            ->pluck('net_amount')
+            ->map(fn($v) => (float) $v)
+            ->values()
+            ->toArray();
+
+        // 4. Combine all 4 IDs (1, 2, 3, 4) for the UI cards
+        $expenseTypeCards = $headers->map(function ($header) use ($allocations, $type1Summary, $type1ChartData, $otherChartData) {
+            if ($header->id == 1) {
+                $count     = $type1Summary->total_count ?? 0;
+                $amount    = $type1Summary->total_amount ?? 0;
+                $chartData = $type1ChartData ?? [];
+            } else {
+                $count     = $allocations[$header->id]->total_count ?? 0;
+                $amount    = $allocations[$header->id]->total_amount ?? 0;
+                $chartData = $otherChartData[$header->id] ?? [];
+            }
+
+            return (object) [
+                'id'           => $header->id,
+                'name_kh'      => $header->name_kh,
+                'total_count'  => $count,
+                'total_amount' => $amount,
+                'chart_data'   => $chartData,
+            ];
+        });
         // DUEL Entry
         $duelEntries = DB::table('duel_entries')
             ->join('ministries', 'duel_entries.ministry_id', '=', 'ministries.id')
@@ -352,6 +449,7 @@ class DashboardController extends Controller
             ->where('budget_vouchers.is_archived', 1)
             ->where('budget_vouchers.status', 'todo')
             ->select('budget_vouchers.*')
+            ->whereNull('budget_vouchers.deleted_at')
             ->where('ministries.year', $year)
             ->get();
 
@@ -603,6 +701,156 @@ class DashboardController extends Controller
                 0
             );
         }
+
+        // Mission
+        // ==========================================
+        // 3. BASE MISSION QUERY
+        // Join ministries to filter by year
+        // ==========================================
+        $missionQuery = Mission::query()
+            ->join(
+                'ministries',
+                'missions.ministry_id',
+                '=',
+                'ministries.id'
+            )
+            ->where('ministries.year', $year)
+            ->whereNull('missions.deleted_at');
+
+        // ==========================================
+        // 4. PAYMENT STATUS COUNTS
+        // ==========================================
+        $paymentStatusCounts = (clone $missionQuery)
+            ->select(
+                'missions.payment_status',
+                DB::raw('COUNT(*) as total')
+            )
+            ->groupBy('missions.payment_status')
+            ->pluck('total', 'payment_status');
+
+        $unpaidMissionCount = $paymentStatusCounts['unpaid'] ?? 0;
+        $pendingPaymentCount = $paymentStatusCounts['pending'] ?? 0;
+        $paidMissionCount = $paymentStatusCounts['paid'] ?? 0;
+
+        // ==========================================
+        // 5. PAYMENT ARCHIVED COUNTS
+        // ==========================================
+        $paymentArchivedCounts = (clone $missionQuery)
+            ->select(
+                'missions.payment_is_archived',
+                DB::raw('COUNT(*) as total')
+            )
+            ->groupBy('missions.payment_is_archived')
+            ->pluck('total', 'payment_is_archived');
+
+        $paymentArchived1 = $paymentArchivedCounts[1] ?? 0;
+        $paymentArchived2 = $paymentArchivedCounts[2] ?? 0;
+        $paymentArchived3 = $paymentArchivedCounts[3] ?? 0;
+
+        // ==========================================
+        // 6. PENDING MISSION COUNT
+        // ==========================================
+        $pendingMissionCount = (clone $missionQuery)
+            ->where('missions.payment_is_archived', 2)
+            ->count('missions.id');
+
+        // ==========================================
+        // 7. PAYMENT EXPORT HISTORY
+        // Group paid missions by payment date
+        // ==========================================
+        $exportLogs = Mission::query()
+            ->join(
+                'ministries',
+                'missions.ministry_id',
+                '=',
+                'ministries.id'
+            )
+            ->leftJoin(
+                'mission_employees',
+                'missions.id',
+                '=',
+                'mission_employees.mission_id'
+            )
+            ->where('ministries.year', $year)
+            ->where('missions.payment_status', 'paid')
+            ->whereNotNull('missions.paid_at')
+            ->whereNull('missions.deleted_at')
+            ->selectRaw('
+                missions.paid_at,
+                COUNT(DISTINCT missions.id) as mission_count,
+                COALESCE(SUM(mission_employees.total), 0) as total_amount
+            ')
+            ->groupBy('missions.paid_at')
+            ->orderBy('missions.paid_at', 'asc')
+            ->get();
+
+        // ==========================================
+        // 8. PAYMENT SUMMARY
+        // ==========================================
+        $totalRounds = $exportLogs->count();
+        $totalPaidAmount = $exportLogs->sum('total_amount');
+        $totalPaidMissions = $exportLogs->sum('mission_count');
+
+        // ==========================================
+        // 9.UNPAID PAYMENT SUMMARY
+        // ==========================================
+        $unpaidSummary =  Mission::query()
+            ->join(
+                'ministries',
+                'missions.ministry_id',
+                '=',
+                'ministries.id'
+            )
+            ->leftJoin(
+                'mission_employees',
+                'missions.id',
+                '=',
+                'mission_employees.mission_id'
+            )
+            ->where('ministries.year', $year)
+            ->where('missions.payment_status', 'unpaid')
+            ->whereNull('missions.deleted_at')
+            ->selectRaw('
+                COUNT(DISTINCT missions.id) as mission_count,
+                COALESCE(SUM(mission_employees.total), 0) as total_amount
+            ')
+            ->groupBy('missions.paid_at')
+            ->orderBy('missions.created_at', 'asc')
+            ->get();
+
+        $unpaidMissionCount = $unpaidSummary->sum('mission_count');
+        $unpaidTotalAmount = $unpaidSummary->sum('total_amount');
+
+
+        // Pending Mission Summary
+        $pendingSummary = Mission::query()
+            ->join(
+                'ministries',
+                'missions.ministry_id',
+                '=',
+                'ministries.id'
+            )
+            ->leftJoin(
+                'mission_employees',
+                'missions.id',
+                '=',
+                'mission_employees.mission_id'
+            )
+            ->where('ministries.year', $year)
+            ->where('missions.payment_status', 'pending')
+            ->whereNull('missions.deleted_at')
+            ->selectRaw('
+                COUNT(DISTINCT missions.id) as mission_count,
+                COALESCE(SUM(mission_employees.total), 0) as total_amount
+            ')
+            ->groupBy('missions.paid_at')
+            ->orderBy('missions.created_at', 'asc')
+            ->get();
+
+
+        $pendingMissionCount = $pendingSummary->sum('mission_count');
+        $pendingTotalAmount = $pendingSummary->sum('total_amount');
+
         return view('dashboard::index', [
             'chartLabels' => $chartLabels,
             'entryQty' => $entryQty,
@@ -681,6 +929,7 @@ class DashboardController extends Controller
             'expense_Record' => $expense_Record,
             'payment_Deadline' => $payment_Deadline,
             'expenditure_Procurement' => $expenditure_Procurement,
+            'expenseTypeCards' =>   $expenseTypeCards,
 
             'percent_expenditure_Guarantee' => $percent_expenditure_Guarantee,
             'percent_advance_Payment' => $percent_advance_Payment,
@@ -713,7 +962,32 @@ class DashboardController extends Controller
             // 'chartLabels' => $chartLabels,
             'fuelEntryQty' => $fuelEntryQty,
             'fuelReleaseQty' => $fuelReleaseQty,
-            'fuelRemainQty' => $fuelRemainQty
+            'fuelRemainQty' => $fuelRemainQty,
+
+
+            // Mission
+            // Payment status
+            'unpaidMissionCount'    => $unpaidMissionCount,
+            'pendingPaymentCount'   => $pendingPaymentCount,
+            'paidMissionCount'      => $paidMissionCount,
+
+            // Payment archive
+            'paymentArchived1'      => $paymentArchived1,
+            'paymentArchived2'      => $paymentArchived2,
+            'paymentArchived3'      => $paymentArchived3,
+
+            // Pending
+            'pendingMissionCount'   => $pendingMissionCount,
+
+            // Payment history
+            'exportLogs'            => $exportLogs,
+            'totalRounds'           => $totalRounds,
+            'totalPaidAmount'       => $totalPaidAmount,
+            'totalPaidMissions'     => $totalPaidMissions,
+
+            // Total Status
+            'unpaidTotalAmount'     => $unpaidTotalAmount,
+            'pendingTotalAmount'    => $pendingTotalAmount
         ]);
     }
     // Modal Program
@@ -845,5 +1119,412 @@ class DashboardController extends Controller
             return $subs;
         });
         return response()->json($accountSubs);
+    }
+
+
+    // Mission Export ID History
+
+    /**
+     * Get paid mission IDs by payment date.
+     */
+    public function exportIds(Request $request)
+    {
+        $request->validate([
+            'paid_at' => ['required', 'date'],
+            'year' => ['nullable', 'integer'],
+        ]);
+
+        $missionIds = Mission::query()
+            ->join('ministries', 'missions.ministry_id', '=', 'ministries.id')
+            ->where('ministries.year', $request->input('year'))
+            ->where('missions.payment_status', 'paid')
+            ->where('missions.paid_at', $request->paid_at)
+            ->whereNull('missions.deleted_at')
+            ->pluck('missions.id');
+
+        return response()->json([
+            'success' => true,
+            'mission_ids' => $missionIds,
+            'message' => $missionIds->isEmpty()
+                ? 'រកមិនឃើញបេសកកម្មដែលបានទូទាត់ទេ។'
+                : 'រកឃើញទិន្នន័យទូទាត់។',
+        ]);
+    }
+
+    public function export(Request $request, $year)
+    {
+        // Unlimited execution time and memory
+        loadRunUnlimitedTime();
+        try {
+
+            // ==========================================================
+            // 1. Ministry
+            // ==========================================================
+
+            // Find ministry using selected year
+            $ministry = Ministry::where('year', $year)->first();
+
+            if (!$ministry) {
+                return back()->with('error', 'Ministry not found for this year.');
+            }
+            // Encode ministry ID because missions.export expects encoded ministry ID
+            $params = encode_params($ministry->id);
+
+            // ==========================================================
+            // 2. Validate selected missions
+            // ==========================================================
+
+            $validated = $request->validate([
+                'cboId' => ['nullable', 'array'],
+                'cboId.*' => [
+                    'integer',
+                    'exists:missions,id',
+                ],
+            ]);
+
+            $selectedMissionIds =
+                $validated['cboId'] ?? [];
+
+            // Remove duplicate IDs
+            $selectedMissionIds =
+                array_values(array_unique($selectedMissionIds));
+
+            // ==========================================================
+            // 3. Base query
+            // ==========================================================
+
+            $query = DB::table('missions')
+
+                ->leftJoin(
+                    'mission_employees',
+                    'missions.id',
+                    '=',
+                    'mission_employees.mission_id'
+                )
+
+                ->leftJoin(
+                    'employees',
+                    'mission_employees.employee_id',
+                    '=',
+                    'employees.id'
+                )
+
+                ->leftJoin(
+                    'positions',
+                    'mission_employees.position_id',
+                    '=',
+                    'positions.id'
+                )
+
+                ->leftJoin(
+                    'provinces',
+                    'missions.province_id',
+                    '=',
+                    'provinces.id'
+                )
+
+                // Ministry
+                ->where(
+                    'missions.ministry_id',
+                    $ministry->id
+                )
+
+                // Soft delete
+                ->whereNull(
+                    'missions.deleted_at'
+                )
+                ->select([
+                    'missions.id',
+                    'missions.ministry_id',
+                    'missions.legal_number',
+                    'missions.legal_date',
+                    'missions.description',
+                    'missions.province_id',
+                    'missions.start_date',
+                    'missions.end_date',
+                    'missions.days_count',
+                    'missions.nights_count',
+                    'missions.mission_type',
+                    'missions.program_id',
+                    'missions.program_sub_id',
+                    'missions.cluster_id',
+
+                    'provinces.name as province_name',
+
+                    'mission_employees.employee_title',
+                    'mission_employees.employee_id as mission_employee_id',
+                    'mission_employees.mission_id as mission_employee_mission_id',
+                    'mission_employees.employee_id',
+                    'mission_employees.position_id',
+                    'mission_employees.level_name',
+                    'mission_employees.travel_allowance',
+                    'mission_employees.unexpected_budget',
+                    'mission_employees.pocket_money',
+                    'mission_employees.total_pocket_money',
+                    'mission_employees.meal_money',
+                    'mission_employees.total_meal_money',
+                    'mission_employees.accommodation_money',
+                    'mission_employees.total_accommodation_money',
+                    'mission_employees.assign_budget',
+                    'mission_employees.total',
+
+                    'employees.name_kh',
+                    'employees.name_latin',
+                    'employees.account_number',
+                    'employees.id_number',
+                    'employees.created_at',
+
+                    'positions.name as position_name',
+                ]);
+            // ==========================================================
+            // 4. Selected missions
+            //
+            // If missions were selected, export ONLY those missions.
+            // Do not apply the default unpaid filter.
+            // ==========================================================
+
+            if (!empty($selectedMissionIds)) {
+
+                $query->whereIn(
+                    'missions.id',
+                    $selectedMissionIds
+                );
+            } else {
+
+                // ======================================================
+                // 5. No selected missions
+                //
+                // Use normal filters.
+                // ======================================================
+
+                // ------------------------------------------------------
+                // Payment Status
+                // ------------------------------------------------------
+
+                $cboTodo = $request->input('cboTodo');
+
+                if ($cboTodo == 2) {
+
+                    // Unpaid
+                    $query->where(
+                        'missions.payment_is_archived',
+                        1
+                    );
+                } elseif ($cboTodo == 3) {
+
+                    // Paid
+                    $query->where(
+                        'missions.payment_is_archived',
+                        2
+                    );
+                } else {
+
+                    // Default
+                    $query->where(
+                        'missions.payment_is_archived',
+                        1
+                    );
+                }
+
+                // ------------------------------------------------------
+                // Mission Type
+                // ------------------------------------------------------
+
+                $missionType =
+                    $request->input(
+                        'cboMissionType',
+                        2
+                    );
+
+                if ($missionType == 2) {
+
+                    // Local
+                    $query->where(
+                        'missions.mission_type_is_archived',
+                        1
+                    );
+                } elseif ($missionType == 3) {
+
+                    // Abroad
+                    $query->where(
+                        'missions.mission_type_is_archived',
+                        2
+                    );
+                }
+
+                // ------------------------------------------------------
+                // Leader / Employee
+                // ------------------------------------------------------
+
+                if ($request->filled('cboName')) {
+
+                    $query->where(
+                        'missions.leader_id',
+                        $request->input('cboName')
+                    );
+                }
+
+                // ------------------------------------------------------
+                // Province
+                // ------------------------------------------------------
+
+                if ($request->filled('cboProvince')) {
+
+                    $query->where(
+                        'missions.province_id',
+                        $request->input('cboProvince')
+                    );
+                }
+
+                // ------------------------------------------------------
+                // Start Date
+                // ------------------------------------------------------
+
+                if ($request->filled('start_date')) {
+
+                    $query->whereDate(
+                        'missions.start_date',
+                        '>=',
+                        $request->input('start_date')
+                    );
+                }
+
+                // ------------------------------------------------------
+                // End Date
+                // ------------------------------------------------------
+
+                if ($request->filled('end_date')) {
+
+                    $query->whereDate(
+                        'missions.end_date',
+                        '<=',
+                        $request->input('end_date')
+                    );
+                }
+            }
+
+            // ==========================================================
+            // 6. Order
+            // ==========================================================
+
+            $query->orderBy(
+                'missions.created_at',
+                'ASC'
+            );
+
+            // ==========================================================
+            // 7. Get data
+            // ==========================================================
+
+            $rows = $query->get();
+
+            // ==========================================================
+            // 8. Group by mission ID
+            // ==========================================================
+
+            $data = $rows->groupBy('id');
+
+            // ==========================================================
+            // 9. Log
+            // ==========================================================
+
+            Log::info('Mission Export', [
+
+                'ministry_id' =>
+                $ministry->id,
+
+                'selected_mission_ids' =>
+                $selectedMissionIds,
+
+                'cboTodo' =>
+                $request->input('cboTodo'),
+
+                'mission_type' =>
+                $request->input('cboMissionType'),
+
+                'province' =>
+                $request->input('cboProvince'),
+
+                'employee' =>
+                $request->input('cboName'),
+
+                'start_date' =>
+                $request->input('start_date'),
+
+                'end_date' =>
+                $request->input('end_date'),
+
+                'row_count' =>
+                $rows->count(),
+
+                'mission_count' =>
+                $data->count(),
+            ]);
+
+            // ==========================================================
+            // 10. No data
+            // ==========================================================
+
+            if ($data->isEmpty()) {
+
+                flash()
+                    ->translate('en')
+                    ->option('timeout', 2000)
+                    ->error(
+                        'មិនមានទិន្នន័យសម្រាប់បង្ហាញទេ!',
+                        'បញ្ហា'
+                    )
+                    ->flash();
+
+                return redirect()
+                    ->route(
+                        'missions.index',
+                        $params
+                    );
+            }
+
+            // ==========================================================
+            // 11. Export Excel
+            // ==========================================================
+
+            $export = new MissionExport(
+                $data,
+                $ministry->id
+            );
+
+            return $export->export($request);
+        } catch (\Throwable $e) {
+
+            Log::error(
+                'Mission Export Error: ' .
+                    $e->getMessage(),
+                [
+                    'trace' =>
+                    $e->getTraceAsString(),
+
+                    'request' =>
+                    $request->all(),
+
+                    'params' =>
+                    $params,
+                ]
+            );
+
+            flash()
+                ->translate('en')
+                ->option('timeout', 2000)
+                ->error(
+                    'បញ្ហាក្នុងការនាំចេញទិន្នន័យ: ' .
+                        $e->getMessage(),
+                    'បញ្ហា'
+                )
+                ->flash();
+
+            return redirect()
+                ->route(
+                    'missions.index',
+                    $params
+                );
+        }
     }
 }

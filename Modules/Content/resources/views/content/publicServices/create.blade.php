@@ -56,8 +56,31 @@
                             <div class="col-md-6">
                                 <div class="form-group mb-3">
                                     <label>{{ __('forms.service.code') }}</label>
-                                    <input type="text" class="form-control" name="service_code" required
+                                    <input type="text" class="form-control" name="service_code"
                                         data-pristine-required-message="{{ __('messages.required') }}" />
+                                </div>
+                            </div>
+
+                            <div class="col-lg-6 col-md-6">
+                                <div class="form-group mb-3">
+                                    <label for="cboAccountSub" class="form-label font-size-13 text-muted">
+                                        {{ __('forms.sub.account') }}
+                                    </label>
+                                    <select class="form-select" id="cboAccountSub" name="cboAccountSub" required
+                                        data-pristine-required-message="{{ __('messages.required') }}">
+
+                                        <option value="">{{ __('forms.search...') }}</option>
+
+                                        @foreach ($accountSub as $item)
+                                            <option value="{{ $item->no }}">
+                                                {{ $item->no . ' - ' . $item->name }}
+                                            </option>
+                                        @endforeach
+
+                                    </select>
+                                    @error('cboAccountSub')
+                                        <div class="pristine-error text-help">{{ $message }}</div>
+                                    @enderror
                                 </div>
                             </div>
 
@@ -133,7 +156,7 @@
                                 </div>
                             </div>
 
-                             <div class="col-md-6">
+                            <div class="col-md-6">
                                 <div class="form-group mb-3">
                                     <label>{{ __('forms.percentage.pfm') }}</label>
                                     <input type="text" class="form-control" name="percentage_pfm" min="0"

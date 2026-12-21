@@ -32,10 +32,11 @@
                         @csrf
 
                         <div class="row">
-                            <div class="col-lg-4 col-md-6">
+                            <!-- Header Expense Type -->
+                            <div class="col-lg-3 col-md-6">
                                 <div class="form-group mb-3">
                                     <label for="cboHeaderExpenseType"
-                                        class="form-label text-muted">{{ __('forms.expense.type') }}</label>
+                                        class="form-label text-muted">{{ __('forms.header.expense.type') }}</label>
                                     <select id="cboHeaderExpenseType" class="form-select" name="cboHeaderExpenseType"
                                         required data-pristine-required-message="{{ __('messages.required') }}">
                                         <option value="">{{ __('forms.search...') }}</option>
@@ -49,7 +50,8 @@
                                 </div>
                             </div>
 
-                            <div class="col-lg-4 col-md-6">
+                            <!-- Expense Type -->
+                            <div class="col-lg-3 col-md-6">
                                 <div class="form-group mb-3">
                                     <label for="cboExpenseType"
                                         class="form-label text-muted">{{ __('forms.expense.type') }}</label>
@@ -66,15 +68,29 @@
                                 </div>
                             </div>
 
-                            <div class="col-lg-4 col-md-6">
+                            <!-- Payment Voucher Number (Select + Skip Toggle) -->
+                            <div class="col-lg-3 col-md-6">
                                 <div class="form-group mb-3">
-                                    <label for="cboPaymentVoucherNumber" class="form-label font-size-13 text-muted">
-                                        {{ __('forms.payment.voucher') }}
-                                    </label>
+                                    <div class="d-flex justify-content-between align-items-center mb-1">
+                                        <label for="cboPaymentVoucherNumber"
+                                            class="form-label font-size-13 text-muted mb-0">
+                                            {{ __('forms.payment.voucher') }}
+                                        </label>
+                                        <div class="form-check form-switch mb-0">
+                                            <input class="form-check-input" type="checkbox" role="switch"
+                                                id="skipPaymentVoucher" style="cursor: pointer;"
+                                                {{ empty($module->payment_voucher_number) ? 'checked' : '' }}>
+                                            <label class="form-check-label font-size-12 text-muted" for="skipPaymentVoucher"
+                                                style="cursor: pointer;">
+                                                រំលង / មិនបញ្ចូលលេខ
+                                            </label>
+                                        </div>
+                                    </div>
+
                                     <select id="cboPaymentVoucherNumber" class="form-select" name="cboPaymentVoucherNumber"
-                                        required
                                         data-old="{{ old('cboPaymentVoucherNumber', $module->payment_voucher_number ?? '') }}"
-                                        data-pristine-required-message="{{ __('messages.required') }}">
+                                        data-pristine-required-message="{{ __('messages.required') }}"
+                                        {{ empty($module->payment_voucher_number) ? 'disabled' : 'required' }}>
                                         <option value="">{{ __('forms.search...') }}</option>
                                     </select>
 
@@ -84,7 +100,39 @@
                                 </div>
                             </div>
 
-                            <div class="col-lg-4 col-md-6">
+                            <!-- Legal Number (Select + Skip Toggle) -->
+                            <div class="col-lg-3 col-md-6">
+                                <div class="form-group mb-3">
+                                    <div class="d-flex justify-content-between align-items-center mb-1">
+                                        <label for="cboLegalNumber" class="form-label font-size-13 text-muted mb-0">
+                                            {{ __('forms.legal.number') }}
+                                        </label>
+                                        <div class="form-check form-switch mb-0">
+                                            <input class="form-check-input" type="checkbox" role="switch"
+                                                id="skipLegalNumber" style="cursor: pointer;"
+                                                {{ empty($module->legal_number) ? 'checked' : '' }}>
+                                            <label class="form-check-label font-size-12 text-muted" for="skipLegalNumber"
+                                                style="cursor: pointer;">
+                                                រំលង / មិនបញ្ចូលលេខ
+                                            </label>
+                                        </div>
+                                    </div>
+
+                                    <select id="cboLegalNumber" class="form-select" name="legalNumber"
+                                        data-old="{{ old('legalNumber', $module->legal_number ?? '') }}"
+                                        data-pristine-required-message="{{ __('messages.required') }}"
+                                        {{ empty($module->legal_number) ? 'disabled' : 'required' }}>
+                                        <option value="">{{ __('forms.search...') }}</option>
+                                    </select>
+
+                                    @error('legalNumber')
+                                        <div class="pristine-error text-help">{{ $message }}</div>
+                                    @enderror
+                                </div>
+                            </div>
+
+                            <!-- Legal Name -->
+                            <div class="col-lg-3 col-md-6">
                                 <div class="form-group mb-3">
                                     <label>{{ __('forms.legal.name') }}</label>
                                     <input data-pristine-required-message="{{ __('messages.required') }}" type="text"
@@ -94,7 +142,7 @@
                             </div>
 
                             <!-- Temporary ID Field -->
-                            <div class="col-lg-4 col-md-6">
+                            <div class="col-lg-3 col-md-6">
                                 <div class="form-group mb-3">
                                     <div class="d-flex justify-content-between align-items-center mb-1">
                                         <label for="cboTemporaryId"
@@ -111,7 +159,6 @@
                                     </div>
                                     <div class="input-group">
                                         <span class="input-group-text bg-light text-muted">#</span>
-                                        <!-- Removed static 'required' from input attributes -->
                                         <input data-pristine-required-message="{{ __('messages.required') }}"
                                             value="{{ old('cboTemporaryId', $module->temporary_id) }}" type="text"
                                             class="form-control" id="cboTemporaryId"
@@ -122,7 +169,7 @@
                             </div>
 
                             <!-- Day Number Field -->
-                            <div class="col-lg-4 col-md-6">
+                            <div class="col-lg-3 col-md-6">
                                 <div class="form-group mb-3">
                                     <div class="d-flex justify-content-between align-items-center mb-1">
                                         <label for="cbodayOfNumber"
@@ -137,7 +184,6 @@
                                             </label>
                                         </div>
                                     </div>
-                                    <!-- Removed static 'required' from input attributes -->
                                     <input data-pristine-required-message="{{ __('messages.required') }}"
                                         data-pristine-min-message="លំដាប់ ត្រូវតែធំជាងសូន្យ"
                                         data-pristine-integer-message="លំដាប់ ត្រូវតែលេខ"
@@ -149,7 +195,8 @@
                                 </div>
                             </div>
 
-                            <div class="col-lg-4 col-md-6">
+                            <!-- Program -->
+                            <div class="col-lg-3 col-md-6">
                                 <div class="form-group mb-3">
                                     <label for="cboProgram" class="form-label font-size-13 text-muted">
                                         {{ __('forms.program') }}
@@ -170,7 +217,8 @@
                                 </div>
                             </div>
 
-                            <div class="col-lg-4 col-md-6">
+                            <!-- Program Sub -->
+                            <div class="col-lg-3 col-md-6">
                                 <div class="form-group mb-3">
                                     <label for="cboProgramSub" class="form-label font-size-13 text-muted">
                                         {{ __('forms.program.sub') }}
@@ -186,7 +234,8 @@
                                 </div>
                             </div>
 
-                            <div class="col-lg-4 col-md-6">
+                            <!-- Cluster -->
+                            <div class="col-lg-3 col-md-6">
                                 <div class="form-group mb-3">
                                     <label for="cboCluster" class="form-label font-size-13 text-muted">
                                         {{ __('forms.cluster') }}
@@ -201,7 +250,8 @@
                                 </div>
                             </div>
 
-                            <div class="col-lg-4 col-md-6">
+                            <!-- Sub Account -->
+                            <div class="col-lg-3 col-md-6">
                                 <div class="form-group mb-3">
                                     <label for="cboSubAccount"
                                         class="form-label font-size-13 text-muted">{{ __('forms.sub.account') }}</label>
@@ -220,7 +270,8 @@
                                 </div>
                             </div>
 
-                            <div class="col-xl-4 col-md-6">
+                            <!-- Budget -->
+                            <div class="col-lg-3 col-md-6">
                                 <div class="form-group mb-3">
                                     <label for="budget">{{ __('forms.budget') }}</label>
                                     <input type="number" min="0" name="budget" id="budget" required
@@ -232,7 +283,8 @@
                                 </div>
                             </div>
 
-                            <div class="col-lg-4 col-md-6">
+                            <!-- Transaction Date -->
+                            <div class="col-lg-3 col-md-6">
                                 <div class="form-group mb-3">
                                     <label for="transactionDate" class="form-label">{{ __('forms.select_date') }}</label>
                                     <input type="text" id="transactionDate" name="transactionDate"
@@ -243,20 +295,22 @@
                                 </div>
                             </div>
 
-                            <div class="col-lg-4 col-md-6">
+                            <!-- Request Date -->
+                            <div class="col-lg-3 col-md-6">
                                 <div class="form-group mb-3">
                                     <label for="requestDate" class="form-label">{{ __('forms.select_date') }}</label>
                                     <input type="text" id="requestDate" name="requestDate" class="form-control"
-                                        value="{{ old('date', $module->request_date) }}"
+                                        value="{{ old('requestDate', $module->request_date) }}"
                                         placeholder="{{ __('forms.select_request_date') }}" required
                                         data-pristine-required-message="{{ __('messages.required') }}" />
-                                    @error('date')
+                                    @error('requestDate')
                                         <div class="pristine-error text-help">{{ $message }}</div>
                                     @enderror
                                 </div>
                             </div>
                         </div>
 
+                        <!-- Description -->
                         <div class="col-md-12">
                             <div class="form-group mb-3">
                                 <label for="vDescription">{{ __('forms.document.description') }}</label>
@@ -476,38 +530,18 @@
 
     <script>
         document.addEventListener('DOMContentLoaded', function() {
-            const programEl = document.getElementById('cboProgram');
-            if (programEl) {
-                new Choices(programEl, {
-                    searchEnabled: true,
-                    itemSelectText: '',
-                    placeholder: true,
-                    placeholderValue: 'ស្វែងរក...',
-                    shouldSort: false
-                });
-            }
-
-            const subAccountEl = document.getElementById('cboSubAccount');
-            if (subAccountEl) {
-                new Choices(subAccountEl, {
-                    searchEnabled: true,
-                    itemSelectText: '',
-                    placeholder: true,
-                    placeholderValue: 'ស្វែងរក...',
-                    shouldSort: false
-                });
-            }
-
-            const expenseTypeEl = document.getElementById('cboExpenseType');
-            if (expenseTypeEl) {
-                new Choices(expenseTypeEl, {
-                    searchEnabled: true,
-                    itemSelectText: '',
-                    placeholder: true,
-                    placeholderValue: 'ស្វែងរក...',
-                    shouldSort: false
-                });
-            }
+            ['cboHeaderExpenseType', 'cboProgram', 'cboSubAccount', 'cboExpenseType'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) {
+                    new Choices(el, {
+                        searchEnabled: true,
+                        itemSelectText: '',
+                        placeholder: true,
+                        placeholderValue: 'ស្វែងរក...',
+                        shouldSort: false
+                    });
+                }
+            });
         });
     </script>
 
@@ -598,7 +632,6 @@
 
             if (programId) {
                 handleProgramChangeForProgramSub(programId, oldProgramSubId);
-
                 if (oldProgramSubId) {
                     handleProgramSubChangeForCluster(oldProgramSubId, oldClusterId);
                 }
@@ -618,144 +651,255 @@
 
     <script>
         document.addEventListener('DOMContentLoaded', function() {
-            let legalChoices = initChoices('#cboPaymentVoucherNumber');
-
-            function initChoices(selector) {
-                return new Choices(selector, {
-                    searchEnabled: true,
-                    itemSelectText: '',
-                    placeholder: true,
-                    placeholderValue: "ស្វែងរក...",
-                    shouldSort: false
-                });
-            }
-
-            function resetSelect(selector) {
-                $(selector).html(`<option value="">ស្វែងរក...</option>`);
-            }
-
-            function resetChoices(selector, instance) {
-                instance.destroy();
-                return initChoices(selector);
-            }
-
-            function loadLegalNumber(expenseTypeId, selectedId = null) {
-                resetSelect('#cboPaymentVoucherNumber');
-                legalChoices = resetChoices('#cboPaymentVoucherNumber', legalChoices);
-
-                if (!expenseTypeId) return;
-
-                $.ajax({
-                    url: "{{ route('budgetMandate.edit.expense_type_id') }}",
-                    type: "GET",
-                    data: {
-                        expense_type_id: expenseTypeId,
-                        selected_id: selectedId
-                    },
-                    success: function(html) {
-                        $('#cboPaymentVoucherNumber').html(html);
-                        legalChoices = resetChoices('#cboPaymentVoucherNumber', legalChoices);
-                    }
-                });
-            }
-
-            const expenseTypeId = $('#cboExpenseType').val();
-            const oldLegalId = $('#cboPaymentVoucherNumber').data('old');
-
-            if (expenseTypeId) {
-                loadLegalNumber(expenseTypeId, oldLegalId);
-            }
-
-            $('#cboExpenseType').on('change', function() {
-                loadLegalNumber($(this).val());
-            });
-        });
-    </script>
-
-    <script>
-        document.addEventListener('DOMContentLoaded', function() {
             const form = document.getElementById('pristine-valid-example');
             if (!form) return;
 
-            const pristine = new Pristine(form, {
+            const pristineConfig = {
                 classTo: 'form-group',
                 errorClass: 'has-danger',
                 successClass: 'has-success',
                 errorTextParent: 'form-group',
                 errorTextTag: 'div',
                 errorTextClass: 'text-danger mt-1'
+            };
+
+            let pristine = new Pristine(form, pristineConfig);
+
+            const rebuildPristine = () => {
+                if (pristine && typeof pristine.destroy === 'function') {
+                    pristine.destroy();
+                }
+                form.querySelectorAll('.pristine-error').forEach(el => el.remove());
+                pristine = new Pristine(form, pristineConfig);
+            };
+
+            // ==========================================
+            // 1. CHOICES.JS FOR VOUCHER & LEGAL NUMBER
+            // ==========================================
+            const initChoices = (selector) => {
+                const el = document.querySelector(selector);
+                if (!el) return null;
+                return new Choices(el, {
+                    searchEnabled: true,
+                    itemSelectText: '',
+                    placeholder: true,
+                    placeholderValue: "ស្វែងរក...",
+                    shouldSort: false
+                });
+            };
+
+            let voucherChoices = initChoices('#cboPaymentVoucherNumber');
+            let legalChoices = initChoices('#cboLegalNumber');
+
+            const voucherEl = document.getElementById('cboPaymentVoucherNumber');
+            const skipVoucherCheckbox = document.getElementById('skipPaymentVoucher');
+
+            const legalEl = document.getElementById('cboLegalNumber');
+            const skipLegalCheckbox = document.getElementById('skipLegalNumber');
+
+            function applyChoicesSkipState(checkbox, selectEl, choicesInstance) {
+                if (!checkbox || !selectEl || !choicesInstance) return;
+                const group = selectEl.closest('.form-group');
+                const choicesInner = selectEl.closest('.choices')?.querySelector('.choices__inner');
+
+                if (checkbox.checked) {
+                    choicesInstance.removeActiveItems();
+                    selectEl.value = '';
+                    selectEl.disabled = true;
+                    selectEl.removeAttribute('required');
+                    selectEl.removeAttribute('data-pristine-required-message');
+                    choicesInstance.disable();
+
+                    if (choicesInner) {
+                        choicesInner.style.setProperty('background-color', '#d1e7dd', 'important');
+                        choicesInner.style.setProperty('border-color', '#198754', 'important');
+                    }
+                    if (group) {
+                        group.classList.remove('has-danger');
+                        group.classList.add('has-success');
+                    }
+                } else {
+                    selectEl.disabled = false;
+                    selectEl.setAttribute('required', 'required');
+                    selectEl.setAttribute('data-pristine-required-message', "{{ __('messages.required') }}");
+                    choicesInstance.enable();
+
+                    if (choicesInner) {
+                        choicesInner.style.removeProperty('background-color');
+                        choicesInner.style.removeProperty('border-color');
+                    }
+                    if (group) {
+                        group.classList.remove('has-success');
+                    }
+                }
+            }
+
+            function loadVoucherAndLegal(expenseTypeId, selectedVoucher = null, selectedLegal = null) {
+                if (voucherChoices) voucherChoices.destroy();
+                if (legalChoices) legalChoices.destroy();
+
+                $('#cboPaymentVoucherNumber').html(`<option value="">ស្វែងរក...</option>`);
+                $('#cboLegalNumber').html(`<option value="">ស្វែងរក...</option>`);
+
+                voucherChoices = initChoices('#cboPaymentVoucherNumber');
+                legalChoices = initChoices('#cboLegalNumber');
+
+                if (!expenseTypeId) {
+                    applyChoicesSkipState(skipVoucherCheckbox, voucherEl, voucherChoices);
+                    applyChoicesSkipState(skipLegalCheckbox, legalEl, legalChoices);
+                    return;
+                }
+
+                $.ajax({
+                    url: "{{ route('budgetMandate.edit.expense_type_id') }}",
+                    type: "GET",
+                    dataType: "json",
+                    data: {
+                        ministry_id: @json($ministry->id ?? decode_params($params)),
+                        expense_type_id: expenseTypeId,
+                        selected_voucher: selectedVoucher,
+                        selected_legal: selectedLegal
+                    },
+                    success: function(res) {
+                        if (voucherChoices) voucherChoices.destroy();
+                        if (legalChoices) legalChoices.destroy();
+
+                        if (typeof res === 'string') {
+                            $('#cboPaymentVoucherNumber').html(res);
+                        } else {
+                            $('#cboPaymentVoucherNumber').html(res.vouchers_html ||
+                                '<option value="">ស្វែងរក...</option>');
+                            $('#cboLegalNumber').html(res.legal_numbers_html ||
+                                '<option value="">ស្វែងរក...</option>');
+                        }
+
+                        voucherChoices = initChoices('#cboPaymentVoucherNumber');
+                        legalChoices = initChoices('#cboLegalNumber');
+
+                        applyChoicesSkipState(skipVoucherCheckbox, voucherEl, voucherChoices);
+                        applyChoicesSkipState(skipLegalCheckbox, legalEl, legalChoices);
+                        rebuildPristine();
+                    }
+                });
+            }
+
+            const initialExpenseTypeId = $('#cboExpenseType').val();
+            const oldVoucherVal = $('#cboPaymentVoucherNumber').data('old');
+            const oldLegalVal = $('#cboLegalNumber').data('old');
+
+            if (initialExpenseTypeId) {
+                loadVoucherAndLegal(initialExpenseTypeId, oldVoucherVal, oldLegalVal);
+            } else {
+                applyChoicesSkipState(skipVoucherCheckbox, voucherEl, voucherChoices);
+                applyChoicesSkipState(skipLegalCheckbox, legalEl, legalChoices);
+            }
+
+            $('#cboExpenseType').on('change', function() {
+                loadVoucherAndLegal($(this).val());
             });
 
-            const fields = [{
+            skipVoucherCheckbox?.addEventListener('change', function() {
+                applyChoicesSkipState(skipVoucherCheckbox, voucherEl, voucherChoices);
+                rebuildPristine();
+            });
+
+            skipLegalCheckbox?.addEventListener('change', function() {
+                applyChoicesSkipState(skipLegalCheckbox, legalEl, legalChoices);
+                rebuildPristine();
+            });
+
+            // ==========================================
+            // 2. INPUT SKIP FIELDS (TEMP ID & DAY NUMBER)
+            // ==========================================
+            const inputFields = [{
                     checkbox: document.getElementById('skipTemporaryId'),
                     input: document.getElementById('cboTemporaryId')
                 },
                 {
                     checkbox: document.getElementById('skipDayNumber'),
-                    input: document.getElementById('cbodayOfNumber')
+                    input: document.getElementById('cbodayOfNumber'),
+                    min: '1'
                 }
             ];
 
-            fields.forEach(field => {
-                const checkbox = field.checkbox;
-                const input = field.input;
-
-                if (!checkbox || !input) return;
-
-                pristine.addValidator(
+            function applyInputSkipState(field) {
+                const {
+                    checkbox,
                     input,
-                    function(value) {
-                        if (checkbox.checked) return true;
-                        return value !== null && value !== undefined && value.trim() !== '';
-                    },
-                    input.getAttribute('data-pristine-required-message') ||
-                    '{{ __('messages.required') }}',
-                    1,
-                    false
-                );
+                    min
+                } = field;
+                if (!checkbox || !input) return;
+                const group = input.closest('.form-group');
 
-                function toggle() {
-                    const group = input.closest('.form-group');
+                if (checkbox.checked) {
+                    input.disabled = true;
+                    input.value = '';
+                    input.removeAttribute('required');
+                    input.removeAttribute('min');
+                    input.removeAttribute('data-pristine-required-message');
 
-                    if (checkbox.checked) {
-                        input.disabled = true;
-                        input.value = '';
-
-                        input.classList.add('border-success', 'bg-success-subtle');
-                        if (group) {
-                            group.classList.remove('has-danger');
-                            group.classList.add('has-success');
-                        }
-                    } else {
-                        input.disabled = false;
-
-                        input.classList.remove('border-success', 'bg-success-subtle');
-                        if (group) {
-                            group.classList.remove('has-success', 'has-danger');
-                        }
+                    input.classList.add('border-success', 'bg-success-subtle');
+                    if (group) {
+                        group.classList.remove('has-danger');
+                        group.classList.add('has-success');
                     }
+                } else {
+                    input.disabled = false;
+                    input.setAttribute('required', 'required');
+                    input.setAttribute('data-pristine-required-message', "{{ __('messages.required') }}");
+                    if (min) input.setAttribute('min', min);
 
-                    pristine.reset();
+                    input.classList.remove('border-success', 'bg-success-subtle');
+                    if (group) {
+                        group.classList.remove('has-success', 'has-danger');
+                    }
                 }
+            }
 
-                toggle();
-                checkbox.addEventListener('change', toggle);
+            inputFields.forEach(field => {
+                if (!field.checkbox || !field.input) return;
+                applyInputSkipState(field);
+                field.checkbox.addEventListener('change', function() {
+                    applyInputSkipState(field);
+                    rebuildPristine();
+                });
             });
 
-            form.addEventListener('submit', function(e) {
-                const valid = pristine.validate();
+            rebuildPristine();
 
+            // ==========================================
+            // 3. FORM SUBMIT GATEKEEPER
+            // ==========================================
+            form.addEventListener('submit', function(e) {
+                e.preventDefault();
+
+                applyChoicesSkipState(skipVoucherCheckbox, voucherEl, voucherChoices);
+                applyChoicesSkipState(skipLegalCheckbox, legalEl, legalChoices);
+                inputFields.forEach(applyInputSkipState);
+                rebuildPristine();
+
+                const valid = pristine.validate();
                 if (!valid) {
-                    e.preventDefault();
                     return false;
                 }
 
-                fields.forEach(field => {
-                    if (field.input && field.input.disabled) {
+                // Re-enable skipped elements with empty values so Laravel receives null
+                if (skipVoucherCheckbox?.checked && voucherEl) {
+                    voucherEl.disabled = false;
+                    voucherEl.value = '';
+                }
+                if (skipLegalCheckbox?.checked && legalEl) {
+                    legalEl.disabled = false;
+                    legalEl.value = '';
+                }
+                inputFields.forEach(field => {
+                    if (field.checkbox?.checked && field.input) {
                         field.input.disabled = false;
                         field.input.value = '';
                     }
                 });
+
+                HTMLFormElement.prototype.submit.call(form);
             });
         });
     </script>

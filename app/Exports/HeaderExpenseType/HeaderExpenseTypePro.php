@@ -1,14 +1,13 @@
 <?php
 
-namespace App\Exports;
-
+namespace App\Exports\HeaderExpenseType;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use PhpOffice\PhpSpreadsheet\Style\Alignment;
 use PhpOffice\PhpSpreadsheet\Style\Border;
 use Illuminate\Http\Request;
 
-class HeaderExpenseTypeCashAdvance
+class HeaderExpenseTypePro
 {
     protected $data;
     protected $ministryId;
@@ -36,8 +35,7 @@ class HeaderExpenseTypeCashAdvance
             'G1' => 'ប្រភេទ',
             'H1' => 'បរិយាយ',
             'I1' => 'ប្រភេទចំណាយ',
-            'J1' => 'ជុំ',
-            'K1' => 'ទឹកប្រាក់',
+            'J1' => 'ទឹកប្រាក់',
         ];
 
         foreach ($headers as $cell => $text) {
@@ -56,8 +54,7 @@ class HeaderExpenseTypeCashAdvance
             $sheet->setCellValue('G' . $row, $item->type_name);
             $sheet->setCellValue('H' . $row, $item->txtDescription);
             $sheet->setCellValue('I' . $row, $item->header_expense_name);
-            $sheet->setCellValue('J' . $row, $item->allocation_rounds);
-            $sheet->setCellValue('K' . $row, $item->allocation_amount);
+            $sheet->setCellValue('J' . $row, $item->allocation_amount);
 
             $row++;
         }
@@ -68,7 +65,7 @@ class HeaderExpenseTypeCashAdvance
         }
 
         // Stream Excel Download
-        $fileName = 'header_expense_cash_advance_' . date('Y_m_d_His') . '.xlsx';
+        $fileName = 'header_expense_procurement_' . date('Y_m_d_His') . '.xlsx';
         $writer = new Xlsx($spreadsheet);
 
         return response()->streamDownload(function () use ($writer) {

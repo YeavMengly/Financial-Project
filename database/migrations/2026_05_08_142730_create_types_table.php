@@ -58,6 +58,14 @@ return new class extends Migration
                 'created_at'        => $now,
                 'updated_at'        => $now,
             ],
+            
+            [
+                'code' => '7',
+                'number_type' => 'ប្រភេទ៧',
+                'name' => 'ចំណូលមិនមែនសារពើពន្ធ',
+                'created_at'        => $now,
+                'updated_at'        => $now,
+            ],
         ]);
     }
 

@@ -19,6 +19,10 @@ Route::controller(BudgetVoucherController::class)->group(function () {
     Route::get('voucher/{params}/restore/{id}', 'restore')->name('budgetVoucher.restore');
 
     Route::get('voucher/{params}/export', 'export')->name('budgetVoucher.export');
+    Route::get('voucher/{params}/exportGeneral', 'exportGeneral')->name('budgetVoucher.exportGeneral');
+    Route::get('voucher/{params}/exportProcurement', 'exportProcurement')->name('budgetVoucher.exportProcurement');
+    Route::get('voucher/{params}/exportImprestFund', 'exportImprestFund')->name('budgetVoucher.exportImprestFund');
+    Route::get('voucher/{params}/exportADVPV', 'exportADVPC')->name('budgetVoucher.exportADVPC');
 
     Route::get('voucher/{params}/get-early-balance', 'getEarlyBalance')
         ->name('budgetVoucher.getEarlyBalance');
@@ -39,4 +43,6 @@ Route::controller(BudgetVoucherController::class)->group(function () {
     // Route::get('voucher/edit-by-expense/legal-number', 'editByExpenseId')->name('budgetVoucher.edit.expense_type_id');
 
     Route::get('voucher/get-legal-date',  'getLegalDate')->name('budgetVoucher.getLegalDate');
+    Route::get('/budget-voucher/{params}/check-allocation-limit', 'checkAllocationLimit')->name('budgetVoucher.checkAllocationLimit');
+    Route::get('/budget-voucher/{params}/checkEdit-allocation-limit', 'checkEditAllocationLimit')->name('budgetVoucher.checkEditAllocationLimit');
 });

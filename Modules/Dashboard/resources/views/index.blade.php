@@ -142,6 +142,7 @@
             </div>
         </div>
     </div>
+
     <div class="row">
         <div class="col-12">
             <div class="card">
@@ -174,752 +175,713 @@
             </div>
         </div>
     </div>
+
     {{-- Main Production --}}
-    <div class="row">
-        <div class="col-xl-2 col-md-6">
-            <div class="card card-h-100">
-                <div class="card-body">
-                    <div class="row align-items-center">
-                        <div class="d-flex flex-wrap align-items-center mb-4 w-100">
-                            <span class="text-muted lh-4 d-block text-truncate">
-                                {{ __('tables.th.financeLaw') }}
-                            </span>
-                            <div class="ms-auto">
-                                <button type="button" class="btn btn-soft-primary btn-sm">
-                                    {{ $totalBeginVoucher }}
-                                </button>
-                            </div>
-                        </div>
-                        <div class="col-6">
-                            <span class="mb-3">
-                                <span class="counter-value" data-target="{{ $total_fin_law }}">
-                                    {{ number_format($total_fin_law) }} <span>រៀល</span>
-                                </span>
-                            </span>
-                        </div>
-                        <div class="col-6">
-                            <div id="mini-chart1" data-colors='["#5156be"]' class="apex-charts mb-2"></div>
-                        </div>
-                    </div>
-                    <div class="text-nowrap mt-2">
-                        <span class="badge bg-success-subtle text-success">
-                            {{ number_format($total_fin_law) }}
-                        </span>
-                    </div>
-                </div>
-            </div>
-        </div>
+    @if (hasPermission('beginVoucher.index') || hasPermission('budgetVoucher.index') || hasPermission('budgetMandate.index'))
+        <div class="row">
 
-        <div class="col-xl-2 col-md-6">
-            <div class="card card-h-100">
-                <div class="card-body">
-                    <div class="row align-items-center">
-                        <div class="d-flex flex-wrap align-items-center mb-4 w-100">
-                            <span class="text-muted lh-4 d-block text-truncate">
-                                {{ __('tables.th.credit_movement') }}
-                            </span>
-                            <div class="ms-auto">
-                                <button type="button" class="btn btn-soft-primary btn-sm">
-                                    {{ $loanCount }}
-                                </button>
-                            </div>
-                        </div>
-                        <div class="col-6">
-                            <span class="mb-3">
-                                <span class="counter-value" data-target="{{ $total_total_increase }}">
-                                    {{ number_format($total_total_increase) }} <span>រៀល</span>
-                                </span>
-                            </span>
-                        </div>
-                        <div class="col-6">
-                            <div id="mini-chart2" data-colors='["#5156be"]' class="apex-charts mb-2"></div>
-                        </div>
-                    </div>
-                    <div class="text-nowrap">
-                        <span class="badge bg-success-subtle text-success">
-                            {{ number_format($total_total_increase) }}
-                        </span>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="col-xl-2 col-md-6">
-            <div class="card card-h-100">
-                <div class="card-body">
-                    <div class="row align-items-center">
-                        <div class="d-flex flex-wrap align-items-center mb-4 w-100">
-                            <span class="text-muted lh-4 d-block text-truncate">
-                                {{ __('tables.th.decrease') }}
-                            </span>
-                            <div class="ms-auto">
-                                <button type="button" class="btn btn-soft-primary btn-sm">
-                                    {{ $decreaseCount }}
-                                </button>
-                            </div>
-                        </div>
-                        <div class="col-6">
-                            <span class="mb-3">
-                                <span class="counter-value" data-target="{{ $total_decrease }}">
-                                    {{ number_format($total_decrease) }} <span>រៀល</span>
-                                </span>
-                            </span>
-                        </div>
-                        <div class="col-6">
-                            <div id="mini-chart2" data-colors='["#5156be"]' class="apex-charts mb-2"></div>
-                        </div>
-                    </div>
-                    <div class="text-nowrap">
-                        <span class="badge bg-success-subtle text-success">
-                            {{ number_format($total_decrease) }}
-                        </span>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="col-xl-2 col-md-6">
-            <div class="card card-h-100">
-                <div class="card-body">
-                    <div class="row align-items-center">
-                        <div class="d-flex flex-wrap align-items-center mb-4 w-100">
-                            <span class="text-muted lh-4 d-block text-truncate">
-                                {{ __('tables.th.editorial') }}
-                            </span>
-                            <div class="ms-auto">
-                                <button type="button" class="btn btn-soft-primary btn-sm">
-                                    {{ $editorialCount }}
-                                </button>
-                            </div>
-                        </div>
-                        <div class="col-6">
-                            <span class="mb-3">
-                                <span class="counter-value" data-target="{{ $total_editorial }}">
-                                    {{ number_format($total_editorial) }} <span>រៀល</span>
-                                </span>
-                            </span>
-                        </div>
-                        <div class="col-6">
-                            <div id="mini-chart2" data-colors='["#5156be"]' class="apex-charts mb-2"></div>
-                        </div>
-                    </div>
-                    <div class="text-nowrap">
-                        <span class="badge bg-success-subtle text-success">
-                            {{ number_format($total_editorial) }}
-                        </span>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        {{-- @props([
-            'titleOne' => __('tables.th.decrease'),
-            'countOne' => $decreaseCount,
-            'totalOne' => $total_decrease,
-            'chartIdOne' => 'mini-chart-1',
-            'titleTwo' => __('tables.th.editorial'),
-            'countTwo' => $editorialCount,
-            'totalTwo' => $total_editorial,
-            'chartIdTwo' => 'mini-chart-2',
-            'unit' => 'រៀល',
-            'colClass' => 'col-xl-3 col-md-6',
-        ]) --}}
-
-        {{-- <div class="{{ $colClass }}">
-            <div class="card card-h-100">
-                <div class="card-body">
-                    <!-- Segmented Pill Switcher -->
-                    <ul class="nav nav-pills nav-justified bg-light rounded p-1 mb-3" role="tablist">
-                        <li class="nav-item" role="presentation">
-                            <button class="nav-link active btn-sm py-1 font-size-13 fw-semibold" data-bs-toggle="pill"
-                                data-bs-target="#pane-{{ $chartIdOne }}" type="button" role="tab">
-                                {{ $titleOne }}
-                            </button>
-                        </li>
-                        <li class="nav-item" role="presentation">
-                            <button class="nav-link btn-sm py-1 font-size-13 fw-semibold" data-bs-toggle="pill"
-                                data-bs-target="#pane-{{ $chartIdTwo }}" type="button" role="tab">
-                                {{ $titleTwo }}
-                            </button>
-                        </li>
-                    </ul>
-
-                    <!-- Tab Content -->
-                    <div class="tab-content">
-                        <!-- Option 1: Decrease Pane -->
-                        <div class="tab-pane fade show active" id="pane-{{ $chartIdOne }}" role="tabpanel">
-                            <div class="row align-items-center">
-                                <div class="d-flex flex-wrap align-items-center mb-3 w-100">
-                                    <span class="text-muted lh-4 d-block text-truncate">
-                                        {{ $titleOne }}
-                                    </span>
-                                    <div class="ms-auto">
-                                        <button type="button" class="btn btn-soft-primary btn-sm">
-                                            {{ is_numeric($countOne) ? number_format($countOne) : $countOne }}
-                                        </button>
-                                    </div>
-                                </div>
-                                <div class="col-6">
-                                    <span class="mb-3 d-block">
-                                        <span class="counter-value font-size-18 fw-semibold"
-                                            data-target="{{ $totalOne }}">
-                                            {{ is_numeric($totalOne) ? number_format($totalOne) : $totalOne }}
-                                        </span> <span class="font-size-12 text-muted">{{ $unit }}</span>
-                                    </span>
-                                </div>
-                                <div class="col-6">
-                                    <div id="{{ $chartIdOne }}" data-colors='["#5156be"]' class="apex-charts mb-2">
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="text-nowrap">
-                                <span class="badge bg-success-subtle text-success">
-                                    {{ is_numeric($totalOne) ? number_format($totalOne) : $totalOne }}
-                                </span>
-                            </div>
-                        </div>
-
-                        <!-- Option 2: Editorial Pane -->
-                        <div class="tab-pane fade" id="pane-{{ $chartIdTwo }}" role="tabpanel">
-                            <div class="row align-items-center">
-                                <div class="d-flex flex-wrap align-items-center mb-3 w-100">
-                                    <span class="text-muted lh-4 d-block text-truncate">
-                                        {{ $titleTwo }}
-                                    </span>
-                                    <div class="ms-auto">
-                                        <button type="button" class="btn btn-soft-primary btn-sm">
-                                            {{ is_numeric($countTwo) ? number_format($countTwo) : $countTwo }}
-                                        </button>
-                                    </div>
-                                </div>
-                                <div class="col-6">
-                                    <span class="mb-3 d-block">
-                                        <span class="counter-value font-size-18 fw-semibold"
-                                            data-target="{{ $totalTwo }}">
-                                            {{ is_numeric($totalTwo) ? number_format($totalTwo) : $totalTwo }}
-                                        </span> <span class="font-size-12 text-muted">{{ $unit }}</span>
-                                    </span>
-                                </div>
-                                <div class="col-6">
-                                    <div id="{{ $chartIdTwo }}" data-colors='["#5156be"]' class="apex-charts mb-2">
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="text-nowrap">
-                                <span class="badge bg-success-subtle text-success">
-                                    {{ is_numeric($totalTwo) ? number_format($totalTwo) : $totalTwo }}
-                                </span>
-                            </div>
-                        </div>
-                    </div>
-
-                </div>
-            </div>
-        </div> --}}
-
-        <div class="col-xl-2 col-md-6">
-            <div class="card card-h-100">
-                <div class="card-body">
-                    <div class="row align-items-center">
-                        <div class="d-flex flex-wrap align-items-center mb-4 w-100">
-                            <span class="text-muted lh-4 d-block text-truncate">
-                                {{ __('tables.th.new_credit_status') }}
-                            </span>
-                            <div class="ms-auto">
-                                <button type="button" class="btn btn-soft-primary btn-sm">
-                                    {{ $loanCount }}
-                                </button>
-                            </div>
-                        </div>
-                        <div class="col-6">
-                            <span class="mb-3">
-                                <span class="counter-value" data-target="{{ $total_new_credit_status }}">
-                                    {{ number_format($total_new_credit_status) }} <span>រៀល</span>
-                                </span>
-                            </span>
-                        </div>
-                        <div class="col-6">
-                            <div id="mini-chart9" data-colors='["#5156be"]' class="apex-charts mb-2"></div>
-                        </div>
-                    </div>
-                    <div class="text-nowrap">
-                        <span class="badge bg-success-subtle text-success">
-                            {{ number_format($total_total_increase) }}
-                        </span>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <div class="col-xl-2 col-md-6">
-            <div class="card card-h-100">
-                <div class="card-body">
-                    <div class="row align-items-center">
-                        <div class="d-flex flex-wrap align-items-center mb-4 w-100">
-                            <span class="text-muted lh-4 d-block text-truncate">
-                                {{ __('tables.th.deadline_balance') }}
-                            </span>
-                            <div class="ms-auto">
-                                <button type="button" class="btn btn-soft-primary btn-sm">
-                                    {{ $totalBeginVoucher }}
-                                </button>
-                            </div>
-                        </div>
-                        <div class="col-6">
-                            <span class="mb-3">
-                                <span class="counter-value" data-target="{{ $total_deadline_balance }}">
-                                    {{ number_format($total_deadline_balance) }} <span>រៀល</span>
-                                </span>
-                            </span>
-                        </div>
-                        <div class="col-6">
-                            <div id="mini-chart3" data-colors='["#5156be"]' class="apex-charts mb-2"></div>
-                        </div>
-                    </div>
-                    <div class="text-nowrap">
-                        <span class="badge bg-danger-subtle text-danger">
-                            {{ number_format($total_deadline_balance) }}
-                        </span>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <div class="col-xl-2 col-md-6">
-            <div class="card card-h-100">
-                <div class="card-body">
-                    <div class="row align-items-center">
-                        <div class="col-6 d-flex">
-                            <div class="col-12">
-                                <span class="text-muted lh-4 d-block text-truncate">
-                                    {{ __('tables.th.law_average') }}
-                                </span>
-                                <span class="mb-3">
-                                    <span class="counter-value" data-target="{{ $law_average_percent }}">
-                                        {{ number_format($law_average_percent, 2) }} %
-                                    </span>
-                                </span>
-                                <div class="card-body">
-                                    <span class="mb-3">
-                                        <div id="mini-chart4" data-colors='["#5156be"]' class="apex-charts mb-2"></div>
-                                    </span>
-                                </div>
-                            </div>
-                            <div class="col-12">
-                                <span class="text-muted lh-4 d-block text-truncate">
-                                    {{ __('tables.th.law_correction') }}
-                                </span>
-                                <span class="mb-3">
-                                    <span class="counter-value" data-target="{{ $law_correction_percent }}">
-                                        {{ number_format($law_correction_percent, 2) }} %
-                                    </span>
-                                </span>
-                                <div class="card-body">
-                                    <span class="mb-3">
-                                        <div id="mini-chart5" data-colors='["#5156be"]' class="apex-charts mb-2"></div>
-                                    </span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-6 text-nowrap d-flex">
-                        <div class="col-12">
-                            <span class="badge bg-success-subtle text-success">
-                                {{ number_format($law_average_percent, 2) }} %
-                            </span>
-                        </div>
-                        <div class="col-12">
-                            <span class="badge bg-success-subtle text-success">
-                                {{ number_format($law_correction_percent, 2) }} %
-                            </span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-    <div class="row">
-        {{-- bar chart --}}
-        <div class="col-xl-6">
-            <div class="card">
-                <div class="card-body">
-                    <div id="bar_chart" data-colors='["#2ab57d"]' class="apex-charts" dir="ltr"></div>
-                </div>
-            </div>
-        </div>
-        <div class="col-xl-6">
-            <!-- card -->
-            <div class="card card-h-100">
-                <!-- card body -->
-                <div class="card-body">
-                    <div class="row align-items-center">
-                        <div class="col-sm">
-                            <div id="wallet-balance" data-colors='["#310ef5","#fae605","#d91b1b" ]' class="apex-charts">
-                            </div>
-                        </div>
-                        <div class="col-sm align-self-center">
-                            <div class="mt-4 mt-sm-0">
-                                <div>
-                                    <p class="mb-2">
-                                        <i class="mdi mdi-circle align-middle font-size-10 me-2"
-                                            style="color:#310ef5"></i>
-                                        {{ __('tables.th.financeLaw') }}
-                                    </p>
-                                    <h6>
-                                        <span class="text-muted font-size-14 fw-normal">
-                                            {{ number_format($total_fin_law) }} រៀល
-                                        </span>
-                                    </h6>
-                                </div>
-                                <div class="mt-4 pt-2">
-                                    <p class="mb-2">
-                                        <i class="mdi mdi-circle align-middle font-size-10 me-2"
-                                            style="color:#fae605"></i>
-                                        បាន/កំពុង {{ __('tables.th.apply') }}
-                                    </p>
-                                    <h6>
-                                        <span class="text-muted font-size-14 fw-normal">
-                                            {{ number_format($total_deadline_balance) }} រៀល
-                                        </span>
-                                    </h6>
-                                </div>
-                                <div class="mt-4 pt-2">
-                                    <p class="mb-2">
-                                        <i class="mdi mdi-circle align-middle font-size-10 me-2"
-                                            style="color:#d91b1b"></i>
-                                        {{ __('tables.th.deadline_balance') }}
-                                    </p>
-                                    <h6>
-                                        <span class="text-muted font-size-14 fw-normal">
-                                            {{ number_format($total_credit) }} រៀល
-                                        </span>
-                                    </h6>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <!-- end card -->
-        </div>
-    </div>
-    <div class="row">
-        {{-- Expense type --}}
-        <div class="col-xl-12">
-            <!-- card -->
-            <div class="card card-h-100">
-                <!-- card body -->
-                <div class="card-body">
-                    <div class="row align-items-center text-center">
-                        {{-- Advance Payment --}}
-                        <div class="col-sm align-self-center ">
-                            <div class="mt-4 mt-sm-0">
-                                <div>
-                                    <p class="mb-2">
-                                        <i class="mdi mdi-circle align-middle font-size-10 me-3"
-                                            style="color:#1fad12"></i>
-                                        <span class="me-3">{{ __('menus.advance.payment') }}</span>
-                                        <button type="button"
-                                            class="btn btn-soft-primary btn-sm first-letter: mb-3 tooltip-btn"
-                                            data-tooltip="ស្នើរសុំ">
-                                            {{ $totalCountAdvance }}
-                                        </button>
-                                        {{-- <button type="button" class="btn btn-soft-danger btn-sm mb-3 tooltip-btn"
-                                            data-tooltip="ទូទាត់">
-                                            {{ $totalCountPayment }}
-                                        </button> --}}
-                                    </p>
-                                    <h6>
-                                        <span class="text-muted font-size-14 fw-normal">
-                                            {{ number_format($advance_Payment) }} រៀល
-                                        </span>
-                                    </h6>
-                                </div>
-                                <div class="mt-10 pt-2">
-                                    <p class="mb-2">
-                                        <i class="mdi mdi-circle align-middle font-size-12 me-3"
-                                            style="color:#f6ff00"></i>
-                                        <span class="me-3">{{ __('menus.payment') }}</span>
-                                        <button type="button" class="btn btn-soft-primary btn-sm mb-3 tooltip-btn"
-                                            data-tooltip="ទូទាត់">
-                                            {{ $totalCountPayment }}
-                                        </button>
-                                    </p>
-                                    <h6>
-                                        <span class="text-muted font-size-14 fw-normal">
-                                            {{ number_format($payment) }} រៀល
-                                        </span>
-                                    </h6>
-                                </div>
-                            </div>
-                            <div class="col-sm align-self-center mt-5">
-                                {{-- expense_Record --}}
-                                <div class="mt-4 mt-sm-0">
-                                    <div>
-                                        <p class="mb-2">
-                                            <i class="mdi mdi-circle align-middle font-size-10 me-3"
-                                                style="color:#fa2314"></i>
-                                            <span class="me-3">{{ __('menus.direct.payment') }}</span>
-                                            <button type="button"
-                                                class="btn btn-soft-primary btn-sm first-letter: mb-3 tooltip-btn"
-                                                data-tooltip="ស្នើរសុំ">
-                                                {{ $totalCountExpenseR }}
-                                            </button>
-                                            {{-- <button type="button" class="btn btn-soft-danger btn-sm mb-3 tooltip-btn"
-                                                data-tooltip="ទូទាត់">
-                                                {{ $totalCountPaymentD }}
-                                            </button> --}}
-                                        </p>
-                                        <h6>
-                                            <span class="text-muted font-size-14 fw-normal">
-                                                {{ number_format($expense_Record) }} រៀល
-                                            </span>
-                                        </h6>
-                                    </div>
-                                    <div class="mt-10 pt-2">
-                                        <p class="mb-2">
-                                            <i class="mdi mdi-circle align-middle font-size-10 me-3"
-                                                style="color:#00fff2"></i>
-                                            <span class="me-3">{{ __('menus.payment') }}</span>
-                                            <button type="button" class="btn btn-soft-primary btn-sm mb-3 tooltip-btn"
-                                                data-tooltip="ទូទាត់">
-                                                {{ $totalCountPaymentD }}
-                                            </button>
-                                        </p>
-                                        <h6>
-                                            <span class="text-muted font-size-14 fw-normal">
-                                                {{ number_format($payment_Deadline) }} រៀល
-                                            </span>
-                                        </h6>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="col-sm">
-                            <div id="Expense-Type"
-                                data-colors='["#1fad12" ,"#f6ff00","#fa2314","#00fff2","#faad14","#2200ff","#fa14fa","#65203e"]'
-                                class="apex-charts">
-                            </div>
-                        </div>
-                        {{-- Guarantee --}}
-                        <div class="col-sm align-self-center">
-                            <div class="mt-4 mt-sm-0">
-                                <div>
-                                    <p class="mb-2">
-                                        <i class="mdi mdi-circle align-middle font-size-10 me-3"
-                                            style="color:#faad14"></i>
-                                        <span class="me-3">{{ __('menus.expenditure.guarantee') }}</span>
-                                        <button type="button"
-                                            class="btn btn-soft-primary btn-sm first-letter: mb-3 tooltip-btn"
-                                            data-tooltip="ស្នើរសុំ">
-                                            {{ $totalCountArch }}
-                                        </button>
-                                        {{-- <button type="button" class="btn btn-soft-danger btn-sm mb-3 tooltip-btn"
-                                            data-tooltip="ទូទាត់">
-                                            {{ $totalCountDir }}
-                                        </button> --}}
-                                    </p>
-                                    <h6>
-                                        <span class="text-muted font-size-14 fw-normal">
-                                            {{ number_format($expenditure_Guarantee) }} រៀល
-                                        </span>
-                                    </h6>
-                                </div>
-                                <div class="mt-10 pt-2">
-                                    <p class="mb-2">
-                                        <i class="mdi mdi-circle align-middle font-size-10 me-3"
-                                            style="color:#2200ff"></i>
-                                        <span class="me-3">{{ __('menus.payment') }}</span>
-                                        <button type="button" class="btn btn-soft-primary btn-sm mb-3 tooltip-btn"
-                                            data-tooltip="ទូទាត់">
-                                            {{ $totalCountDir }}
-                                        </button>
-                                    </p>
-                                    <h6>
-                                        <span class="text-muted font-size-14 fw-normal">
-                                            {{ number_format($direct_Payment) }} រៀល
-                                        </span>
-                                    </h6>
-                                </div>
-                            </div>
-                            {{-- procurement --}}
-                            <div class="col-sm align-self-center mt-5">
-                                <div class="mt-4 mt-sm-0">
-                                    <div>
-                                        <p class="mb-2">
-                                            <i class="mdi mdi-circle align-middle font-size-10 me-3"
-                                                style="color:#fa14fa"></i>
-                                            <span class="me-3">{{ __('menus.expenditure.procurement') }}</span>
-                                            <button type="button"
-                                                class="btn btn-soft-primary btn-sm first-letter: mb-3 tooltip-btn"
-                                                data-tooltip="ស្នើរសុំ">
-                                                {{ $totalCountPro }}
-                                            </button>
-                                            {{-- <button type="button" class="btn btn-soft-danger btn-sm mb-3 tooltip-btn"
-                                                data-tooltip="ទូទាត់">
-                                                {{ $totalCountExp }}
-                                            </button> --}}
-                                        </p>
-                                        <h6>
-                                            <span class="text-muted font-size-14 fw-normal">
-                                                {{ number_format($procurement) }} រៀល
-                                            </span>
-                                        </h6>
-                                    </div>
-                                    <div class="mt-10 pt-2">
-                                        <p class="mb-2">
-                                            <i class="mdi mdi-circle align-middle font-size-10 me-3"
-                                                style="color:#65203e"></i>
-                                            <span class="me-3">{{ __('menus.payment') }}</span>
-                                            <button type="button" class="btn btn-soft-primary btn-sm mb-3 tooltip-btn"
-                                                data-tooltip="ទូទាត់">
-                                                {{ $totalCountExp }}
-                                            </button>
-                                        </p>
-                                        <h6>
-                                            <span class="text-muted font-size-14 fw-normal">
-                                                {{ number_format($expenditure_Procurement) }} រៀល
-                                            </span>
-                                        </h6>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <!-- end card -->
-        </div>
-    </div>
-    {{-- Program Data Info --}}
-    <div class="row">
-        @foreach ($programs as $program)
-            <div class="col-xl-3 col-lg-4 col-md-6 program-card" style="cursor:pointer"
-                data-program-id="{{ $program->id }}"
-                data-program-title="{{ __('menus.content.program') }} {{ $program->no }}">
-                <div class="card card-h-100 shadow-sm border-1 ">
+            <div class="col-xl-2 col-md-6">
+                <div class="card card-h-100">
                     <div class="card-body">
-                        <div class="d-flex align-items-center mb-3">
-                            <div class="text-truncate">
-                                <div class="text-muted small">{{ __('menus.content.program') }}
-                                    <span>{{ $program->no }}</span>
+                        <div class="row align-items-center">
+                            <div class="d-flex flex-wrap align-items-center mb-4 w-100">
+                                <span class="text-muted lh-4 d-block text-truncate">
+                                    {{ __('tables.th.financeLaw') }}
+                                </span>
+                                <div class="ms-auto">
+                                    <button type="button" class="btn btn-soft-primary btn-sm">
+                                        {{ $totalBeginVoucher }}
+                                    </button>
                                 </div>
                             </div>
-                            <div class="ms-auto">
-                                <button type="button" class="btn btn-soft-info btn-sm js-count-btn">
-                                    {{ $program->total_records }}
-                                </button>
-                                <button type="button" class="btn btn-soft-primary btn-sm js-count-btn tooltip-btn"
-                                    data-tooltip="ស្នើរសុំ">
-                                    {{ $program->total_record_voucher }}
-                                </button>
-                                <button type="button" class="btn btn-soft-danger btn-sm tooltip-btn"
-                                    data-tooltip="ទូទាត់">
-                                    {{ $program->total_record_mandate }}
-                                </button>
+                            <div class="col-6">
+                                <span class="mb-3">
+                                    <span class="counter-value" data-target="{{ $total_fin_law }}">
+                                        {{ number_format($total_fin_law) }} <span>រៀល</span>
+                                    </span>
+                                </span>
+                            </div>
+                            <div class="col-6">
+                                <div id="mini-chart1" data-colors='["#5156be"]' class="apex-charts mb-2"></div>
                             </div>
                         </div>
-                        <div class="row text-center g-2">
-                            <div class="col-4 border-end">
-                                <span class="text-muted font-size-12 d-block">ច្បាប់ហិរញ្ញវត្ថុ</span>
-                                <span
-                                    class="counter-value mb-0 text-primary">{{ number_format($program->fin_law) }}</span>
-                                <small class="text-muted">រៀល</small>
-                            </div>
-                            <div class="col-4 border-end">
-                                <span class="text-muted font-size-12 d-block">អនុវត្ត</span>
-                                <span class="counter-value mb-0 text-success">{{ number_format($program->apply) }}</span>
-                                <small class="text-muted">រៀល</small>
-                            </div>
-                            <div class="col-4">
-                                <span class="text-muted font-size-12 d-block">នៅសល់</span>
-                                <span class="counter-value mb-0 text-danger">{{ number_format($program->credit) }}</span>
-                                <small class="text-muted">រៀល</small>
-                            </div>
+                        <div class="text-nowrap mt-2">
+                            <span class="badge bg-success-subtle text-success">
+                                {{ number_format($total_fin_law) }}
+                            </span>
                         </div>
-                        <div class="mt-3 text-center">
-                            <small class="text-muted d-block">
-                                អនុវត្ត: <strong>{{ number_format($program->percent, 2) }}%</strong>
-                            </small>
-                        </div>
-                        <span class="badge bg-success-subtle text-success" role="button" style="cursor:pointer;">
-                            Click to view details
-                        </span>
                     </div>
                 </div>
             </div>
-        @endforeach
-    </div>
-    {{-- chapter ,account --}}
-    <div class="row">
-        <div class="card">
-            <form id="chFilter" class="card-header align-items-center d-flex" method="GET"
-                action="{{ url()->current() }}">
-                <div class="flex-shrink-0">
-                    <select class="form-select-sm" name="chapterLabels" id="chapterLabels">
-                        <option selected="">ជំពូក</option>
-                        @foreach ($chapterLabels as $ch)
-                            <option value="{{ $ch }}" {{ request('chapterLabels') == $ch ? 'selected' : '' }}>
-                                {{ $ch }}
-                            </option>
-                        @endforeach
-                    </select>
-                </div>
-            </form>
-            <div class="card-body">
-                <div class=" " data-simplebar style="max-height: 380px;">
-                    <div class="table-responsive table-scroll">
-                        <table class="table table-bordered table-striped table-hover align-middle  ">
-                            <thead class=" text-center table-light sticky-header">
-                                <tr>
-                                    <th>{{ __('tables.th.account') }}</th>
-                                    <th>{{ __('tables.th.fin_law') }}</th>
-                                    <th>{{ __('tables.th.deadline_balance') }}</th>
-                                    <th>{{ __('tables.th.remaining_credit') }}</th>
-                                    <th>ភាគរយ %</th>
-                                    <th>បន្ថែម</th>
-                                </tr>
-                            </thead>
-                            <tbody id="tableBody">
-                                @forelse ($accounts as $acc)
-                                    <tr data-chapter="{{ $acc->no }}">
-                                        <td class="text-center">{{ $acc->no }}</td>
-                                        <td class="text-end">{{ number_format($acc->fin_law) }} ៛</td>
-                                        <td class="text-end">{{ number_format($acc->deadline_balance) }} ៛</td>
-                                        <td class="text-end">{{ number_format($acc->credit) }} ៛</td>
-                                        <td class="text-end">{{ number_format($acc->percent, 2) }} %</td>
-                                        <td>
-                                            <div class="dropdown text-center account-card"
-                                                data-account-id="{{ $acc->id }}"
-                                                data-account-title="គណនី {{ $acc->no }}">
-                                                <a class="text-muted dropdown-toggle font-size-15" role="button"
-                                                    data-bs-toggle="dropdown" aria-haspopup="true">
-                                                    <i class="mdi mdi-dots-vertical"></i>
-                                                </a>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                @empty
-                                    <tr>
-                                        <td colspan="5" class="text-center text-muted">
-                                            No accounts found
-                                        </td>
-                                    </tr>
-                                @endforelse
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
-            <!-- end card body -->
-        </div>
-        <!-- end card -->
-    </div>
-    {{-- Duel :fual and oil --}}
-    <div class="row">
-        @php
-            $qtyFuelRemain = max(($qtyFuel ?? 0) - ($qtyFuelRelease ?? 0), 0);
-        @endphp
 
-        {{-- <div class="col-xl-3 col-md-6">
+            <div class="col-xl-2 col-md-6">
+                <div class="card card-h-100">
+                    <div class="card-body">
+                        <div class="row align-items-center">
+                            <div class="d-flex flex-wrap align-items-center mb-4 w-100">
+                                <span class="text-muted lh-4 d-block text-truncate">
+                                    {{ __('tables.th.credit_movement') }}
+                                </span>
+                                <div class="ms-auto">
+                                    <button type="button" class="btn btn-soft-primary btn-sm">
+                                        {{ $loanCount }}
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <span class="mb-3">
+                                    <span class="counter-value" data-target="{{ $total_total_increase }}">
+                                        {{ number_format($total_total_increase) }} <span>រៀល</span>
+                                    </span>
+                                </span>
+                            </div>
+                            <div class="col-6">
+                                <div id="mini-chart2" data-colors='["#5156be"]' class="apex-charts mb-2"></div>
+                            </div>
+                        </div>
+                        <div class="text-nowrap">
+                            <span class="badge bg-success-subtle text-success">
+                                {{ number_format($total_total_increase) }}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-xl-2 col-md-6">
+                <div class="card card-h-100">
+                    <div class="card-body">
+                        <div class="row align-items-center">
+                            <div class="d-flex flex-wrap align-items-center mb-4 w-100">
+                                <span class="text-muted lh-4 d-block text-truncate">
+                                    {{ __('tables.th.decrease') }}
+                                </span>
+                                <div class="ms-auto">
+                                    <button type="button" class="btn btn-soft-primary btn-sm">
+                                        {{ $decreaseCount }}
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <span class="mb-3">
+                                    <span class="counter-value" data-target="{{ $total_decrease }}">
+                                        {{ number_format($total_decrease) }} <span>រៀល</span>
+                                    </span>
+                                </span>
+                            </div>
+                            <div class="col-6">
+                                <div id="mini-chart2" data-colors='["#5156be"]' class="apex-charts mb-2"></div>
+                            </div>
+                        </div>
+                        <div class="text-nowrap">
+                            <span class="badge bg-success-subtle text-success">
+                                {{ number_format($total_decrease) }}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-xl-2 col-md-6">
+                <div class="card card-h-100">
+                    <div class="card-body">
+                        <div class="row align-items-center">
+                            <div class="d-flex flex-wrap align-items-center mb-4 w-100">
+                                <span class="text-muted lh-4 d-block text-truncate">
+                                    {{ __('tables.th.editorial') }}
+                                </span>
+                                <div class="ms-auto">
+                                    <button type="button" class="btn btn-soft-primary btn-sm">
+                                        {{ $editorialCount }}
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <span class="mb-3">
+                                    <span class="counter-value" data-target="{{ $total_editorial }}">
+                                        {{ number_format($total_editorial) }} <span>រៀល</span>
+                                    </span>
+                                </span>
+                            </div>
+                            <div class="col-6">
+                                <div id="mini-chart2" data-colors='["#5156be"]' class="apex-charts mb-2"></div>
+                            </div>
+                        </div>
+                        <div class="text-nowrap">
+                            <span class="badge bg-success-subtle text-success">
+                                {{ number_format($total_editorial) }}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-xl-2 col-md-6">
+                <div class="card card-h-100">
+                    <div class="card-body">
+                        <div class="row align-items-center">
+                            <div class="d-flex flex-wrap align-items-center mb-4 w-100">
+                                <span class="text-muted lh-4 d-block text-truncate">
+                                    {{ __('tables.th.new_credit_status') }}
+                                </span>
+                                <div class="ms-auto">
+                                    <button type="button" class="btn btn-soft-primary btn-sm">
+                                        {{ $loanCount }}
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <span class="mb-3">
+                                    <span class="counter-value" data-target="{{ $total_new_credit_status }}">
+                                        {{ number_format($total_new_credit_status) }} <span>រៀល</span>
+                                    </span>
+                                </span>
+                            </div>
+                            <div class="col-6">
+                                <div id="mini-chart9" data-colors='["#5156be"]' class="apex-charts mb-2"></div>
+                            </div>
+                        </div>
+                        <div class="text-nowrap">
+                            <span class="badge bg-success-subtle text-success">
+                                {{ number_format($total_total_increase) }}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-xl-2 col-md-6">
+                <div class="card card-h-100">
+                    <div class="card-body">
+                        <div class="row align-items-center">
+                            <div class="d-flex flex-wrap align-items-center mb-4 w-100">
+                                <span class="text-muted lh-4 d-block text-truncate">
+                                    {{ __('tables.th.deadline_balance') }}
+                                </span>
+                                <div class="ms-auto">
+                                    <button type="button" class="btn btn-soft-primary btn-sm">
+                                        {{ $totalBeginVoucher }}
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <span class="mb-3">
+                                    <span class="counter-value" data-target="{{ $total_deadline_balance }}">
+                                        {{ number_format($total_deadline_balance) }} <span>រៀល</span>
+                                    </span>
+                                </span>
+                            </div>
+                            <div class="col-6">
+                                <div id="mini-chart3" data-colors='["#5156be"]' class="apex-charts mb-2"></div>
+                            </div>
+                        </div>
+                        <div class="text-nowrap">
+                            <span class="badge bg-danger-subtle text-danger">
+                                {{ number_format($total_deadline_balance) }}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-xl-2 col-md-6">
+                <div class="card card-h-100">
+                    <div class="card-body">
+                        <div class="row align-items-center">
+                            <div class="col-6 d-flex">
+                                <div class="col-12">
+                                    <span class="text-muted lh-4 d-block text-truncate">
+                                        {{ __('tables.th.law_average') }}
+                                    </span>
+                                    <span class="mb-3">
+                                        <span class="counter-value" data-target="{{ $law_average_percent }}">
+                                            {{ number_format($law_average_percent, 2) }} %
+                                        </span>
+                                    </span>
+                                    <div class="card-body">
+                                        <span class="mb-3">
+                                            <div id="mini-chart4" data-colors='["#5156be"]' class="apex-charts mb-2">
+                                            </div>
+                                        </span>
+                                    </div>
+                                </div>
+                                <div class="col-12">
+                                    <span class="text-muted lh-4 d-block text-truncate">
+                                        {{ __('tables.th.law_correction') }}
+                                    </span>
+                                    <span class="mb-3">
+                                        <span class="counter-value" data-target="{{ $law_correction_percent }}">
+                                            {{ number_format($law_correction_percent, 2) }} %
+                                        </span>
+                                    </span>
+                                    <div class="card-body">
+                                        <span class="mb-3">
+                                            <div id="mini-chart5" data-colors='["#5156be"]' class="apex-charts mb-2">
+                                            </div>
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-6 text-nowrap d-flex">
+                            <div class="col-12">
+                                <span class="badge bg-success-subtle text-success">
+                                    {{ number_format($law_average_percent, 2) }} %
+                                </span>
+                            </div>
+                            <div class="col-12">
+                                <span class="badge bg-success-subtle text-success">
+                                    {{ number_format($law_correction_percent, 2) }} %
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    @endif
+    {{-- Header Expense Type --}}
+    @if (hasPermission('budgetAllocation.index'))
+        <div class="row">
+            @foreach ($expenseTypeCards as $card)
+                <div class="col-xl-2 col-md-6">
+                    <div class="card card-h-100">
+                        <div class="card-body">
+                            <div class="row align-items-center">
+                                <div class="d-flex flex-wrap align-items-center mb-4 w-100">
+                                    <span class="text-muted lh-4 d-block text-truncate" title="{{ $card->name_kh }}">
+                                        {{ $card->name_kh }}
+                                    </span>
+                                    <div class="ms-auto">
+                                        <button type="button" class="btn btn-soft-primary btn-sm">
+                                            {{ $card->total_count }}
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="col-6">
+                                    <span class="mb-3">
+                                        <span class="counter-value" data-target="{{ $card->total_amount }}">
+                                            {{ number_format($card->total_amount) }} <span>រៀល</span>
+                                        </span>
+                                    </span>
+                                </div>
+                                <div class="col-6">
+                                    <div id="mini-chart-expense-{{ $card->id }}" data-colors='["#5156be"]'
+                                        class="apex-charts mb-2"></div>
+                                </div>
+                            </div>
+                            <div class="text-nowrap">
+                                <span class="badge bg-danger-subtle text-danger">
+                                    {{ number_format($card->total_amount) }}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            @endforeach
+        </div>
+    @endif
+
+    @if (hasPermission('beginVoucher.index') || hasPermission('budgetVoucher.index') || hasPermission('budgetMandate.index'))
+        {{-- Bar Chart For Chapter and Fin-Law --}}
+        <div class="row">
+            {{-- bar chart --}}
+            <div class="col-xl-6">
+                <div class="card">
+                    <div class="card-body">
+                        <div id="bar_chart" data-colors='["#2ab57d"]' class="apex-charts" dir="ltr"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-xl-6">
+                <!-- card -->
+                <div class="card card-h-100">
+                    <!-- card body -->
+                    <div class="card-body">
+                        <div class="row align-items-center">
+                            <div class="col-sm">
+                                <div id="wallet-balance" data-colors='["#310ef5","#fae605","#d91b1b" ]'
+                                    class="apex-charts">
+                                </div>
+                            </div>
+                            <div class="col-sm align-self-center">
+                                <div class="mt-4 mt-sm-0">
+                                    <div>
+                                        <p class="mb-2">
+                                            <i class="mdi mdi-circle align-middle font-size-10 me-2"
+                                                style="color:#310ef5"></i>
+                                            {{ __('tables.th.financeLaw') }}
+                                        </p>
+                                        <h6>
+                                            <span class="text-muted font-size-14 fw-normal">
+                                                {{ number_format($total_fin_law) }} រៀល
+                                            </span>
+                                        </h6>
+                                    </div>
+                                    <div class="mt-4 pt-2">
+                                        <p class="mb-2">
+                                            <i class="mdi mdi-circle align-middle font-size-10 me-2"
+                                                style="color:#fae605"></i>
+                                            បាន/កំពុង {{ __('tables.th.apply') }}
+                                        </p>
+                                        <h6>
+                                            <span class="text-muted font-size-14 fw-normal">
+                                                {{ number_format($total_deadline_balance) }} រៀល
+                                            </span>
+                                        </h6>
+                                    </div>
+                                    <div class="mt-4 pt-2">
+                                        <p class="mb-2">
+                                            <i class="mdi mdi-circle align-middle font-size-10 me-2"
+                                                style="color:#d91b1b"></i>
+                                            {{ __('tables.th.deadline_balance') }}
+                                        </p>
+                                        <h6>
+                                            <span class="text-muted font-size-14 fw-normal">
+                                                {{ number_format($total_credit) }} រៀល
+                                            </span>
+                                        </h6>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <!-- end card -->
+            </div>
+        </div>
+
+        {{-- Bar Chart For ExpenseType --}}
+        <div class="row">
+            {{-- Expense type --}}
+            <div class="col-xl-12">
+                <!-- card -->
+                <div class="card card-h-100">
+                    <!-- card body -->
+                    <div class="card-body">
+                        <div class="row align-items-center text-center">
+                            {{-- Advance Payment --}}
+                            <div class="col-sm align-self-center ">
+                                <div class="mt-4 mt-sm-0">
+                                    <div>
+                                        <p class="mb-2">
+                                            <i class="mdi mdi-circle align-middle font-size-10 me-3"
+                                                style="color:#1fad12"></i>
+                                            <span class="me-3">{{ __('menus.advance.payment') }}</span>
+                                            <button type="button"
+                                                class="btn btn-soft-primary btn-sm first-letter: mb-3 tooltip-btn"
+                                                data-tooltip="ស្នើរសុំ">
+                                                {{ $totalCountAdvance }}
+                                            </button>
+                                            {{-- <button type="button" class="btn btn-soft-danger btn-sm mb-3 tooltip-btn"
+                                            data-tooltip="ទូទាត់">
+                                            {{ $totalCountPayment }}
+                                        </button> --}}
+                                        </p>
+                                        <h6>
+                                            <span class="text-muted font-size-14 fw-normal">
+                                                {{ number_format($advance_Payment) }} រៀល
+                                            </span>
+                                        </h6>
+                                    </div>
+                                    <div class="mt-10 pt-2">
+                                        <p class="mb-2">
+                                            <i class="mdi mdi-circle align-middle font-size-12 me-3"
+                                                style="color:#f6ff00"></i>
+                                            <span class="me-3">{{ __('menus.payment') }}</span>
+                                            <button type="button" class="btn btn-soft-primary btn-sm mb-3 tooltip-btn"
+                                                data-tooltip="ទូទាត់">
+                                                {{ $totalCountPayment }}
+                                            </button>
+                                        </p>
+                                        <h6>
+                                            <span class="text-muted font-size-14 fw-normal">
+                                                {{ number_format($payment) }} រៀល
+                                            </span>
+                                        </h6>
+                                    </div>
+                                </div>
+                                <div class="col-sm align-self-center mt-5">
+                                    {{-- expense_Record --}}
+                                    <div class="mt-4 mt-sm-0">
+                                        <div>
+                                            <p class="mb-2">
+                                                <i class="mdi mdi-circle align-middle font-size-10 me-3"
+                                                    style="color:#fa2314"></i>
+                                                <span class="me-3">{{ __('menus.direct.payment') }}</span>
+                                                <button type="button"
+                                                    class="btn btn-soft-primary btn-sm first-letter: mb-3 tooltip-btn"
+                                                    data-tooltip="ស្នើរសុំ">
+                                                    {{ $totalCountExpenseR }}
+                                                </button>
+                                                {{-- <button type="button" class="btn btn-soft-danger btn-sm mb-3 tooltip-btn"
+                                                data-tooltip="ទូទាត់">
+                                                {{ $totalCountPaymentD }}
+                                            </button> --}}
+                                            </p>
+                                            <h6>
+                                                <span class="text-muted font-size-14 fw-normal">
+                                                    {{ number_format($expense_Record) }} រៀល
+                                                </span>
+                                            </h6>
+                                        </div>
+                                        <div class="mt-10 pt-2">
+                                            <p class="mb-2">
+                                                <i class="mdi mdi-circle align-middle font-size-10 me-3"
+                                                    style="color:#00fff2"></i>
+                                                <span class="me-3">{{ __('menus.payment') }}</span>
+                                                <button type="button"
+                                                    class="btn btn-soft-primary btn-sm mb-3 tooltip-btn"
+                                                    data-tooltip="ទូទាត់">
+                                                    {{ $totalCountPaymentD }}
+                                                </button>
+                                            </p>
+                                            <h6>
+                                                <span class="text-muted font-size-14 fw-normal">
+                                                    {{ number_format($payment_Deadline) }} រៀល
+                                                </span>
+                                            </h6>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-sm">
+                                <div id="Expense-Type"
+                                    data-colors='["#1fad12" ,"#f6ff00","#fa2314","#00fff2","#faad14","#2200ff","#fa14fa","#65203e"]'
+                                    class="apex-charts">
+                                </div>
+                            </div>
+                            {{-- Guarantee --}}
+                            <div class="col-sm align-self-center">
+                                <div class="mt-4 mt-sm-0">
+                                    <div>
+                                        <p class="mb-2">
+                                            <i class="mdi mdi-circle align-middle font-size-10 me-3"
+                                                style="color:#faad14"></i>
+                                            <span class="me-3">{{ __('menus.expenditure.guarantee') }}</span>
+                                            <button type="button"
+                                                class="btn btn-soft-primary btn-sm first-letter: mb-3 tooltip-btn"
+                                                data-tooltip="ស្នើរសុំ">
+                                                {{ $totalCountArch }}
+                                            </button>
+                                            {{-- <button type="button" class="btn btn-soft-danger btn-sm mb-3 tooltip-btn"
+                                            data-tooltip="ទូទាត់">
+                                            {{ $totalCountDir }}
+                                        </button> --}}
+                                        </p>
+                                        <h6>
+                                            <span class="text-muted font-size-14 fw-normal">
+                                                {{ number_format($expenditure_Guarantee) }} រៀល
+                                            </span>
+                                        </h6>
+                                    </div>
+                                    <div class="mt-10 pt-2">
+                                        <p class="mb-2">
+                                            <i class="mdi mdi-circle align-middle font-size-10 me-3"
+                                                style="color:#2200ff"></i>
+                                            <span class="me-3">{{ __('menus.payment') }}</span>
+                                            <button type="button" class="btn btn-soft-primary btn-sm mb-3 tooltip-btn"
+                                                data-tooltip="ទូទាត់">
+                                                {{ $totalCountDir }}
+                                            </button>
+                                        </p>
+                                        <h6>
+                                            <span class="text-muted font-size-14 fw-normal">
+                                                {{ number_format($direct_Payment) }} រៀល
+                                            </span>
+                                        </h6>
+                                    </div>
+                                </div>
+                                {{-- procurement --}}
+                                <div class="col-sm align-self-center mt-5">
+                                    <div class="mt-4 mt-sm-0">
+                                        <div>
+                                            <p class="mb-2">
+                                                <i class="mdi mdi-circle align-middle font-size-10 me-3"
+                                                    style="color:#fa14fa"></i>
+                                                <span class="me-3">{{ __('menus.expenditure.procurement') }}</span>
+                                                <button type="button"
+                                                    class="btn btn-soft-primary btn-sm first-letter: mb-3 tooltip-btn"
+                                                    data-tooltip="ស្នើរសុំ">
+                                                    {{ $totalCountPro }}
+                                                </button>
+                                                {{-- <button type="button" class="btn btn-soft-danger btn-sm mb-3 tooltip-btn"
+                                                data-tooltip="ទូទាត់">
+                                                {{ $totalCountExp }}
+                                            </button> --}}
+                                            </p>
+                                            <h6>
+                                                <span class="text-muted font-size-14 fw-normal">
+                                                    {{ number_format($procurement) }} រៀល
+                                                </span>
+                                            </h6>
+                                        </div>
+                                        <div class="mt-10 pt-2">
+                                            <p class="mb-2">
+                                                <i class="mdi mdi-circle align-middle font-size-10 me-3"
+                                                    style="color:#65203e"></i>
+                                                <span class="me-3">{{ __('menus.payment') }}</span>
+                                                <button type="button"
+                                                    class="btn btn-soft-primary btn-sm mb-3 tooltip-btn"
+                                                    data-tooltip="ទូទាត់">
+                                                    {{ $totalCountExp }}
+                                                </button>
+                                            </p>
+                                            <h6>
+                                                <span class="text-muted font-size-14 fw-normal">
+                                                    {{ number_format($expenditure_Procurement) }} រៀល
+                                                </span>
+                                            </h6>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <!-- end card -->
+            </div>
+        </div>
+
+        {{-- Program Data Info --}}
+        <div class="row">
+            @foreach ($programs as $program)
+                <div class="col-xl-3 col-lg-4 col-md-6 program-card" style="cursor:pointer"
+                    data-program-id="{{ $program->id }}"
+                    data-program-title="{{ __('menus.content.program') }} {{ $program->no }}">
+                    <div class="card card-h-100 shadow-sm border-1 ">
+                        <div class="card-body">
+                            <div class="d-flex align-items-center mb-3">
+                                <div class="text-truncate">
+                                    <div class="text-muted small">{{ __('menus.content.program') }}
+                                        <span>{{ $program->no }}</span>
+                                    </div>
+                                </div>
+                                <div class="ms-auto">
+                                    <button type="button" class="btn btn-soft-info btn-sm js-count-btn">
+                                        {{ $program->total_records }}
+                                    </button>
+                                    <button type="button" class="btn btn-soft-primary btn-sm js-count-btn tooltip-btn"
+                                        data-tooltip="ស្នើរសុំ">
+                                        {{ $program->total_record_voucher }}
+                                    </button>
+                                    <button type="button" class="btn btn-soft-danger btn-sm tooltip-btn"
+                                        data-tooltip="ទូទាត់">
+                                        {{ $program->total_record_mandate }}
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="row text-center g-2">
+                                <div class="col-4 border-end">
+                                    <span class="text-muted font-size-12 d-block">ច្បាប់ហិរញ្ញវត្ថុ</span>
+                                    <span
+                                        class="counter-value mb-0 text-primary">{{ number_format($program->fin_law) }}</span>
+                                    <small class="text-muted">រៀល</small>
+                                </div>
+                                <div class="col-4 border-end">
+                                    <span class="text-muted font-size-12 d-block">អនុវត្ត</span>
+                                    <span
+                                        class="counter-value mb-0 text-success">{{ number_format($program->apply) }}</span>
+                                    <small class="text-muted">រៀល</small>
+                                </div>
+                                <div class="col-4">
+                                    <span class="text-muted font-size-12 d-block">នៅសល់</span>
+                                    <span
+                                        class="counter-value mb-0 text-danger">{{ number_format($program->credit) }}</span>
+                                    <small class="text-muted">រៀល</small>
+                                </div>
+                            </div>
+                            <div class="mt-3 text-center">
+                                <small class="text-muted d-block">
+                                    អនុវត្ត: <strong>{{ number_format($program->percent, 2) }}%</strong>
+                                </small>
+                            </div>
+                            <span class="badge bg-success-subtle text-success" role="button" style="cursor:pointer;">
+                                Click to view details
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            @endforeach
+        </div>
+
+        {{-- chapter ,account --}}
+        <div class="row">
+            <div class="card">
+                <form id="chFilter" class="card-header align-items-center d-flex" method="GET"
+                    action="{{ url()->current() }}">
+                    <div class="flex-shrink-0">
+                        <select class="form-select-sm" name="chapterLabels" id="chapterLabels">
+                            <option selected="">ជំពូក</option>
+                            @foreach ($chapterLabels as $ch)
+                                <option value="{{ $ch }}"
+                                    {{ request('chapterLabels') == $ch ? 'selected' : '' }}>
+                                    {{ $ch }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+                </form>
+                <div class="card-body">
+                    <div class=" " data-simplebar style="max-height: 380px;">
+                        <div class="table-responsive table-scroll">
+                            <table class="table table-bordered table-striped table-hover align-middle  ">
+                                <thead class=" text-center table-light sticky-header">
+                                    <tr>
+                                        <th>{{ __('tables.th.account') }}</th>
+                                        <th>{{ __('tables.th.fin_law') }}</th>
+                                        <th>{{ __('tables.th.deadline_balance') }}</th>
+                                        <th>{{ __('tables.th.remaining_credit') }}</th>
+                                        <th>ភាគរយ %</th>
+                                        <th>បន្ថែម</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tableBody">
+                                    @forelse ($accounts as $acc)
+                                        <tr data-chapter="{{ $acc->no }}">
+                                            <td class="text-center">{{ $acc->no }}</td>
+                                            <td class="text-end">{{ number_format($acc->fin_law) }} ៛</td>
+                                            <td class="text-end">{{ number_format($acc->deadline_balance) }} ៛</td>
+                                            <td class="text-end">{{ number_format($acc->credit) }} ៛</td>
+                                            <td class="text-end">{{ number_format($acc->percent, 2) }} %</td>
+                                            <td>
+                                                <div class="dropdown text-center account-card"
+                                                    data-account-id="{{ $acc->id }}"
+                                                    data-account-title="គណនី {{ $acc->no }}">
+                                                    <a class="text-muted dropdown-toggle font-size-15" role="button"
+                                                        data-bs-toggle="dropdown" aria-haspopup="true">
+                                                        <i class="mdi mdi-dots-vertical"></i>
+                                                    </a>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    @empty
+                                        <tr>
+                                            <td colspan="5" class="text-center text-muted">
+                                                No accounts found
+                                            </td>
+                                        </tr>
+                                    @endforelse
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                <!-- end card body -->
+            </div>
+            <!-- end card -->
+        </div>
+    @endif
+
+    {{-- Project --}}
+    @if (hasPermission('project.index'))
+        {{-- Duel :fual and oil --}}
+        <div class="row">
+            @php
+                $qtyFuelRemain = max(($qtyFuel ?? 0) - ($qtyFuelRelease ?? 0), 0);
+            @endphp
+
+            {{-- <div class="col-xl-3 col-md-6">
             <div class="card card-h-100">
                 <div class="card-body">
                     <div class="d-flex align-items-center mb-3">
@@ -976,100 +938,102 @@
                 </div>
             </div>
         </div> --}}
-        <div class="col-xl-3 col-md-6">
+            <div class="col-xl-3 col-md-6">
 
-            <div class="card card-h-100" style="cursor: pointer;" data-bs-toggle="modal"
-                data-bs-target="#fuelDetailModal">
+                <div class="card card-h-100" style="cursor: pointer;" data-bs-toggle="modal"
+                    data-bs-target="#fuelDetailModal">
 
-                <div class="card-body">
+                    <div class="card-body">
 
-                    <div class="d-flex align-items-center mb-3">
+                        <div class="d-flex align-items-center mb-3">
 
-                        <span class="text-muted lh-4 d-block text-truncate">
-                            ប្រេងសាំង
-                        </span>
+                            <span class="text-muted lh-4 d-block text-truncate">
+                                ប្រេងសាំង
+                            </span>
 
-                        <div class="ms-auto d-flex align-items-center gap-1">
+                            <div class="ms-auto d-flex align-items-center gap-1">
 
-                            <button type="button" class="btn btn-soft-primary btn-sm mb-3"
-                                onclick="event.stopPropagation()">
-                                {{ $totalFuel }}
-                            </button>
+                                <button type="button" class="btn btn-soft-primary btn-sm mb-3"
+                                    onclick="event.stopPropagation()">
+                                    {{ $totalFuel }}
+                                </button>
 
-                            <button type="button" class="btn btn-soft-danger btn-sm mb-3"
-                                onclick="event.stopPropagation()">
-                                {{ $totalFuelRelease }}
-                            </button>
+                                <button type="button" class="btn btn-soft-danger btn-sm mb-3"
+                                    onclick="event.stopPropagation()">
+                                    {{ $totalFuelRelease }}
+                                </button>
+
+                            </div>
 
                         </div>
 
-                    </div>
+                        <div class="row align-items-center">
 
-                    <div class="row align-items-center">
+                            <div class="col-12">
 
-                        <div class="col-12">
+                                <div class="row g-2">
 
-                            <div class="row g-2">
+                                    <div class="col-6">
 
-                                <div class="col-6">
+                                        <div class="p-2 rounded bg-success-subtle">
 
-                                    <div class="p-2 rounded bg-success-subtle">
+                                            <small class="text-muted d-block">
+                                                {{ __('menus.entry') }}
+                                            </small>
 
-                                        <small class="text-muted d-block">
-                                            {{ __('menus.entry') }}
-                                        </small>
+                                            <div class="fw-semibold">
 
-                                        <div class="fw-semibold">
+                                                {{ number_format($qtyFuel ?? 0) }}
 
-                                            {{ number_format($qtyFuel ?? 0) }}
+                                                <span class="text-muted">
+                                                    លីត្រ
+                                                </span>
 
-                                            <span class="text-muted">
-                                                លីត្រ
-                                            </span>
-
-                                        </div>
-
-                                    </div>
-
-                                </div>
-
-                                <div class="col-6">
-
-                                    <div class="p-2 rounded bg-danger-subtle">
-
-                                        <small class="text-muted d-block">
-                                            {{ __('menus.release') }}
-                                        </small>
-
-                                        <div class="fw-semibold">
-
-                                            {{ number_format($qtyFuelRelease ?? 0) }}
-
-                                            <span class="text-muted">
-                                                លីត្រ
-                                            </span>
+                                            </div>
 
                                         </div>
 
                                     </div>
 
-                                </div>
+                                    <div class="col-6">
 
-                                <div class="col-12">
+                                        <div class="p-2 rounded bg-danger-subtle">
 
-                                    <div class="p-2 rounded bg-primary-subtle">
+                                            <small class="text-muted d-block">
+                                                {{ __('menus.release') }}
+                                            </small>
 
-                                        <small class="text-muted d-block">
-                                            {{ __('menus.remain') }}
-                                        </small>
+                                            <div class="fw-semibold">
 
-                                        <div class="fw-semibold">
+                                                {{ number_format($qtyFuelRelease ?? 0) }}
 
-                                            {{ number_format($qtyFuelRemain ?? 0) }}
+                                                <span class="text-muted">
+                                                    លីត្រ
+                                                </span>
 
-                                            <span class="text-muted">
-                                                លីត្រ
-                                            </span>
+                                            </div>
+
+                                        </div>
+
+                                    </div>
+
+                                    <div class="col-12">
+
+                                        <div class="p-2 rounded bg-primary-subtle">
+
+                                            <small class="text-muted d-block">
+                                                {{ __('menus.remain') }}
+                                            </small>
+
+                                            <div class="fw-semibold">
+
+                                                {{ number_format($qtyFuelRemain ?? 0) }}
+
+                                                <span class="text-muted">
+                                                    លីត្រ
+                                                </span>
+
+                                            </div>
 
                                         </div>
 
@@ -1081,26 +1045,24 @@
 
                         </div>
 
-                    </div>
+                        <div class="text-nowrap mt-3">
 
-                    <div class="text-nowrap mt-3">
+                            <span class="badge bg-info-subtle text-info">
+                                Entry vs Release
+                            </span>
 
-                        <span class="badge bg-info-subtle text-info">
-                            Entry vs Release
-                        </span>
+                            <span class="ms-1 text-muted font-size-13">
+                                {{-- {{ $year }} --}}
+                            </span>
 
-                        <span class="ms-1 text-muted font-size-13">
-                            {{-- {{ $year }} --}}
-                        </span>
+                        </div>
 
                     </div>
 
                 </div>
 
             </div>
-
-        </div>
-        {{-- <div class="modal fade" id="fuelDetailModal" tabindex="-1" aria-labelledby="fuelDetailModalLabel"
+            {{-- <div class="modal fade" id="fuelDetailModal" tabindex="-1" aria-labelledby="fuelDetailModalLabel"
             aria-hidden="true">
 
             <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
@@ -1268,125 +1230,127 @@
             </div>
 
         </div> --}}
-        @php
-            $qtyDieselRemain = max(($qtyDiesel ?? 0) - ($qtyDieselRelease ?? 0), 0);
-        @endphp
+            @php
+                $qtyDieselRemain = max(($qtyDiesel ?? 0) - ($qtyDieselRelease ?? 0), 0);
+            @endphp
 
-        <div class="col-xl-3 col-md-6">
-            <div class="card card-h-100">
-                <div class="card-body">
-                    <div class="d-flex flex-wrap align-items-center mb-3 w-100">
-                        <span class="text-muted lh-4 d-block text-truncate">ប្រេងម៉ាស៊ូត</span>
-                        <div class="ms-auto d-flex align-items-center gap-1">
-                            <button type="button" class="btn btn-soft-primary btn-sm mb-3">
-                                {{ $totalDiesel }}
-                            </button>
-                            <button type="button" class="btn btn-soft-danger btn-sm mb-3">
-                                {{ $totalDieselRelease }}
-                            </button>
+            <div class="col-xl-3 col-md-6">
+                <div class="card card-h-100">
+                    <div class="card-body">
+                        <div class="d-flex flex-wrap align-items-center mb-3 w-100">
+                            <span class="text-muted lh-4 d-block text-truncate">ប្រេងម៉ាស៊ូត</span>
+                            <div class="ms-auto d-flex align-items-center gap-1">
+                                <button type="button" class="btn btn-soft-primary btn-sm mb-3">
+                                    {{ $totalDiesel }}
+                                </button>
+                                <button type="button" class="btn btn-soft-danger btn-sm mb-3">
+                                    {{ $totalDieselRelease }}
+                                </button>
+                            </div>
                         </div>
-                    </div>
-                    <div class="row align-items-center g-2">
-                        <div class="col-12">
-                            <div class="row g-2">
-                                <div class="col-6">
-                                    <div class="p-2 rounded bg-success-subtle">
-                                        <small class="text-muted d-block">{{ __('menus.entry') }}</small>
-                                        <div class="fw-semibold">
-                                            {{ number_format($qtyDiesel ?? 0) }} <span class="text-muted">លីត្រ</span>
+                        <div class="row align-items-center g-2">
+                            <div class="col-12">
+                                <div class="row g-2">
+                                    <div class="col-6">
+                                        <div class="p-2 rounded bg-success-subtle">
+                                            <small class="text-muted d-block">{{ __('menus.entry') }}</small>
+                                            <div class="fw-semibold">
+                                                {{ number_format($qtyDiesel ?? 0) }} <span
+                                                    class="text-muted">លីត្រ</span>
+                                            </div>
                                         </div>
                                     </div>
-                                </div>
-                                <div class="col-6">
-                                    <div class="p-2 rounded bg-danger-subtle">
-                                        <small class="text-muted d-block">{{ __('menus.release') }}</small>
-                                        <div class="fw-semibold">
-                                            {{ number_format($qtyDieselRelease ?? 0) }} <span
-                                                class="text-muted">លីត្រ</span>
+                                    <div class="col-6">
+                                        <div class="p-2 rounded bg-danger-subtle">
+                                            <small class="text-muted d-block">{{ __('menus.release') }}</small>
+                                            <div class="fw-semibold">
+                                                {{ number_format($qtyDieselRelease ?? 0) }} <span
+                                                    class="text-muted">លីត្រ</span>
+                                            </div>
                                         </div>
                                     </div>
-                                </div>
-                                <div class="col-12">
-                                    <div class="p-2 rounded bg-primary-subtle">
-                                        <small class="text-muted d-block">{{ __('menus.remain') }}</small>
-                                        <div class="fw-semibold">
-                                            {{ number_format($qtyDieselRemain) }} <span class="text-muted">លីត្រ</span>
+                                    <div class="col-12">
+                                        <div class="p-2 rounded bg-primary-subtle">
+                                            <small class="text-muted d-block">{{ __('menus.remain') }}</small>
+                                            <div class="fw-semibold">
+                                                {{ number_format($qtyDieselRemain) }} <span
+                                                    class="text-muted">លីត្រ</span>
+                                            </div>
                                         </div>
                                     </div>
                                 </div>
                             </div>
+                            <div class="col-5">
+                                <div id="dieselDonutChart" class="apex-charts"></div>
+                            </div>
                         </div>
-                        <div class="col-5">
-                            <div id="dieselDonutChart" class="apex-charts"></div>
+                        <div class="text-nowrap mt-2">
+                            <span class="badge bg-info-subtle text-info">Entry vs Release</span>
+                            <span class="ms-1 text-muted font-size-13">{{ $year ?? '' }}</span>
                         </div>
-                    </div>
-                    <div class="text-nowrap mt-2">
-                        <span class="badge bg-info-subtle text-info">Entry vs Release</span>
-                        <span class="ms-1 text-muted font-size-13">{{ $year ?? '' }}</span>
                     </div>
                 </div>
             </div>
-        </div>
-        @php
-            $qtyOilRemain = max(($qtyOil ?? 0) - ($qtyOilRelease ?? 0), 0);
-        @endphp
-        <div class="col-xl-3 col-md-6">
-            <div class="card card-h-100">
-                <div class="card-body">
-                    <div class="d-flex flex-wrap align-items-center mb-3 w-100">
-                        <span class="text-muted lh-4 d-block text-truncate"> ប្រេងម៉ាស៊ីន</span>
-                        <div class="ms-auto d-flex align-items-center gap-1">
-                            <button type="button" class="btn btn-soft-primary btn-sm mb-3">
-                                {{ $totalOil }}
-                            </button>
-                            <button type="button" class="btn btn-soft-danger btn-sm mb-3">
-                                {{ $totalOilRelease }}
-                            </button>
+            @php
+                $qtyOilRemain = max(($qtyOil ?? 0) - ($qtyOilRelease ?? 0), 0);
+            @endphp
+            <div class="col-xl-3 col-md-6">
+                <div class="card card-h-100">
+                    <div class="card-body">
+                        <div class="d-flex flex-wrap align-items-center mb-3 w-100">
+                            <span class="text-muted lh-4 d-block text-truncate"> ប្រេងម៉ាស៊ីន</span>
+                            <div class="ms-auto d-flex align-items-center gap-1">
+                                <button type="button" class="btn btn-soft-primary btn-sm mb-3">
+                                    {{ $totalOil }}
+                                </button>
+                                <button type="button" class="btn btn-soft-danger btn-sm mb-3">
+                                    {{ $totalOilRelease }}
+                                </button>
+                            </div>
                         </div>
-                    </div>
-                    <div class="row align-items-center g-2">
-                        <div class="col-12">
-                            <div class="row g-2">
-                                <div class="col-6">
-                                    <div class="p-2 rounded bg-success-subtle">
-                                        <small class="text-muted d-block">{{ __('menus.entry') }}</small>
-                                        <div class="fw-semibold">
-                                            {{ number_format($qtyOil ?? 0) }} <span class="text-muted">លីត្រ</span>
+                        <div class="row align-items-center g-2">
+                            <div class="col-12">
+                                <div class="row g-2">
+                                    <div class="col-6">
+                                        <div class="p-2 rounded bg-success-subtle">
+                                            <small class="text-muted d-block">{{ __('menus.entry') }}</small>
+                                            <div class="fw-semibold">
+                                                {{ number_format($qtyOil ?? 0) }} <span class="text-muted">លីត្រ</span>
+                                            </div>
                                         </div>
                                     </div>
-                                </div>
-                                <div class="col-6">
-                                    <div class="p-2 rounded bg-danger-subtle">
-                                        <small class="text-muted d-block">{{ __('menus.release') }}</small>
-                                        <div class="fw-semibold">
-                                            {{ number_format($qtyOilRelease ?? 0) }} <span
-                                                class="text-muted">លីត្រ</span>
+                                    <div class="col-6">
+                                        <div class="p-2 rounded bg-danger-subtle">
+                                            <small class="text-muted d-block">{{ __('menus.release') }}</small>
+                                            <div class="fw-semibold">
+                                                {{ number_format($qtyOilRelease ?? 0) }} <span
+                                                    class="text-muted">លីត្រ</span>
+                                            </div>
                                         </div>
                                     </div>
-                                </div>
-                                <div class="col-12">
-                                    <div class="p-2 rounded bg-primary-subtle">
-                                        <small class="text-muted d-block">{{ __('menus.remain') }}</small>
-                                        <div class="fw-semibold">
-                                            {{ number_format($qtyOilRemain) }} <span class="text-muted">លីត្រ</span>
+                                    <div class="col-12">
+                                        <div class="p-2 rounded bg-primary-subtle">
+                                            <small class="text-muted d-block">{{ __('menus.remain') }}</small>
+                                            <div class="fw-semibold">
+                                                {{ number_format($qtyOilRemain) }} <span class="text-muted">លីត្រ</span>
+                                            </div>
                                         </div>
                                     </div>
                                 </div>
                             </div>
+                            <div class="col-5">
+                                <div id="dieselDonutChart" class="apex-charts"></div>
+                            </div>
                         </div>
-                        <div class="col-5">
-                            <div id="dieselDonutChart" class="apex-charts"></div>
+                        <div class="text-nowrap mt-2">
+                            <span class="badge bg-info-subtle text-info">Entry vs Release</span>
+                            <span class="ms-1 text-muted font-size-13">{{ $year ?? '' }}</span>
                         </div>
-                    </div>
-                    <div class="text-nowrap mt-2">
-                        <span class="badge bg-info-subtle text-info">Entry vs Release</span>
-                        <span class="ms-1 text-muted font-size-13">{{ $year ?? '' }}</span>
                     </div>
                 </div>
             </div>
-        </div>
 
-        {{-- <div class="col-xl-2 col-md-6">
+            {{-- <div class="col-xl-2 col-md-6">
             <!-- card -->
             <div class="card card-h-100">
                 <!-- card body -->
@@ -1418,31 +1382,32 @@
                 </div><!-- end card body -->
             </div><!-- end card -->
         </div> --}}
-    </div>
-    {{-- ំMaterial --}}
-    <div class="row">
-        <div class="col-xl-6 col-md-12">
-            <div class="row card">
-                <div class="card-body">
+        </div>
+        {{-- ំMaterial --}}
+        <div class="row">
+            <div class="col-xl-6 col-md-12">
+                <div class="row card">
+                    <div class="card-body">
 
-                    <div class="d-flex align-items-center justify-content-between">
-                        <div>
-                            <div class="card-title mb-1">
-                                {{ __('menus.material') }}
+                        <div class="d-flex align-items-center justify-content-between">
+                            <div>
+                                <div class="card-title mb-1">
+                                    {{ __('menus.material') }}
+                                </div>
+                                <p class="text-muted mb-0">
+                                    Entry vs Release
+                                </p>
                             </div>
-                            <p class="text-muted mb-0">
-                                Entry vs Release
-                            </p>
                         </div>
-                    </div>
-                    <div style="height: 300px;">
-                        <canvas id="materialMovementChart"></canvas>
-                    </div>
+                        <div style="height: 300px;">
+                            <canvas id="materialMovementChart"></canvas>
+                        </div>
 
+                    </div>
                 </div>
             </div>
         </div>
-    </div>
+    @endif
 
     {{-- Modal Program Sub --}}
     <div class="modal fade" id="programSubModal" tabindex="-1" aria-labelledby="programSubModalLabel"
@@ -1459,6 +1424,7 @@
             </div>
         </div>
     </div>
+
     {{-- Modal Cluster --}}
     <div class="modal fade" id="clusterModal" tabindex="-1">
         <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
@@ -1478,6 +1444,7 @@
             </div>
         </div>
     </div>
+
     {{-- Modal Sub-Account --}}
     <div class="modal fade" id="accountSubModal" tabindex="-1" aria-labelledby="accountSubModalLabel"
         aria-hidden="true">
@@ -1493,6 +1460,288 @@
             </div>
         </div>
     </div>
+
+    {{-- Mision --}}
+    @if (hasPermission('missions.index'))
+        <div class="row">
+            <div class="col-12">
+                <div class="card">
+
+                    <div class="card-header">
+                        <h5 class="mb-0">
+                            <i class="bx bx-wallet me-1"></i>
+                            {{ __('menus.dashboard.unpaid') }}
+                        </h5>
+                    </div>
+
+                    <div class="card-body">
+                        <div class="row g-3">
+
+                            {{-- Unpaid Mission Count --}}
+                            <div class="col-md-6">
+                                <div class="card bg-label-warning shadow-none mb-0">
+                                    <div class="card-body">
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <div>
+                                                <p class="mb-1">
+                                                    {{ __('menus.unpaidMissionCount') }}
+                                                </p>
+                                                <span class="mb-0">
+                                                    {{ number_format($unpaidMissionCount) }}
+                                                </span>
+                                            </div>
+
+                                            <i class="bx bx-file fs-1 text-warning"></i>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {{-- Unpaid Total Amount --}}
+                            <div class="col-md-6">
+                                <div class="card bg-label-danger shadow-none mb-0">
+                                    <div class="card-body">
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <div>
+                                                <p class="mb-1">
+                                                    {{ __('menus.unpaidTotalAmount') }}
+                                                </p>
+                                                <span class="mb-0">
+                                                    {{ number_format($unpaidTotalAmount, 2) }} <span>រៀល</span>
+                                                </span>
+                                            </div>
+
+                                            <i class="bx bx-money fs-1 text-danger"></i>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-12">
+                <div class="card">
+
+                    <div class="card-header">
+                        <h5 class="mb-0">
+                            <i class="bx bx-time-five me-1"></i>
+                            {{ __('menus.dashboard.pending') }}
+                        </h5>
+                    </div>
+
+                    <div class="card-body">
+                        <div class="row g-3">
+
+                            {{-- Pending Mission Count --}}
+                            <div class="col-md-6">
+                                <div class="card bg-label-info shadow-none mb-0">
+                                    <div class="card-body">
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <div>
+                                                <p class="mb-1">
+                                                    {{ __('menus.pendingMissionCount') }}
+                                                </p>
+                                                <span class="mb-0">
+                                                    {{ number_format($pendingMissionCount) }}
+                                                </span>
+                                            </div>
+
+                                            <i class="bx bx-file fs-1 text-info"></i>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {{-- Pending Total Amount --}}
+                            <div class="col-md-6">
+                                <div class="card bg-label-primary shadow-none mb-0">
+                                    <div class="card-body">
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <div>
+                                                <p class="mb-1">
+                                                    {{ __('menus.pendingTotalAmount') }}
+                                                </p>
+                                                <span class="mb-0">
+                                                    {{ number_format($pendingTotalAmount, 2) }}
+                                                    <span>រៀល</span>
+                                                </span>
+                                            </div>
+
+                                            <i class="bx bx-money fs-1 text-primary"></i>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-12">
+                <div class="card">
+
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">
+                            <i class="bx bx-money me-1"></i>
+                            {{ __('menus.dashboard.paid') }}
+                        </h5>
+
+                        <span class="badge bg-danger" id="totalRounds">
+                            {{ $totalRounds }} ជុំ
+                        </span>
+                    </div>
+
+                    <div class="card-body">
+
+                        {{-- Summary Cards --}}
+                        <div class="row g-3 mb-4">
+
+                            <div class="col-md-4">
+                                <div class="card bg-label-primary shadow-none mb-0">
+                                    <div class="card-body">
+                                        <div class="d-flex justify-content-between">
+                                            <div>
+                                                <p class="mb-1">ចំនួនជុំទូទាត់</p>
+                                                <span class="mb-0">
+                                                    {{ number_format($totalRounds) }}
+                                                </span>
+                                            </div>
+                                            <i class="bx bx-history fs-1 text-primary"></i>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="col-md-4">
+                                <div class="card bg-label-success shadow-none mb-0">
+                                    <div class="card-body">
+                                        <div class="d-flex justify-content-between">
+                                            <div>
+                                                <p class="mb-1">ទឹកប្រាក់សរុបដែលបានទូទាត់</p>
+                                                <span class="mb-0">
+                                                    {{ number_format($exportLogs->sum('total_amount'), 2) }}
+                                                    <span>រៀល</span>
+                                                </span>
+                                            </div>
+                                            <i class="bx bx-wallet fs-1 text-success"></i>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="col-md-4">
+                                <div class="card bg-label-info shadow-none mb-0">
+                                    <div class="card-body">
+                                        <div class="d-flex justify-content-between">
+                                            <div>
+                                                <p class="mb-1">ចំនួនបេសកកម្មដែលបានទូទាត់</p>
+                                                <span class="mb-0">
+                                                    {{ number_format($exportLogs->sum('mission_count')) }}
+                                                </span>
+                                            </div>
+                                            <i class="bx bx-check-circle fs-1 text-info"></i>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                        </div>
+
+                        {{-- Payment History --}}
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h5 class="mb-0">
+                                <i class="bx bx-history me-1"></i>
+                                ប្រវត្តិការទាញយកទូទាត់
+                            </h5>
+
+                            <span class="text-muted">
+                                សរុប {{ $totalRounds }} ជុំ
+                            </span>
+                        </div>
+
+                        <p class="text-muted">
+                            ប្រតិបត្តិទូទាត់ដែលបានទាញយករួចរាល់។
+                            អ្នកអាចទាញយកទិន្នន័យនៃជុំនីមួយៗឡើងវិញ។
+                        </p>
+
+                        <div class="table-responsive">
+                            <table class="table table-bordered table-hover align-middle">
+
+                                <thead class="table-light">
+                                    <tr>
+                                        <th width="60">ល.រ</th>
+                                        <th>ប្រតិបត្តិជុំ</th>
+                                        <th>ទឹកប្រាក់សរុប</th>
+                                        <th>ថ្ងៃទីខែឆ្នាំ</th>
+                                        <th class="text-center">ចំនួនបេសកកម្ម</th>
+                                        <th width="150" class="text-center">សកម្មភាព</th>
+                                    </tr>
+                                </thead>
+
+                                <tbody id="paidHistoryTableBody">
+
+                                    @forelse ($exportLogs as $mission)
+                                        <tr>
+                                            <td>{{ $loop->iteration }}</td>
+
+                                            <td>
+                                                <span class="badge bg-primary">
+                                                    ទូទាត់លើកទី{{ $loop->iteration }}
+                                                </span>
+                                            </td>
+
+                                            <td class="text-end">
+                                                {{ number_format($mission->total_amount ?? 0, 2) }} <span>រៀល</span>
+                                            </td>
+
+                                            <td>
+                                                {{ $mission->paid_at ? \Carbon\Carbon::parse($mission->paid_at)->format('d/m/Y H:i:s') : '-' }}
+                                            </td>
+
+                                            <td class="text-center">
+                                                {{ number_format($mission->mission_count) }}
+                                            </td>
+
+                                            <td class="text-center">
+                                                <button type="button" class="btn btn-sm btn-success btn-export-again"
+                                                    data-paid-at="{{ $mission->paid_at }}">
+                                                    <i class="bx bx-export"></i>
+                                                    {{ __('buttons.download') }}
+                                                </button>
+                                            </td>
+                                        </tr>
+
+                                    @empty
+
+                                        <tr>
+                                            <td colspan="6" class="text-center text-muted py-4">
+                                                <i class="bx bx-info-circle fs-3 d-block mb-2"></i>
+                                                មិនមានប្រតិបត្តិទូទាត់ដែលបានទាញយកទេ។
+                                            </td>
+                                        </tr>
+                                    @endforelse
+
+                                </tbody>
+
+                            </table>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+        </div>
+    @endif
+
 @endsection
 @section('script')
     <script src="{{ asset('assets/libs/sweetalert2/sweetalert2.min.js') }}"></script>
@@ -2032,6 +2281,52 @@
 
             var chart = new ApexCharts(document.querySelector("#mini-chart3"), options);
             chart.render();
+
+        });
+    </script>
+    <script>
+        document.addEventListener("DOMContentLoaded", function() {
+
+            var expenseTypeCards = @json($expenseTypeCards);
+
+            function getChartColorsArray(id) {
+                var el = document.getElementById(id);
+                if (!el) return ["#5156be"];
+                var colors = el.getAttribute("data-colors");
+                return JSON.parse(colors);
+            }
+
+            expenseTypeCards.forEach(function(card) {
+                var chartId = "mini-chart-expense-" + card.id;
+                var chartEl = document.querySelector("#" + chartId);
+
+                if (chartEl) {
+                    var seriesData = (card.chart_data && card.chart_data.length > 0) ?
+                        card.chart_data : [0];
+
+                    var options = {
+                        chart: {
+                            type: 'line',
+                            height: 80,
+                            sparkline: {
+                                enabled: true
+                            }
+                        },
+                        stroke: {
+                            curve: 'smooth',
+                            width: 2
+                        },
+                        colors: getChartColorsArray(chartId),
+                        series: [{
+                            name: card.name_kh,
+                            data: seriesData
+                        }],
+                    };
+
+                    var chart = new ApexCharts(chartEl, options);
+                    chart.render();
+                }
+            });
 
         });
     </script>
@@ -3214,6 +3509,64 @@
 
             fuelChart.render();
 
+        });
+    </script>
+
+    {{-- Mission Export ID History --}}
+
+    <script>
+        $(document).on('click', '.btn-export-again', function() {
+
+            const paidAt = $(this).attr('data-paid-at');
+            const $button = $(this);
+
+            $button.prop('disabled', true);
+
+            $.ajax({
+                url: @json(route('dashboard.exportIds')),
+                type: 'GET',
+                dataType: 'json',
+                data: {
+                    paid_at: paidAt,
+                    year: $('#year').val()
+                },
+
+                success: function(response) {
+
+                    if (!response.success || !response.mission_ids.length) {
+                        Swal.fire({
+                            icon: 'warning',
+                            title: 'No data found',
+                            text: 'No missions found for this payment round.'
+                        });
+                        return;
+                    }
+
+                    // Pass the required params
+                    const exportUrl = new URL(
+                        @json(route('dashboard.export', ['params' => '__YEAR__'])).replace('__YEAR__', $('#year').val()),
+                        window.location.origin
+                    );
+
+                    response.mission_ids.forEach(function(id) {
+                        exportUrl.searchParams.append('cboId[]', id);
+                    });
+
+                    window.location.href = exportUrl.toString();
+                },
+
+                error: function(xhr) {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Export failed',
+                        text: xhr.responseJSON?.message || 'Something went wrong.'
+                    });
+                },
+
+                complete: function() {
+                    $button.prop('disabled', false);
+                }
+            });
         });
     </script>
 @endsection

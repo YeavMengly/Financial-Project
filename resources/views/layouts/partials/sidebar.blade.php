@@ -5,75 +5,24 @@
             <ul class="metismenu list-unstyled" id="side-menu">
 
                 {{-- Dashboard --}}
-                @if (auth()->user()->role_id == 1 || auth()->user()->role_id == 3)
-                    <li class="{{ Request::routeIs('dashboard.*') ? 'mm-active' : '' }}">
-                        <a href="{{ route('dashboard.index') }}"
-                            class="{{ Request::routeIs('dashboard.*') ? 'active' : '' }}">
-                            <i data-feather="home"></i>
-                            <span data-key="t-dashboard">{{ __('menus.dashboard') }}</span>
-                        </a>
-                    </li>
-                @endif
-
-                {{-- @if (auth()->user()->role_id == 1) --}}
-                    {{-- ========== Dashboard Second For Revenue ========== --}}
-                    @if (hasPermission('revenue.index'))
-                        <li class="{{ Request::routeIs('dashboardSecond.*') ? 'mm-active' : '' }}">
-                            <a href="{{ route('dashboardSecond.index') }}"
-                                class="{{ Request::routeIs('dashboardSecond.*') ? 'active' : '' }}">
-                                <i data-feather="home"></i>
-                                <span data-key="t-dashboard">{{ __('menus.dashboard') }}</span>
-                            </a>
-                        </li>
-                    @endif
-
-                    {{-- ========== Dashboard Third For Expense ========== --}}
-
-                    @if (hasPermission('expenseType.index'))
-                        <li class="{{ Request::routeIs('dashboardSecond.*') ? 'mm-active' : '' }}">
-                            <a href="{{ route('dashboardSecond.index') }}"
-                                class="{{ Request::routeIs('dashboardSecond.*') ? 'active' : '' }}">
-                                <i data-feather="home"></i>
-                                <span data-key="t-dashboard">{{ __('menus.dashboard') }}</span>
-                            </a>
-                        </li>
-                    @endif
-                    {{-- ========== Dashboard Fourth For Mission ========== --}}
-
-                    @if (hasPermission('missions.index'))
-                        <li class="{{ Request::routeIs('dashboardMission.*') ? 'mm-active' : '' }}">
-                            <a href="{{ route('dashboardMission.index') }}"
-                                class="{{ Request::routeIs('dashboardMission.*') ? 'active' : '' }}">
-                                <i data-feather="home"></i>
-                                <span data-key="t-dashboard">{{ __('menus.dashboard') }}</span>
-                            </a>
-                        </li>
-                    @endif
-
-                    {{-- ========== Dashboard Fifth For Supplies ========== --}}
-
-                    @if (hasPermission('project.index'))
-                        <li class="{{ Request::routeIs('dashboardSecond.*') ? 'mm-active' : '' }}">
-                            <a href="{{ route('dashboardSecond.index') }}"
-                                class="{{ Request::routeIs('dashboardSecond.*') ? 'active' : '' }}">
-                                <i data-feather="home"></i>
-                                <span data-key="t-dashboard">{{ __('menus.dashboard') }}</span>
-                            </a>
-                        </li>
-                    @endif
-
-                {{-- @endif --}}
+                <li class="{{ Request::routeIs('dashboard.*') ? 'mm-active' : '' }}">
+                    <a href="{{ route('dashboard.index') }}"
+                        class="{{ Request::routeIs('dashboard.*') ? 'active' : '' }}">
+                        <i data-feather="home"></i>
+                        <span data-key="t-dashboard">{{ __('menus.dashboard') }}</span>
+                    </a>
+                </li>
 
                 {{-- ========== Credit ========== --}}
                 <li class="menu-title" data-key="t-inventory">{{ __('menus.not.inventory') }}</li>
 
-                @if (hasPermission('budgetVoucher.index') || hasPermission('budgetVoucher.index'))
+                @if (hasPermission('beginVoucher.index'))
 
                     @php
                         $credit =
                             Request::routeIs('initialBudgetVoucher.*') ||
+                            Request::routeIs('beginVoucher.*') ||
                             Request::routeIs('voucherLoan.*') ||
-                            Request::routeIs('beginningCredit.*') ||
                             Request::routeIs('voucher.*');
                     @endphp
 
@@ -86,7 +35,7 @@
                         <ul class="sub-menu {{ $credit ? 'mm-show' : '' }}"
                             aria-expanded="{{ $credit ? 'true' : 'false' }}">
 
-                            @if (hasPermission('initialBudgetVoucher.index'))
+                            @if (hasPermission('beginVoucher.index'))
                                 <li>
                                     <a href="{{ route('initialBudgetVoucher.index') }}"
                                         class="{{ Request::routeIs('initialBudgetVoucher.*') ? 'active' : '' }}">
@@ -96,7 +45,7 @@
                                 </li>
                             @endif
 
-                            @if (hasPermission('voucherLoan.index'))
+                            @if (hasPermission('voucher.index'))
                                 <li>
                                     <a href="{{ route('voucherLoan.index') }}"
                                         class="{{ Request::routeIs('voucherLoan.*') ? 'active' : '' }}">
@@ -110,7 +59,6 @@
                         </ul>
                     </li>
                 @endif
-
 
                 @if (hasPermission('budgetVoucher.index') || hasPermission('budgetVoucher.index'))
                     {{-- ========== Budget Plan ========== --}}
@@ -146,7 +94,7 @@
 
                         <ul class="sub-menu {{ $budgetPlanActive ? 'mm-show' : '' }}"
                             aria-expanded="{{ $budgetPlanActive ? 'true' : 'false' }}">
-                            @if (hasPermission('initialVoucher.index') || hasPermission('initialMandate.index'))
+                            @if (hasPermission('budgetVoucher.index') || hasPermission('budgetMandate.index'))
                                 <li class="{{ $budgetPlan ? 'mm-active' : '' }}">
                                     <a href="javascript: void(0);" class="has-arrow">
                                         <i data-feather="file-text"></i>
@@ -155,7 +103,7 @@
                                     <ul class="sub-menu {{ $budgetPlan ? 'mm-show' : '' }}"
                                         aria-expanded="{{ $budgetPlan ? 'true' : 'false' }}">
 
-                                        @if (hasPermission('initialVoucher.index'))
+                                        @if (hasPermission('budgetVoucher.index'))
                                             <li>
                                                 <a href="{{ route('initialVoucher.index') }}"
                                                     class="{{ Request::routeIs('initialVoucher.*') ? 'active' : '' }}">
@@ -166,7 +114,7 @@
                                             </li>
                                         @endif
 
-                                        @if (hasPermission('initialMandate.index'))
+                                        @if (hasPermission('budgetMandate.index'))
                                             <li>
                                                 <a href="{{ route('initialMandate.index') }}"
                                                     class="{{ Request::routeIs('initialMandate.*') ? 'active' : '' }}">
@@ -185,21 +133,21 @@
 
                 {{-- </li> --}}
                 {{-- Reneue --}}
-                @if (hasPermission('revenue.index'))
-                    {{-- <li>
+                @if (hasPermission('revenueSettlement.index'))
+                    <li>
                         <a href="{{ route('initialRevenue.index') }}"
-                            class="{{ Request::routeIs('revenue.*') ? 'active' : '' }}">
+                            class="{{ Request::routeIs('revenueSettlement.*') ? 'active' : '' }}">
                             <i data-feather="sliders"></i>
-                            <span data-key="t-duel-entry">ចំណូលសេវាសាធារណៈ</span>
+                            <span data-key="t-duel-entry">{{ __('menus.revenue') }}</span>
                         </a>
-                    </li> --}}
+                    </li>
                 @endif
                 {{-- ========== Missions ========== --}}
                 @php
                     $missionActive = Request::routeIs('initialMission.*') || Request::routeIs('missions.*');
                 @endphp
 
-                @if (hasPermission('initialMission.index'))
+                @if (hasPermission('missions.index'))
                     <li>
                         <a href="{{ route('initialMission.index') }}"
                             class="{{ Request::routeIs('initialMission.*') ? 'active' : '' }}">
@@ -245,7 +193,7 @@
                         <ul class="sub-menu {{ $inventoryItemActive ? 'mm-show' : '' }}"
                             aria-expanded="{{ $inventoryItemActive ? 'true' : 'false' }}">
 
-                            @if (hasPermission('initialProject.index'))
+                            @if (hasPermission('project.index'))
                                 <li>
                                     <a href="{{ route('initialProject.index') }}"
                                         class="{{ Request::routeIs('initialProject.*') ? 'active' : '' }}">
@@ -257,7 +205,7 @@
 
 
                             {{-- ---------- Duel Submenu ---------- --}}
-                            @if (hasPermission('initialDuelEntry.index') || hasPermission('initialDuelRelease.index'))
+                            @if (hasPermission('duelEntry.index') || hasPermission('duelRelease.index'))
                                 <li class="{{ $duelActive ? 'mm-active' : '' }}">
                                     <a href="javascript: void(0);" class="has-arrow">
                                         <i data-feather="file-text"></i>
@@ -266,7 +214,7 @@
                                     <ul class="sub-menu {{ $duelActive ? 'mm-show' : '' }}"
                                         aria-expanded="{{ $duelActive ? 'true' : 'false' }}">
 
-                                        @if (hasPermission('initialDuelEntry.index'))
+                                        @if (hasPermission('duelEntry.index'))
                                             <li>
                                                 <a href="{{ route('initialDuelEntry.index') }}"
                                                     class="{{ Request::routeIs('initialDuelEntry.*') ? 'active' : '' }}">
@@ -276,7 +224,7 @@
                                             </li>
                                         @endif
 
-                                        @if (hasPermission('initialDuelRelease.index'))
+                                        @if (hasPermission('duelRelease.index'))
                                             <li>
                                                 <a href="{{ route('initialDuelRelease.index') }}"
                                                     class="{{ Request::routeIs('initialDuelRelease.*') ? 'active' : '' }}">
@@ -291,7 +239,7 @@
                             @endif
 
                             {{-- ---------- Material Submenu ---------- --}}
-                            @if (hasPermission('initialMaterialEntry.index') || hasPermission('initialMaterialRelease.index'))
+                            @if (hasPermission('materialEntry.index') || hasPermission('materialRelease.index'))
                                 <li class="{{ $materialActive ? 'mm-active' : '' }}">
                                     <a href="javascript: void(0);" class="has-arrow">
                                         <i data-feather="file-text"></i>
@@ -300,7 +248,7 @@
                                     <ul class="sub-menu {{ $materialActive ? 'mm-show' : '' }}"
                                         aria-expanded="{{ $materialActive ? 'true' : 'false' }}">
 
-                                        @if (hasPermission('initialMaterialEntry.index'))
+                                        @if (hasPermission('materialEntry.index'))
                                             <li>
                                                 <a href="{{ route('initialMaterialEntry.index') }}"
                                                     class="{{ Request::routeIs('initialMaterialEntry.*') ? 'active' : '' }}">
@@ -311,7 +259,7 @@
                                             </li>
                                         @endif
 
-                                        @if (hasPermission('initialMaterialRelease.index'))
+                                        @if (hasPermission('materialRelease.index'))
                                             <li>
                                                 <a href="{{ route('initialMaterialRelease.index') }}"
                                                     class="{{ Request::routeIs('initialMaterialRelease.*') ? 'active' : '' }}">
@@ -352,7 +300,7 @@
                         <ul class="sub-menu {{ $waterActive ? 'mm-show' : '' }}"
                             aria-expanded="{{ $waterActive ? 'true' : 'false' }}">
 
-                            @if (hasPermission('initialWater.index'))
+                            @if (hasPermission('water.index'))
                                 <li>
                                     <a href="{{ route('initialWater.index') }}"
                                         class="{{ Request::routeIs('initialWater.*') ? 'active' : '' }}">
@@ -362,7 +310,7 @@
                                 </li>
                             @endif
 
-                            @if (hasPermission('initialWaterEntity.index'))
+                            @if (hasPermission('waterEntity.index'))
                                 <li>
                                     <a href="{{ route('initialWaterEntity.index') }}"
                                         class="{{ Request::routeIs('initialWaterEntity.*') ? 'active' : '' }}">
@@ -393,7 +341,7 @@
                         <ul class="sub-menu {{ $electricActive ? 'mm-show' : '' }}"
                             aria-expanded="{{ $electricActive ? 'true' : 'false' }}">
 
-                            @if (hasPermission('initialElectric.index'))
+                            @if (hasPermission('electric.index'))
                                 <li>
                                     <a href="{{ route('initialElectric.index') }}"
                                         class="{{ Request::routeIs('initialElectric.*') ? 'active' : '' }}">
@@ -403,7 +351,7 @@
                                 </li>
                             @endif
 
-                            @if (hasPermission('initialElectricEntity.index'))
+                            @if (hasPermission('electricEntity.index'))
                                 <li>
                                     <a href="{{ route('initialElectricEntity.index') }}"
                                         class="{{ Request::routeIs('initialElectricEntity.*') ? 'active' : '' }}">
@@ -418,8 +366,10 @@
 
                 {{-- ========== Reports ========== --}}
                 <li class="menu-title" data-key="t-reports">{{ __('menus.reports') }}</li>
-                @if (hasPermission('budgetVoucher.index') || hasPermission('budgetMandate.index'))
-                    {{-- ========== Setting ========== --}}
+                {{-- @if (hasPermission('budgetVoucher.index') || hasPermission('budgetMandate.index')) --}}
+
+                {{-- ========== Setting ========== --}}
+                @if (hasPermission('beginVoucher.index') || hasPermission('budgetVoucher.index'))
                     <li
                         class="{{ Request::routeIs('cost.implement.*') || Request::routeIs('states.assets.vehicles.*') ? 'mm-active' : '' }}">
                         <a href="javascript:void(0);" class="has-arrow">
@@ -509,17 +459,10 @@
                                     {{ __('menus.state.assets.vehicles') }}
                                 </a>
                             </li>
-                            {{-- header expense type --}}
-                            {{-- <li>
-                        <a href="{{ route('cost.implement.headerExpenseType.index') }}"
-                            class="{{ Request::routeIs('cost.implement.headerExpenseType.*') ? 'active' : '' }}">
-                            <i data-feather="folder"></i>
-                            ទិន្នន័យឧបសម្ព័ន
-                        </a>
-                    </li> --}}
                         </ul>
                     </li>
                 @endif
+                {{-- @endif --}}
 
                 {{-- Mission Reports --}}
                 @if (hasPermission('missions.index'))
@@ -541,6 +484,16 @@
                             class="{{ Request::routeIs('publicServices.*') ? 'active' : '' }}">
                             <i data-feather="layers"></i>
                             {{ __('menus.content.public.service') }}
+                        </a>
+                    </li>
+                @endif
+
+                @if (hasPermission('agencyAllocation.index'))
+                    <li>
+                        <a href="{{ route('agencyAllocation.index') }}"
+                            class="{{ Request::routeIs('agencyAllocation.*') ? 'active' : '' }}">
+                            <i data-feather="layers"></i>
+                            {{ __('menus.content.agency.service') }}
                         </a>
                     </li>
                 @endif
@@ -590,7 +543,7 @@
                             </li>
                         @endif
 
-                        @if (hasPermission('programs.index'))
+                        @if (hasPermission('program.index'))
                             <li>
                                 <a href="{{ route('initialProgram.index') }}"
                                     class="{{ Request::routeIs('initialProgram.*') ? 'active' : '' }}">
@@ -600,7 +553,7 @@
                             </li>
                         @endif
 
-                        @if (hasPermission('agencies.index'))
+                        @if (hasPermission('agency.index'))
                             <li>
                                 <a href="{{ route('initialAgency.index') }}"
                                     class="{{ Request::routeIs('initialAgency.*') ? 'active' : '' }}">
@@ -619,7 +572,7 @@
                                 </a>
                             </li>
                         @endif
-                        @if (hasPermission('missions.index'))
+                        @if (hasPermission('employees.index'))
                             <li>
                                 <a href="{{ route('employees.index') }}"
                                     class="{{ Request::routeIs('employees.*') ? 'active' : '' }}">

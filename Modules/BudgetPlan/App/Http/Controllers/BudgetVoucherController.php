@@ -5,10 +5,15 @@ namespace Modules\BudgetPlan\App\Http\Controllers;
 use App\DataTables\Budget\BudgetVoucherDataTable;
 use App\DataTables\Budget\InitialVoucherDataTable;
 use App\Exports\BeginExport;
+use App\Exports\Budget\HeaderExpenseTypeGeneral;
+use App\Exports\Budget\HeaderExpenseTypeProcument;
+use App\Exports\Budget\HeaderExpenseTypeADVPC;
+use App\Exports\Budget\HeaderExpenseTypeImprestFund;
 use App\Http\Controllers\Controller;
 use App\Models\Content\AccountSub;
 use App\Models\Content\Agency;
 use App\Models\BeginCredit\BeginVoucher;
+use App\Models\BudgetAllocation;
 use App\Models\Content\Ministry;
 use App\Models\BudgetPlan\BudgetVoucher;
 use App\Models\Content\Cluster;
@@ -63,21 +68,27 @@ class BudgetVoucherController extends Controller
         $expenseType = ExpenseType::all();
         $HeaderExpenseTypes = HeaderExpenseType::all();
 
-        // Fetch associated 
+        // Fetch associated
         $accountSub = AccountSub::where('ministry_id', $id)->get();
         $agency = Agency::where('ministry_id', $id)->get();
         $program = Program::where('ministry_id', $id)->orderBy('no', 'asc')->get();
         $budgetVoucher = BudgetVoucher::where('ministry_id', $data->id)->get();
 
+        // Count budget vouchers grouped by budget_header_expense_type_id
+        $headerExpenseCounts = $budgetVoucher
+            ->where('is_archived', 1)
+            ->whereNull('deleted_at')
+            ->countBy('header_expense_type_id');
         return $dataTable->render('budgetplan::budgetVoucher.index', [
-            'data'          => $data,
-            'params'        => $params,
-            'expenseType'   => $expenseType,
-            'program'       => $program,
-            'agency'        => $agency,
-            'budgetVoucher' => $budgetVoucher,
-            'accountSub'    => $accountSub,
-            'HeaderExpenseTypes'    => $HeaderExpenseTypes
+            'data'                => $data,
+            'params'              => $params,
+            'expenseType'         => $expenseType,
+            'program'             => $program,
+            'agency'              => $agency,
+            'budgetVoucher'       => $budgetVoucher,
+            'accountSub'          => $accountSub,
+            'HeaderExpenseTypes'  => $HeaderExpenseTypes,
+            'headerExpenseCounts' => $headerExpenseCounts,
         ]);
     }
 
@@ -356,11 +367,11 @@ class BudgetVoucherController extends Controller
         $id = decode_params($params);
         $ministry = Ministry::where('id', $id)->first();
 
-        // Fetch lookup datasets filtered by ministry ID (removed $agency)
+        // Fetch lookup datasets filtered by ministry ID
         $program = Program::where('ministry_id', $ministry->id)->orderBy('no', 'asc')->get();
         $accountSub = AccountSub::where('ministry_id', $ministry->id)->get();
         $expenseType = ExpenseType::all();
-        $headerExpenseTypes = HeaderExpenseType::all();
+        $headerExpenseTypes = HeaderExpenseType::where('status', 1)->get();
 
         // Query initial vouchers joined with matching sub-account names
         $beginVoucher = BeginVoucher::query()
@@ -393,10 +404,10 @@ class BudgetVoucherController extends Controller
 
     public function store(Request $request, $params)
     {
-        // Validate request inputs  
+        // Validate request inputs
         $validated = $request->validate([
-            'legalID'              => 'required',
-            'paymentVoucher'       => 'required',
+            'legalID'              => 'nullable',
+            'paymentVoucher'       => 'nullable',
             'legalNumber'          => 'nullable|string',
             'legalName'            => 'nullable|string',
             'cboProgram'           => 'required',
@@ -418,15 +429,9 @@ class BudgetVoucherController extends Controller
             $id = decode_params($params);
             $ministry = Ministry::where('id', $id)->first();
 
-            // Locate corresponding initial voucher
-            $beginVoucher = BeginVoucher::where('account_sub_id', $validated['cboSubAccount'])
-                ->where('program_id', $validated['cboProgram'])
-                ->where('program_sub_id', $validated['cboProgramSub'])
-                ->where('cluster_id', $validated['cboCluster'])
-                ->where('ministry_id', $ministry->id)
-                ->first();
+            if (!$ministry) {
+                DB::rollBack();
 
-            if (!$beginVoucher) {
                 flash()
                     ->translate('en')
                     ->option('timeout', 2000)
@@ -436,19 +441,130 @@ class BudgetVoucherController extends Controller
                 return back()->withInput();
             }
 
-            // Verify available credit balance
+            // Locate and lock corresponding initial voucher
+            $beginVoucher = BeginVoucher::where('account_sub_id', $validated['cboSubAccount'])
+                ->where('program_id', $validated['cboProgram'])
+                ->where('program_sub_id', $validated['cboProgramSub'])
+                ->where('cluster_id', $validated['cboCluster'])
+                ->where('ministry_id', $ministry->id)
+                ->lockForUpdate()
+                ->first();
+
+            if (!$beginVoucher) {
+                DB::rollBack();
+
+                flash()
+                    ->translate('en')
+                    ->option('timeout', 2000)
+                    ->error('មិនមានទិន្ន័យ', 'បញ្ហា')
+                    ->flash();
+
+                return back()->withInput();
+            }
+
+            // Verify available overall credit balance
             $applyValue      = (float) $validated['budget'];
             $currentCredit   = (float) ($beginVoucher->credit ?? 0);
             $remainingCredit = $currentCredit - $applyValue;
 
             if ($remainingCredit < 0) {
+                DB::rollBack();
+
                 flash()
                     ->translate('en')
                     ->option('timeout', 2000)
                     ->error('ឥណទានមិនគ្រប់គ្រាន់។', 'បញ្ហា')
                     ->flash();
 
-                return back();
+                return back()->withInput();
+            }
+
+            // Verify budget against BudgetAllocation for the selected Header Expense Type
+            if (!empty($validated['cboHeaderExpenseType'])) {
+                $headerExpenseTypeId = (int) $validated['cboHeaderExpenseType'];
+
+                $usedVoucherAmount = (float) BudgetVoucher::where('ministry_id', $ministry->id)
+                    ->where('program_id', $validated['cboProgram'])
+                    ->where('program_sub_id', $validated['cboProgramSub'])
+                    ->where('cluster_id', $validated['cboCluster'])
+                    ->where('account_sub_id', $validated['cboSubAccount'])
+                    ->where('no', $beginVoucher->no)
+                    ->where('header_expense_type_id', $headerExpenseTypeId)
+                    ->whereNull('deleted_at')
+                    ->sum('budget');
+
+                if ($headerExpenseTypeId === 1) {
+                    $finLaw = round((float) ($beginVoucher->fin_law ?? 0), 2);
+                    $otherThreeSum = round((float) BudgetAllocation::where('ministry_id', $ministry->id)
+                        ->where('budget_begin_voucher_id', $beginVoucher->id)
+                        ->whereIn('budget_header_expense_type_id', [2, 3, 4])
+                        ->whereNull('deleted_at')
+                        ->sum('amount'), 2);
+
+                    $allocatedAmount = round($finLaw - $otherThreeSum, 2);
+                } else {
+                    $allocationQuery = BudgetAllocation::where('ministry_id', $ministry->id)
+                        ->where('budget_begin_voucher_id', $beginVoucher->id)
+                        ->where('budget_header_expense_type_id', $headerExpenseTypeId)
+                        ->whereNull('deleted_at');
+
+                    if (!$allocationQuery->exists()) {
+                        DB::rollBack();
+
+                        flash()
+                            ->translate('en')
+                            ->option('timeout', 3000)
+                            ->warning(
+                                'មិនមានប្រភេទចំណាយនេះនៅក្នុងការបែងចែកឥណទានសម្រាប់អនុគណនីនេះឡើយ!',
+                                'ការព្រមាន'
+                            )
+                            ->flash();
+
+                        return back()->withInput();
+                    }
+
+                    $allocatedAmount = round((float) $allocationQuery->sum('amount'), 2);
+                }
+
+                $remainingAllocation = round($allocatedAmount - $usedVoucherAmount, 2);
+
+                if ($applyValue > $remainingAllocation) {
+                    DB::rollBack();
+
+                    flash()
+                        ->translate('en')
+                        ->option('timeout', 3000)
+                        ->warning(
+                            'ទឹកប្រាក់ស្នើសុំ (' . number_format($applyValue) . ') លើសពីទឹកប្រាក់ដែលបានបែងចែកនៅសល់ (' . number_format(max(0, $remainingAllocation)) . ')!',
+                            'ការព្រមាន'
+                        )
+                        ->flash();
+
+                    return back()->withInput();
+                }
+            }
+
+            // Prevent accidental duplicate submission within 10 seconds
+            $isDuplicateSubmit = BudgetVoucher::where('ministry_id', $ministry->id)
+                ->where('account_sub_id', $validated['cboSubAccount'])
+                ->where('budget', $applyValue)
+                ->where('transaction_date', $validated['transactionDate'])
+                ->where('created_at', '>=', now()->subSeconds(10))
+                ->exists();
+
+            if ($isDuplicateSubmit) {
+                DB::commit();
+
+                flash()
+                    ->translate('en')
+                    ->option('timeout', 2000)
+                    ->success('success_msg', 'successful')
+                    ->flash();
+
+                if ($request->has('submit')) {
+                    return redirect()->route('budgetVoucher.index', $params);
+                }
+                return redirect()->route('budgetVoucher.create', $params);
             }
 
             $filePath = null;
@@ -462,7 +578,7 @@ class BudgetVoucherController extends Controller
                 $filePath = $request->file('attachments')->store($path_store, 'public');
             }
 
-            // Create new budget voucher entry  
+            // Create new budget voucher entry
             BudgetVoucher::create([
                 'ministry_id'            => $ministry->id,
                 'agency_id'              => $beginVoucher->agency_id,
@@ -475,8 +591,8 @@ class BudgetVoucherController extends Controller
                 'budget'                 => $applyValue,
                 'header_expense_type_id' => $validated['cboHeaderExpenseType'] ?? null,
                 'expense_type_id'        => $validated['cboExpenseType'],
-                'legal_id'               => $validated['legalID'],
-                'payment_voucher_number' => $validated['paymentVoucher'],
+                'legal_id'               => $validated['legalID'] ?? null,
+                'payment_voucher_number' => $validated['paymentVoucher'] ?? null,
                 'legal_number'           => $validated['legalNumber'] ?? null,
                 'legal_name'             => $validated['legalName'] ?? null,
                 'status'                 => 'todo',
@@ -505,7 +621,6 @@ class BudgetVoucherController extends Controller
             $beginVoucher->save();
 
             DB::commit();
-
             flash()
                 ->translate('en')
                 ->option('timeout', 2000)
@@ -530,7 +645,157 @@ class BudgetVoucherController extends Controller
             return back()->withInput();
         }
     }
+    public function checkAllocationLimit(Request $request, $params)
+    {
+        $ministryId = decode_params($params);
 
+        $beginVoucher = BeginVoucher::where('ministry_id', $ministryId)
+            ->where('program_id', $request->program_id)
+            ->where('program_sub_id', $request->program_sub_id)
+            ->where('cluster_id', $request->cluster_id)
+            ->where('account_sub_id', $request->account_sub_id)
+            ->when($request->filled('no'), fn($q) => $q->where('no', $request->no))
+            ->first();
+
+        if (!$beginVoucher || !$request->filled('header_expense_type_id')) {
+            return response()->json([
+                'valid'     => true,
+                'remaining' => 0,
+            ]);
+        }
+
+        $headerExpenseTypeId = (int) $request->header_expense_type_id;
+        $inputBudget         = (float) ($request->budget ?? 0);
+
+        $usedVoucherAmount = (float) BudgetVoucher::where('ministry_id', $ministryId)
+            ->where('program_id', $request->program_id)
+            ->where('program_sub_id', $request->program_sub_id)
+            ->where('cluster_id', $request->cluster_id)
+            ->where('account_sub_id', $request->account_sub_id)
+            ->where('no', $beginVoucher->no)
+            ->where('header_expense_type_id', $headerExpenseTypeId)
+            ->whereNull('deleted_at')
+            ->sum('budget');
+
+        if ($headerExpenseTypeId === 1) {
+            // ID = 1 is the remaining amount of fin_law after deducting IDs 2, 3, 4
+            $finLaw = round((float) ($beginVoucher->fin_law ?? 0), 2);
+            $otherThreeSum = round((float) BudgetAllocation::where('ministry_id', $ministryId)
+                ->where('budget_begin_voucher_id', $beginVoucher->id)
+                ->whereIn('budget_header_expense_type_id', [2, 3, 4])
+                ->whereNull('deleted_at')
+                ->sum('amount'), 2);
+
+            $allocatedAmount = round($finLaw - $otherThreeSum, 2);
+        } else {
+            $allocationQuery = BudgetAllocation::where('ministry_id', $ministryId)
+                ->where('budget_begin_voucher_id', $beginVoucher->id)
+                ->where('budget_header_expense_type_id', $headerExpenseTypeId)
+                ->whereNull('deleted_at');
+
+            // Condition 1: Header expense type does NOT exist in budget_allocations
+            if (!$allocationQuery->exists()) {
+                return response()->json([
+                    'valid'     => false,
+                    'allocated' => 0,
+                    'used'      => 0,
+                    'remaining' => 0,
+                    'message'   => 'មិនមានប្រភេទចំណាយនេះនៅក្នុងការបែងចែកឥណទានឡើយ!',
+                ]);
+            }
+
+            $allocatedAmount = round((float) $allocationQuery->sum('amount'), 2);
+        }
+
+        // Condition 2: Check remaining balance
+        $remaining = round($allocatedAmount - $usedVoucherAmount, 2);
+        $exceeded  = $inputBudget > $remaining;
+
+        return response()->json([
+            'valid'     => !$exceeded,
+            'allocated' => $allocatedAmount,
+            'used'      => $usedVoucherAmount,
+            'remaining' => max(0, $remaining),
+            'message'   => $exceeded
+                ? 'ទឹកប្រាក់ស្នើសុំ (' . number_format($inputBudget) . ') លើសពីទឹកប្រាក់បែងចែកដែលនៅសល់ (' . number_format(max(0, $remaining)) . ')!'
+                : '',
+        ]);
+    }
+    public function checkEditAllocationLimit(Request $request, $params)
+    {
+        $ministryId = decode_params($params);
+        $voucherId  = $request->voucher_id;
+
+        $beginVoucher = BeginVoucher::where('ministry_id', $ministryId)
+            ->where('program_id', $request->program_id)
+            ->where('program_sub_id', $request->program_sub_id)
+            ->where('cluster_id', $request->cluster_id)
+            ->where('account_sub_id', $request->account_sub_id)
+            ->when($request->filled('no'), fn($q) => $q->where('no', $request->no))
+            ->first();
+
+        if (!$beginVoucher || !$request->filled('header_expense_type_id')) {
+            return response()->json([
+                'valid'     => true,
+                'remaining' => 0,
+            ]);
+        }
+
+        $headerExpenseTypeId = (int) $request->header_expense_type_id;
+        $inputBudget         = (float) ($request->budget ?? 0);
+
+        $usedVoucherAmount = (float) BudgetVoucher::where('ministry_id', $ministryId)
+            ->where('program_id', $request->program_id)
+            ->where('program_sub_id', $request->program_sub_id)
+            ->where('cluster_id', $request->cluster_id)
+            ->where('account_sub_id', $request->account_sub_id)
+            ->where('no', $beginVoucher->no)
+            ->where('header_expense_type_id', $headerExpenseTypeId)
+            ->when(!empty($voucherId), fn($q) => $q->where('id', '!=', $voucherId))
+            ->whereNull('deleted_at')
+            ->sum('budget');
+
+        if ($headerExpenseTypeId === 1) {
+            $finLaw = round((float) ($beginVoucher->fin_law ?? 0), 2);
+            $otherThreeSum = round((float) BudgetAllocation::where('ministry_id', $ministryId)
+                ->where('budget_begin_voucher_id', $beginVoucher->id)
+                ->whereIn('budget_header_expense_type_id', [2, 3, 4])
+                ->whereNull('deleted_at')
+                ->sum('amount'), 2);
+
+            $allocatedAmount = round($finLaw - $otherThreeSum, 2);
+        } else {
+            $allocationQuery = BudgetAllocation::where('ministry_id', $ministryId)
+                ->where('budget_begin_voucher_id', $beginVoucher->id)
+                ->where('budget_header_expense_type_id', $headerExpenseTypeId)
+                ->whereNull('deleted_at');
+
+            if (!$allocationQuery->exists()) {
+                return response()->json([
+                    'valid'     => false,
+                    'allocated' => 0,
+                    'used'      => 0,
+                    'remaining' => 0,
+                    'message'   => 'មិនមានប្រភេទចំណាយនេះនៅក្នុងការបែងចែកឥណទានឡើយ!',
+                ]);
+            }
+
+            $allocatedAmount = round((float) $allocationQuery->sum('amount'), 2);
+        }
+
+        $remaining = round($allocatedAmount - $usedVoucherAmount, 2);
+        $exceeded  = $inputBudget > $remaining;
+
+        return response()->json([
+            'valid'     => !$exceeded,
+            'allocated' => $allocatedAmount,
+            'used'      => $usedVoucherAmount,
+            'remaining' => max(0, $remaining),
+            'message'   => $exceeded
+                ? 'ទឹកប្រាក់ស្នើសុំ (' . number_format($inputBudget) . ') លើសពីទឹកប្រាក់បែងចែកដែលនៅសល់ (' . number_format(max(0, $remaining)) . ')!'
+                : '',
+        ]);
+    }
 
     /**
      *  Show the form for editing the specified resource.
@@ -545,10 +810,10 @@ class BudgetVoucherController extends Controller
         $id       = decode_params($id);
         $ministry = Ministry::where('id', decode_params($params))->first();
 
-        // Fetch related dropdown datasets filtered (removed $agency)
+        // Fetch related dropdown datasets filtered
         $expenseType        = ExpenseType::all();
-        $accountSub         = AccountSub::where('ministry_id', $ministry->id)->get();
         $headerExpenseTypes = HeaderExpenseType::all();
+        $accountSub         = AccountSub::where('ministry_id', $ministry->id)->get();
 
         // Locate active budget voucher record
         $module = BudgetVoucher::where('id', $id)
@@ -608,8 +873,8 @@ class BudgetVoucherController extends Controller
     public function update(Request $request, $params, $id)
     {
         $validated = $request->validate([
-            'legalID'              => 'required',
-            'paymentVoucher'       => 'required',
+            'legalID'              => 'nullable',
+            'paymentVoucher'       => 'nullable|digits:4',
             'legalNumber'          => 'nullable|string',
             'legalName'            => 'nullable|string|max:255',
             'cboProgram'           => 'required',
@@ -618,7 +883,7 @@ class BudgetVoucherController extends Controller
             'cboSubAccount'        => 'required',
             'cboExpenseType'       => 'required',
             'cboHeaderExpenseType' => 'nullable',
-            'budget'               => 'required',
+            'budget'               => 'required|numeric|min:0',
             'txtDescription'       => 'required',
             'transactionDate'      => 'required|date',
             'requestDate'          => 'required|date',
@@ -629,10 +894,24 @@ class BudgetVoucherController extends Controller
         try {
             $ministry = Ministry::where('id', decode_params($params))->first();
 
+            if (!$ministry) {
+                DB::rollBack();
+                flash()->translate('en')->option('timeout', 2000)
+                    ->error('មិនមានទិន្ន័យ', 'បញ្ហា')->flash();
+                return redirect()->route('budgetVoucher.index', $params);
+            }
+
             $voucher = BudgetVoucher::where([
                 'id'          => $id,
                 'ministry_id' => $ministry->id,
-            ])->first();
+            ])->lockForUpdate()->first();
+
+            if (!$voucher) {
+                DB::rollBack();
+                flash()->translate('en')->option('timeout', 2000)
+                    ->error('មិនមានទិន្ន័យ', 'បញ្ហា')->flash();
+                return redirect()->route('budgetVoucher.index', $params);
+            }
 
             $beginVoucher = BeginVoucher::where([
                 'account_sub_id' => $validated['cboSubAccount'],
@@ -640,17 +919,101 @@ class BudgetVoucherController extends Controller
                 'program_sub_id' => $validated['cboProgramSub'],
                 'cluster_id'     => $validated['cboCluster'],
                 'ministry_id'    => $ministry->id,
-            ])->first();
+            ])->lockForUpdate()->first();
 
             if (!$beginVoucher) {
+                DB::rollBack();
                 flash()->translate('en')->option('timeout', 2000)
                     ->error('មិនមានទិន្ន័យ', 'បញ្ហា')->flash();
                 return back()->withInput();
             }
 
-            $applyValue = $validated['budget'];
+            // Define $applyValue BEFORE checking credit and header allocation limits
+            $applyValue = (float) $validated['budget'];
 
-            // 2. Update Voucher  
+            // Verify available overall credit balance (refunding this voucher's prior budget if same BeginVoucher)
+            $priorOwnBudget = ((int) $voucher->account_sub_id === (int) $beginVoucher->account_sub_id
+                && (int) $voucher->program_id === (int) $beginVoucher->program_id
+                && (int) $voucher->program_sub_id === (int) $beginVoucher->program_sub_id
+                && (int) $voucher->cluster_id === (int) $beginVoucher->cluster_id)
+                ? (float) ($voucher->budget ?? 0)
+                : 0.0;
+
+            $availableCredit = (float) ($beginVoucher->credit ?? 0) + $priorOwnBudget;
+            if (($availableCredit - $applyValue) < 0) {
+                DB::rollBack();
+                flash()->translate('en')->option('timeout', 2000)
+                    ->error('ឥណទានមិនគ្រប់គ្រាន់។', 'បញ្ហា')->flash();
+                return back()->withInput();
+            }
+
+            // Verify budget against BudgetAllocation for the selected Header Expense Type (excluding current voucher)
+            if (!empty($validated['cboHeaderExpenseType'])) {
+                $headerExpenseTypeId = (int) $validated['cboHeaderExpenseType'];
+
+                $usedVoucherAmount = (float) BudgetVoucher::where('ministry_id', $ministry->id)
+                    ->where('program_id', $validated['cboProgram'])
+                    ->where('program_sub_id', $validated['cboProgramSub'])
+                    ->where('cluster_id', $validated['cboCluster'])
+                    ->where('account_sub_id', $validated['cboSubAccount'])
+                    ->where('no', $beginVoucher->no)
+                    ->where('header_expense_type_id', $headerExpenseTypeId)
+                    ->where('id', '!=', $voucher->id)
+                    ->whereNull('deleted_at')
+                    ->sum('budget');
+
+                if ($headerExpenseTypeId === 1) {
+                    $finLaw = round((float) ($beginVoucher->fin_law ?? 0), 2);
+                    $otherThreeSum = round((float) BudgetAllocation::where('ministry_id', $ministry->id)
+                        ->where('budget_begin_voucher_id', $beginVoucher->id)
+                        ->whereIn('budget_header_expense_type_id', [2, 3, 4])
+                        ->whereNull('deleted_at')
+                        ->sum('amount'), 2);
+
+                    $allocatedAmount = round($finLaw - $otherThreeSum, 2);
+                } else {
+                    $allocationQuery = BudgetAllocation::where('ministry_id', $ministry->id)
+                        ->where('budget_begin_voucher_id', $beginVoucher->id)
+                        ->where('budget_header_expense_type_id', $headerExpenseTypeId)
+                        ->whereNull('deleted_at');
+
+                    if (!$allocationQuery->exists()) {
+                        DB::rollBack();
+
+                        flash()
+                            ->translate('en')
+                            ->option('timeout', 3000)
+                            ->warning(
+                                'មិនមានប្រភេទចំណាយនេះនៅក្នុងការបែងចែកឥណទានសម្រាប់អនុគណនីនេះឡើយ!',
+                                'ការព្រមាន'
+                            )
+                            ->flash();
+
+                        return back()->withInput();
+                    }
+
+                    $allocatedAmount = round((float) $allocationQuery->sum('amount'), 2);
+                }
+
+                $remainingAllocation = round($allocatedAmount - $usedVoucherAmount, 2);
+
+                if ($applyValue > $remainingAllocation) {
+                    DB::rollBack();
+
+                    flash()
+                        ->translate('en')
+                        ->option('timeout', 3000)
+                        ->warning(
+                            'ទឹកប្រាក់ស្នើសុំ (' . number_format($applyValue) . ') លើសពីទឹកប្រាក់ដែលបានបែងចែកនៅសល់ (' . number_format(max(0, $remainingAllocation)) . ')!',
+                            'ការព្រមាន'
+                        )
+                        ->flash();
+
+                    return back()->withInput();
+                }
+            }
+
+            // Update Voucher
             $voucher->update([
                 'agency_id'              => $beginVoucher->agency_id,
                 'program_id'             => $validated['cboProgram'],
@@ -662,8 +1025,10 @@ class BudgetVoucherController extends Controller
                 'budget'                 => $applyValue,
                 'expense_type_id'        => $validated['cboExpenseType'],
                 'header_expense_type_id' => $validated['cboHeaderExpenseType'] ?? null,
-                'legal_id'               => $validated['legalID'],
-                'payment_voucher_number' => $validated['paymentVoucher'],
+                'legal_id'               => $validated['legalID'] ?? null,
+                'payment_voucher_number' => !empty($validated['paymentVoucher'])
+                    ? str_pad((string) $validated['paymentVoucher'], 4, '0', STR_PAD_LEFT)
+                    : null,
                 'legal_number'           => $validated['legalNumber'] ?? null,
                 'legal_name'             => $validated['legalName'] ?? null,
                 'status'                 => 'todo',
@@ -674,7 +1039,7 @@ class BudgetVoucherController extends Controller
                 'legal_date'             => $validated['legalDate'],
             ]);
 
-            // 3. Recalculate and update BeginVoucher balances
+            // Recalculate and update BeginVoucher balances
             $this->recalculateAndSaveReport($beginVoucher);
 
             DB::commit();
@@ -855,7 +1220,8 @@ class BudgetVoucherController extends Controller
                         : "SUM(CASE WHEN MONTH(transaction_date) = ? AND YEAR(transaction_date) = ? THEN budget ELSE 0 END) AS budget"),
                     DB::raw("SUM(CASE WHEN transaction_date >= ? AND transaction_date < ? THEN budget ELSE 0 END) AS early_budget"),
                     DB::raw("SUM(CASE WHEN YEAR(transaction_date) = ? AND MONTH(transaction_date) = ? THEN budget ELSE 0 END) AS last_month_budget")
-                );
+                )
+                ->whereNull('deleted_at');
 
             if ($hasDateRange) {
                 $voucherSubquery->addBinding([$startDate, $endDate], 'select');
@@ -1008,7 +1374,7 @@ class BudgetVoucherController extends Controller
             if ($hasDateRange) {
                 $query->addBinding($startDate, 'select');
             }
-            $query->orderBy('begin_vouchers.type_id')  
+            $query->orderBy('begin_vouchers.type_id')
                 ->orderBy('begin_vouchers.program_id')
                 ->orderBy('begin_vouchers.account_sub_id')
                 ->orderBy('begin_vouchers.no');
@@ -1020,6 +1386,941 @@ class BudgetVoucherController extends Controller
             $data = $query->get();
 
             $export = new BeginExport(
+                $data,
+                $id,
+                $request->start_date,
+                $request->end_date
+            );
+
+            return $export->export($request);
+        } catch (\Throwable $e) {
+            Log::error('Export Error: ' . $e->getMessage(), [
+                'trace' => $e->getTraceAsString(),
+            ]);
+
+            flash()
+                ->translate('en')
+                ->option('timeout', 2000)
+                ->error('បញ្ហាក្នុងការនាំចេញទិន្នន័យ: ' . $e->getMessage(), 'បញ្ហា')
+                ->flash();
+
+            return redirect()->route('budgetVoucher.index', $params);
+        }
+    }
+
+    public function exportGeneral(Request $request, $params)
+    {
+        try {
+            $id = decode_params($params);
+
+            $hasDateRange = $request->filled('start_date') && $request->filled('end_date');
+            $startDate = $hasDateRange ? Carbon::parse($request->start_date)->toDateString() : now()->startOfMonth()->toDateString();
+            $endDate   = $hasDateRange ? Carbon::parse($request->end_date)->toDateString() : now()->toDateString();
+
+            $endCarbon      = Carbon::parse($endDate);
+            $lastMonthStart = $endCarbon->copy()->startOfMonth()->toDateString();
+
+            // 1. Pre-aggregate budget_vouchers for header_expense_type_id = 1 (sums non-deleted done + todo)
+            $voucherSubquery = DB::table('budget_vouchers')
+                ->select(
+                    'no',
+                    'program_id',
+                    'account_sub_id',
+                    DB::raw('MAX(no) AS budget_no'),
+                    DB::raw('MAX(transaction_date) AS transaction_date'),
+                    DB::raw('SUM(COALESCE(budget, 0)) AS total_voucher_budget'),
+                    DB::raw($hasDateRange
+                        ? "SUM(CASE WHEN transaction_date BETWEEN ? AND ? THEN COALESCE(budget, 0) ELSE 0 END) AS budget"
+                        : "SUM(COALESCE(budget, 0)) AS budget"),
+                    DB::raw("SUM(CASE WHEN transaction_date >= ? AND transaction_date < ? THEN COALESCE(budget, 0) ELSE 0 END) AS early_budget"),
+                    DB::raw("SUM(CASE WHEN YEAR(transaction_date) = ? AND MONTH(transaction_date) = ? THEN COALESCE(budget, 0) ELSE 0 END) AS last_month_budget")
+                )
+                ->where('ministry_id', $id)
+                ->where('header_expense_type_id', 1)
+                ->whereIn('status', ['done', 'todo'])
+                ->whereNull('deleted_at');
+
+            if ($hasDateRange) {
+                $voucherSubquery->addBinding([$startDate, $endDate], 'select');
+            }
+            $voucherSubquery->addBinding([$startDate, $lastMonthStart, $endCarbon->year, $endCarbon->month], 'select');
+
+            if ($request->filled('cboAgency')) {
+                $voucherSubquery->where('agency_id', $request->cboAgency);
+            }
+
+            if ($request->filled('cboExpenseType')) {
+                $voucherSubquery->where('expense_type_id', $request->cboExpenseType);
+            }
+
+            if ($request->filled('start_date')) {
+                $voucherSubquery->whereDate('transaction_date', '>=', $startDate);
+            }
+
+            if ($request->filled('end_date')) {
+                $voucherSubquery->whereDate('transaction_date', '<=', $endDate);
+            }
+
+            $voucherSubquery->groupBy('no', 'program_id', 'account_sub_id');
+
+            // 2. Pre-aggregate budget_voucher_loans separately to prevent row multiplication
+            $loanSubquery = DB::table('budget_voucher_loans')
+                ->select(
+                    'no',
+                    'program_id',
+                    'account_sub_id',
+                    DB::raw($hasDateRange
+                        ? "MAX(CASE WHEN DATE(updated_at) BETWEEN ? AND ? THEN internal_increase ELSE 0 END) AS loan_internal_increase"
+                        : "MAX(COALESCE(internal_increase, 0)) AS loan_internal_increase"),
+                    DB::raw($hasDateRange
+                        ? "MAX(CASE WHEN DATE(updated_at) BETWEEN ? AND ? THEN unexpected_increase ELSE 0 END) AS loan_unexpected_increase"
+                        : "MAX(COALESCE(unexpected_increase, 0)) AS loan_unexpected_increase"),
+                    DB::raw($hasDateRange
+                        ? "MAX(CASE WHEN DATE(updated_at) BETWEEN ? AND ? THEN additional_increase ELSE 0 END) AS loan_additional_increase"
+                        : "MAX(COALESCE(additional_increase, 0)) AS loan_additional_increase"),
+                    DB::raw($hasDateRange
+                        ? "MAX(CASE WHEN DATE(updated_at) BETWEEN ? AND ? THEN total_increase ELSE 0 END) AS loan_total_increase"
+                        : "MAX(COALESCE(total_increase, 0)) AS loan_total_increase"),
+                    DB::raw($hasDateRange
+                        ? "MAX(CASE WHEN DATE(updated_at) BETWEEN ? AND ? THEN decrease ELSE 0 END) AS loan_decrease"
+                        : "MAX(COALESCE(decrease, 0)) AS loan_decrease"),
+                    DB::raw($hasDateRange
+                        ? "MAX(CASE WHEN DATE(updated_at) BETWEEN ? AND ? THEN editorial ELSE 0 END) AS loan_editorial"
+                        : "MAX(COALESCE(editorial, 0)) AS loan_editorial")
+                )
+                ->groupBy('no', 'program_id', 'account_sub_id');
+
+            if ($hasDateRange) {
+                $loanSubquery->addBinding([
+                    $startDate,
+                    $endDate,
+                    $startDate,
+                    $endDate,
+                    $startDate,
+                    $endDate,
+                    $startDate,
+                    $endDate,
+                    $startDate,
+                    $endDate,
+                    $startDate,
+                    $endDate,
+                ], 'select');
+            }
+
+            // 3. Pre-aggregate budget_allocations for IDs 2, 3, 4 so ID 1 = fin_law - SUM(IDs 2, 3, 4)
+            $allocationSubquery = DB::table('budget_allocations')
+                ->select(
+                    'budget_begin_voucher_id',
+                    DB::raw('SUM(COALESCE(amount, 0)) AS other_three_sum')
+                )
+                ->where('ministry_id', $id)
+                ->whereIn('budget_header_expense_type_id', [2, 3, 4])
+                ->whereNull('deleted_at')
+                ->groupBy('budget_begin_voucher_id');
+
+            // 4. Base query on BeginVoucher -> LEFT JOIN otherThreeSum & vouchers
+            $query = BeginVoucher::query()
+                ->where('begin_vouchers.ministry_id', $id)
+                ->leftJoinSub($allocationSubquery, 'allocs', function ($join) {
+                    $join->on('allocs.budget_begin_voucher_id', '=', 'begin_vouchers.id');
+                });
+
+            if ($request->filled('cboProgram')) {
+                $query->where('begin_vouchers.program_id', $request->cboProgram);
+            }
+
+            if ($request->filled('cboAccountSub')) {
+                $query->where('begin_vouchers.account_sub_id', $request->cboAccountSub);
+            }
+
+            $query->leftJoinSub($voucherSubquery, 'vouchers', function ($join) {
+                $join->on('vouchers.account_sub_id', '=', 'begin_vouchers.account_sub_id')
+                    ->on('vouchers.no', '=', 'begin_vouchers.no')
+                    ->on('vouchers.program_id', '=', 'begin_vouchers.program_id');
+            });
+
+            $query->leftJoinSub($loanSubquery, 'loans', function ($join) {
+                $join->on('loans.account_sub_id', '=', 'begin_vouchers.account_sub_id')
+                    ->on('loans.no', '=', 'begin_vouchers.no')
+                    ->on('loans.program_id', '=', 'begin_vouchers.program_id');
+            });
+
+            // Include row if ID 1's remaining fin_law > 0 OR it has vouchers for header_expense_type_id = 1
+            $query->where(function ($q) {
+                $q->whereRaw('(COALESCE(begin_vouchers.fin_law, 0) - COALESCE(allocs.other_three_sum, 0)) > 0')
+                    ->orWhere('vouchers.total_voucher_budget', '>', 0);
+            });
+
+            // 5. ID 1 Amount = fin_law - SUM(IDs 2, 3, 4)
+            $idOneAmountSql = "(COALESCE(begin_vouchers.fin_law, 0) - COALESCE(allocs.other_three_sum, 0))";
+
+            if ($hasDateRange) {
+                $currentLoan = "
+                {$idOneAmountSql}
+                + COALESCE((
+                    SELECT SUM(COALESCE(bml.total_increase, 0) - COALESCE(bml.decrease, 0) + COALESCE(bml.editorial, 0))
+                    FROM budget_voucher_loans bml
+                    WHERE bml.no = begin_vouchers.no
+                      AND bml.program_id = begin_vouchers.program_id
+                      AND bml.account_sub_id = begin_vouchers.account_sub_id
+                      AND DATE(bml.updated_at) < ?
+                ), 0) AS current_loan
+            ";
+            } else {
+                $currentLoan = "{$idOneAmountSql} AS current_loan";
+            }
+
+            $newCreditStatus = "
+            (
+                {$idOneAmountSql}
+                + COALESCE(loans.loan_total_increase, 0)
+                - COALESCE(loans.loan_decrease, 0)
+                + COALESCE(loans.loan_editorial, 0)
+            ) AS new_credit_status
+        ";
+
+            $query->select([
+                'vouchers.budget_no',
+                'begin_vouchers.no as begin_no',
+                'begin_vouchers.type_id',
+                'begin_vouchers.chapter_id',
+                'begin_vouchers.program_id',
+                'begin_vouchers.account_sub_id',
+                'begin_vouchers.account_id',
+                'begin_vouchers.txtDescription',
+                DB::raw("{$idOneAmountSql} AS fin_law"),
+                DB::raw($newCreditStatus),
+                'begin_vouchers.deadline_balance',
+                'begin_vouchers.early_balance',
+                'begin_vouchers.credit',
+                'begin_vouchers.law_average',
+                'begin_vouchers.law_correction',
+                DB::raw($currentLoan),
+                DB::raw('COALESCE(loans.loan_internal_increase, 0) AS loan_internal_increase'),
+                DB::raw('COALESCE(loans.loan_unexpected_increase, 0) AS loan_unexpected_increase'),
+                DB::raw('COALESCE(loans.loan_additional_increase, 0) AS loan_additional_increase'),
+                DB::raw('COALESCE(loans.loan_total_increase, 0) AS loan_total_increase'),
+                DB::raw('COALESCE(loans.loan_decrease, 0) AS loan_decrease'),
+                DB::raw('COALESCE(loans.loan_editorial, 0) AS loan_editorial'),
+                'begin_vouchers.apply',
+                DB::raw('COALESCE(vouchers.total_voucher_budget, 0) AS total_voucher_budget'),
+                DB::raw('COALESCE(vouchers.budget, 0) AS budget'),
+                'vouchers.transaction_date',
+                DB::raw('COALESCE(vouchers.early_budget, 0) AS early_budget'),
+                DB::raw('COALESCE(vouchers.last_month_budget, 0) AS last_month_budget'),
+            ]);
+
+            if ($hasDateRange) {
+                $query->addBinding($startDate, 'select');
+            }
+
+            $query->orderBy('begin_vouchers.type_id')
+                ->orderBy('begin_vouchers.program_id')
+                ->orderBy('begin_vouchers.account_sub_id')
+                ->orderBy('begin_vouchers.no');
+
+            $data = $query->get();
+
+            $export = new HeaderExpenseTypeGeneral(
+                $data,
+                $id,
+                $request->start_date,
+                $request->end_date
+            );
+
+            return $export->export($request);
+        } catch (\Throwable $e) {
+            Log::error('Export Error: ' . $e->getMessage(), [
+                'trace' => $e->getTraceAsString(),
+            ]);
+
+            flash()
+                ->translate('en')
+                ->option('timeout', 2000)
+                ->error('បញ្ហាក្នុងការនាំចេញទិន្នន័យ: ' . $e->getMessage(), 'បញ្ហា')
+                ->flash();
+
+            return redirect()->route('budgetVoucher.index', $params);
+        }
+    }
+    public function exportProcurement(Request $request, $params)
+    {
+        try {
+            $id = decode_params($params);
+
+            $hasDateRange = $request->filled('start_date') && $request->filled('end_date');
+            $startDate = $hasDateRange ? Carbon::parse($request->start_date)->toDateString() : now()->startOfMonth()->toDateString();
+            $endDate   = $hasDateRange ? Carbon::parse($request->end_date)->toDateString() : now()->toDateString();
+
+            $endCarbon      = Carbon::parse($endDate);
+            $lastMonthStart = $endCarbon->copy()->startOfMonth()->toDateString();
+
+            // 1. Pre-aggregate budget_vouchers for header_expense_type_id = 2 (sums ALL done + todo)
+            $voucherSubquery = DB::table('budget_vouchers')
+                ->select(
+                    'no',
+                    'program_id',
+                    'account_sub_id',
+                    DB::raw('MAX(no) AS budget_no'),
+                    DB::raw('MAX(transaction_date) AS transaction_date'),
+                    DB::raw('SUM(COALESCE(budget, 0)) AS total_voucher_budget'),
+                    DB::raw($hasDateRange
+                        ? "SUM(CASE WHEN transaction_date BETWEEN ? AND ? THEN COALESCE(budget, 0) ELSE 0 END) AS budget"
+                        : "SUM(COALESCE(budget, 0)) AS budget"),
+                    DB::raw("SUM(CASE WHEN transaction_date >= ? AND transaction_date < ? THEN COALESCE(budget, 0) ELSE 0 END) AS early_budget"),
+                    DB::raw("SUM(CASE WHEN YEAR(transaction_date) = ? AND MONTH(transaction_date) = ? THEN COALESCE(budget, 0) ELSE 0 END) AS last_month_budget")
+                )
+                ->where('ministry_id', $id)
+                ->where('header_expense_type_id', 2)
+                // ->whereIn('status', ['done', 'todo'])
+                ->whereNull('deleted_at');
+
+            if ($hasDateRange) {
+                $voucherSubquery->addBinding([$startDate, $endDate], 'select');
+            }
+            $voucherSubquery->addBinding([$startDate, $lastMonthStart, $endCarbon->year, $endCarbon->month], 'select');
+
+            if ($request->filled('cboAgency')) {
+                $voucherSubquery->where('agency_id', $request->cboAgency);
+            }
+
+            if ($request->filled('cboExpenseType')) {
+                $voucherSubquery->where('expense_type_id', $request->cboExpenseType);
+            }
+
+            if ($request->filled('start_date')) {
+                $voucherSubquery->whereDate('transaction_date', '>=', $startDate);
+            }
+
+            if ($request->filled('end_date')) {
+                $voucherSubquery->whereDate('transaction_date', '<=', $endDate);
+            }
+
+            $voucherSubquery->groupBy('no', 'program_id', 'account_sub_id');
+
+            // 2. Pre-aggregate budget_voucher_loans separately to prevent row multiplication
+            $loanSubquery = DB::table('budget_voucher_loans')
+                ->select(
+                    'no',
+                    'program_id',
+                    'account_sub_id',
+                    DB::raw($hasDateRange
+                        ? "MAX(CASE WHEN DATE(updated_at) BETWEEN ? AND ? THEN internal_increase ELSE 0 END) AS loan_internal_increase"
+                        : "MAX(COALESCE(internal_increase, 0)) AS loan_internal_increase"),
+                    DB::raw($hasDateRange
+                        ? "MAX(CASE WHEN DATE(updated_at) BETWEEN ? AND ? THEN unexpected_increase ELSE 0 END) AS loan_unexpected_increase"
+                        : "MAX(COALESCE(unexpected_increase, 0)) AS loan_unexpected_increase"),
+                    DB::raw($hasDateRange
+                        ? "MAX(CASE WHEN DATE(updated_at) BETWEEN ? AND ? THEN additional_increase ELSE 0 END) AS loan_additional_increase"
+                        : "MAX(COALESCE(additional_increase, 0)) AS loan_additional_increase"),
+                    DB::raw($hasDateRange
+                        ? "MAX(CASE WHEN DATE(updated_at) BETWEEN ? AND ? THEN total_increase ELSE 0 END) AS loan_total_increase"
+                        : "MAX(COALESCE(total_increase, 0)) AS loan_total_increase"),
+                    DB::raw($hasDateRange
+                        ? "MAX(CASE WHEN DATE(updated_at) BETWEEN ? AND ? THEN decrease ELSE 0 END) AS loan_decrease"
+                        : "MAX(COALESCE(decrease, 0)) AS loan_decrease"),
+                    DB::raw($hasDateRange
+                        ? "MAX(CASE WHEN DATE(updated_at) BETWEEN ? AND ? THEN editorial ELSE 0 END) AS loan_editorial"
+                        : "MAX(COALESCE(editorial, 0)) AS loan_editorial")
+                )
+                ->groupBy('no', 'program_id', 'account_sub_id');
+
+            if ($hasDateRange) {
+                $loanSubquery->addBinding([
+                    $startDate,
+                    $endDate,
+                    $startDate,
+                    $endDate,
+                    $startDate,
+                    $endDate,
+                    $startDate,
+                    $endDate,
+                    $startDate,
+                    $endDate,
+                    $startDate,
+                    $endDate,
+                ], 'select');
+            }
+
+            // 3. Pre-aggregate budget_allocations strictly for budget_header_expense_type_id = 2
+            $allocationSubquery = DB::table('budget_allocations')
+                ->select(
+                    'budget_begin_voucher_id',
+                    DB::raw('SUM(COALESCE(amount, 0)) AS total_id_two')
+                )
+                ->where('ministry_id', $id)
+                ->where('budget_header_expense_type_id', 2)
+                ->whereNull('deleted_at')
+                ->groupBy('budget_begin_voucher_id');
+
+            // 4. LEFT JOIN both allocs and vouchers so NO BeginVoucher with ID = 2 data is dropped
+            $query = BeginVoucher::query()
+                ->where('begin_vouchers.ministry_id', $id)
+                ->leftJoinSub($allocationSubquery, 'allocs', function ($join) {
+                    $join->on('allocs.budget_begin_voucher_id', '=', 'begin_vouchers.id');
+                });
+
+            if ($request->filled('cboProgram')) {
+                $query->where('begin_vouchers.program_id', $request->cboProgram);
+            }
+
+            if ($request->filled('cboAccountSub')) {
+                $query->where('begin_vouchers.account_sub_id', $request->cboAccountSub);
+            }
+
+            $query->leftJoinSub($voucherSubquery, 'vouchers', function ($join) {
+                $join->on('vouchers.account_sub_id', '=', 'begin_vouchers.account_sub_id')
+                    ->on('vouchers.no', '=', 'begin_vouchers.no')
+                    ->on('vouchers.program_id', '=', 'begin_vouchers.program_id');
+            });
+
+            $query->leftJoinSub($loanSubquery, 'loans', function ($join) {
+                $join->on('loans.account_sub_id', '=', 'begin_vouchers.account_sub_id')
+                    ->on('loans.no', '=', 'begin_vouchers.no')
+                    ->on('loans.program_id', '=', 'begin_vouchers.program_id');
+            });
+
+            // Include row if it has an ID = 2 allocation OR any done/todo voucher for ID = 2
+            $query->where(function ($q) {
+                $q->whereNotNull('allocs.budget_begin_voucher_id')
+                    ->orWhere('vouchers.total_voucher_budget', '>', 0);
+            });
+
+            // 5. Current Loan & New Credit Status starting from ID 2's total_id_two
+            if ($hasDateRange) {
+                $currentLoan = "
+                COALESCE(allocs.total_id_two, 0)
+                + COALESCE((
+                    SELECT SUM(COALESCE(bml.total_increase, 0) - COALESCE(bml.decrease, 0) + COALESCE(bml.editorial, 0))
+                    FROM budget_voucher_loans bml
+                    WHERE bml.no = begin_vouchers.no
+                      AND bml.program_id = begin_vouchers.program_id
+                      AND bml.account_sub_id = begin_vouchers.account_sub_id
+                      AND DATE(bml.updated_at) < ?
+                ), 0) AS current_loan
+            ";
+            } else {
+                $currentLoan = "COALESCE(allocs.total_id_two, 0) AS current_loan";
+            }
+
+            $newCreditStatus = "
+            (
+                COALESCE(allocs.total_id_two, 0)
+                + COALESCE(loans.loan_total_increase, 0)
+                - COALESCE(loans.loan_decrease, 0)
+                + COALESCE(loans.loan_editorial, 0)
+            ) AS new_credit_status
+        ";
+
+            $query->select([
+                'vouchers.budget_no',
+                'begin_vouchers.no as begin_no',
+                'begin_vouchers.type_id',
+                'begin_vouchers.chapter_id',
+                'begin_vouchers.program_id',
+                'begin_vouchers.account_sub_id',
+                'begin_vouchers.account_id',
+                'begin_vouchers.txtDescription',
+                DB::raw('COALESCE(allocs.total_id_two, 0) AS fin_law'),
+                DB::raw($newCreditStatus),
+                'begin_vouchers.deadline_balance',
+                'begin_vouchers.early_balance',
+                'begin_vouchers.credit',
+                'begin_vouchers.law_average',
+                'begin_vouchers.law_correction',
+                DB::raw($currentLoan),
+                DB::raw('COALESCE(loans.loan_internal_increase, 0) AS loan_internal_increase'),
+                DB::raw('COALESCE(loans.loan_unexpected_increase, 0) AS loan_unexpected_increase'),
+                DB::raw('COALESCE(loans.loan_additional_increase, 0) AS loan_additional_increase'),
+                DB::raw('COALESCE(loans.loan_total_increase, 0) AS loan_total_increase'),
+                DB::raw('COALESCE(loans.loan_decrease, 0) AS loan_decrease'),
+                DB::raw('COALESCE(loans.loan_editorial, 0) AS loan_editorial'),
+                'begin_vouchers.apply',
+                DB::raw('COALESCE(vouchers.total_voucher_budget, 0) AS total_voucher_budget'),
+                DB::raw('COALESCE(vouchers.budget, 0) AS budget'),
+                'vouchers.transaction_date',
+                DB::raw('COALESCE(vouchers.early_budget, 0) AS early_budget'),
+                DB::raw('COALESCE(vouchers.last_month_budget, 0) AS last_month_budget'),
+            ]);
+
+            if ($hasDateRange) {
+                $query->addBinding($startDate, 'select');
+            }
+
+            $query->orderBy('begin_vouchers.type_id')
+                ->orderBy('begin_vouchers.program_id')
+                ->orderBy('begin_vouchers.account_sub_id')
+                ->orderBy('begin_vouchers.no');
+
+            $data = $query->get();
+
+            $export = new HeaderExpenseTypeProcument(
+                $data,
+                $id,
+                $request->start_date,
+                $request->end_date
+            );
+
+            return $export->export($request);
+        } catch (\Throwable $e) {
+            Log::error('Export Error: ' . $e->getMessage(), [
+                'trace' => $e->getTraceAsString(),
+            ]);
+
+            flash()
+                ->translate('en')
+                ->option('timeout', 2000)
+                ->error('បញ្ហាក្នុងការនាំចេញទិន្នន័យ: ' . $e->getMessage(), 'បញ្ហា')
+                ->flash();
+
+            return redirect()->route('budgetVoucher.index', $params);
+        }
+    }
+    public function exportImprestFund(Request $request, $params)
+    {
+        try {
+            $id = decode_params($params);
+
+            $hasDateRange = $request->filled('start_date') && $request->filled('end_date');
+            $startDate = $hasDateRange ? Carbon::parse($request->start_date)->toDateString() : now()->startOfMonth()->toDateString();
+            $endDate   = $hasDateRange ? Carbon::parse($request->end_date)->toDateString() : now()->toDateString();
+
+            $endCarbon      = Carbon::parse($endDate);
+            $lastMonthStart = $endCarbon->copy()->startOfMonth()->toDateString();
+
+            // 1. Pre-aggregate budget_vouchers for header_expense_type_id = 2 (sums ALL done + todo)
+            $voucherSubquery = DB::table('budget_vouchers')
+                ->select(
+                    'no',
+                    'program_id',
+                    'account_sub_id',
+                    DB::raw('MAX(no) AS budget_no'),
+                    DB::raw('MAX(transaction_date) AS transaction_date'),
+                    DB::raw('SUM(COALESCE(budget, 0)) AS total_voucher_budget'),
+                    DB::raw($hasDateRange
+                        ? "SUM(CASE WHEN transaction_date BETWEEN ? AND ? THEN COALESCE(budget, 0) ELSE 0 END) AS budget"
+                        : "SUM(COALESCE(budget, 0)) AS budget"),
+                    DB::raw("SUM(CASE WHEN transaction_date >= ? AND transaction_date < ? THEN COALESCE(budget, 0) ELSE 0 END) AS early_budget"),
+                    DB::raw("SUM(CASE WHEN YEAR(transaction_date) = ? AND MONTH(transaction_date) = ? THEN COALESCE(budget, 0) ELSE 0 END) AS last_month_budget")
+                )
+                ->where('ministry_id', $id)
+                ->where('header_expense_type_id', 3)
+                // ->whereIn('status', ['done', 'todo'])
+                ->whereNull('deleted_at');
+
+            if ($hasDateRange) {
+                $voucherSubquery->addBinding([$startDate, $endDate], 'select');
+            }
+            $voucherSubquery->addBinding([$startDate, $lastMonthStart, $endCarbon->year, $endCarbon->month], 'select');
+
+            if ($request->filled('cboAgency')) {
+                $voucherSubquery->where('agency_id', $request->cboAgency);
+            }
+
+            if ($request->filled('cboExpenseType')) {
+                $voucherSubquery->where('expense_type_id', $request->cboExpenseType);
+            }
+
+            if ($request->filled('start_date')) {
+                $voucherSubquery->whereDate('transaction_date', '>=', $startDate);
+            }
+
+            if ($request->filled('end_date')) {
+                $voucherSubquery->whereDate('transaction_date', '<=', $endDate);
+            }
+
+            $voucherSubquery->groupBy('no', 'program_id', 'account_sub_id');
+
+            // 2. Pre-aggregate budget_voucher_loans separately to prevent row multiplication
+            $loanSubquery = DB::table('budget_voucher_loans')
+                ->select(
+                    'no',
+                    'program_id',
+                    'account_sub_id',
+                    DB::raw($hasDateRange
+                        ? "MAX(CASE WHEN DATE(updated_at) BETWEEN ? AND ? THEN internal_increase ELSE 0 END) AS loan_internal_increase"
+                        : "MAX(COALESCE(internal_increase, 0)) AS loan_internal_increase"),
+                    DB::raw($hasDateRange
+                        ? "MAX(CASE WHEN DATE(updated_at) BETWEEN ? AND ? THEN unexpected_increase ELSE 0 END) AS loan_unexpected_increase"
+                        : "MAX(COALESCE(unexpected_increase, 0)) AS loan_unexpected_increase"),
+                    DB::raw($hasDateRange
+                        ? "MAX(CASE WHEN DATE(updated_at) BETWEEN ? AND ? THEN additional_increase ELSE 0 END) AS loan_additional_increase"
+                        : "MAX(COALESCE(additional_increase, 0)) AS loan_additional_increase"),
+                    DB::raw($hasDateRange
+                        ? "MAX(CASE WHEN DATE(updated_at) BETWEEN ? AND ? THEN total_increase ELSE 0 END) AS loan_total_increase"
+                        : "MAX(COALESCE(total_increase, 0)) AS loan_total_increase"),
+                    DB::raw($hasDateRange
+                        ? "MAX(CASE WHEN DATE(updated_at) BETWEEN ? AND ? THEN decrease ELSE 0 END) AS loan_decrease"
+                        : "MAX(COALESCE(decrease, 0)) AS loan_decrease"),
+                    DB::raw($hasDateRange
+                        ? "MAX(CASE WHEN DATE(updated_at) BETWEEN ? AND ? THEN editorial ELSE 0 END) AS loan_editorial"
+                        : "MAX(COALESCE(editorial, 0)) AS loan_editorial")
+                )
+                ->groupBy('no', 'program_id', 'account_sub_id');
+
+            if ($hasDateRange) {
+                $loanSubquery->addBinding([
+                    $startDate,
+                    $endDate,
+                    $startDate,
+                    $endDate,
+                    $startDate,
+                    $endDate,
+                    $startDate,
+                    $endDate,
+                    $startDate,
+                    $endDate,
+                    $startDate,
+                    $endDate,
+                ], 'select');
+            }
+
+            // 3. Pre-aggregate budget_allocations strictly for budget_header_expense_type_id = 2
+            $allocationSubquery = DB::table('budget_allocations')
+                ->select(
+                    'budget_begin_voucher_id',
+                    DB::raw('SUM(COALESCE(amount, 0)) AS total_id_two')
+                )
+                ->where('ministry_id', $id)
+                ->where('budget_header_expense_type_id', 3)
+                ->whereNull('deleted_at')
+                ->groupBy('budget_begin_voucher_id');
+
+            // 4. LEFT JOIN both allocs and vouchers so NO BeginVoucher with ID = 2 data is dropped
+            $query = BeginVoucher::query()
+                ->where('begin_vouchers.ministry_id', $id)
+                ->leftJoinSub($allocationSubquery, 'allocs', function ($join) {
+                    $join->on('allocs.budget_begin_voucher_id', '=', 'begin_vouchers.id');
+                });
+
+            if ($request->filled('cboProgram')) {
+                $query->where('begin_vouchers.program_id', $request->cboProgram);
+            }
+
+            if ($request->filled('cboAccountSub')) {
+                $query->where('begin_vouchers.account_sub_id', $request->cboAccountSub);
+            }
+
+            $query->leftJoinSub($voucherSubquery, 'vouchers', function ($join) {
+                $join->on('vouchers.account_sub_id', '=', 'begin_vouchers.account_sub_id')
+                    ->on('vouchers.no', '=', 'begin_vouchers.no')
+                    ->on('vouchers.program_id', '=', 'begin_vouchers.program_id');
+            });
+
+            $query->leftJoinSub($loanSubquery, 'loans', function ($join) {
+                $join->on('loans.account_sub_id', '=', 'begin_vouchers.account_sub_id')
+                    ->on('loans.no', '=', 'begin_vouchers.no')
+                    ->on('loans.program_id', '=', 'begin_vouchers.program_id');
+            });
+
+            // Include row if it has an ID = 2 allocation OR any done/todo voucher for ID = 2
+            $query->where(function ($q) {
+                $q->whereNotNull('allocs.budget_begin_voucher_id')
+                    ->orWhere('vouchers.total_voucher_budget', '>', 0);
+            });
+
+            // 5. Current Loan & New Credit Status starting from ID 2's total_id_two
+            if ($hasDateRange) {
+                $currentLoan = "
+                COALESCE(allocs.total_id_two, 0)
+                + COALESCE((
+                    SELECT SUM(COALESCE(bml.total_increase, 0) - COALESCE(bml.decrease, 0) + COALESCE(bml.editorial, 0))
+                    FROM budget_voucher_loans bml
+                    WHERE bml.no = begin_vouchers.no
+                      AND bml.program_id = begin_vouchers.program_id
+                      AND bml.account_sub_id = begin_vouchers.account_sub_id
+                      AND DATE(bml.updated_at) < ?
+                ), 0) AS current_loan
+            ";
+            } else {
+                $currentLoan = "COALESCE(allocs.total_id_two, 0) AS current_loan";
+            }
+
+            $newCreditStatus = "
+            (
+                COALESCE(allocs.total_id_two, 0)
+                + COALESCE(loans.loan_total_increase, 0)
+                - COALESCE(loans.loan_decrease, 0)
+                + COALESCE(loans.loan_editorial, 0)
+            ) AS new_credit_status
+        ";
+
+            $query->select([
+                'vouchers.budget_no',
+                'begin_vouchers.no as begin_no',
+                'begin_vouchers.type_id',
+                'begin_vouchers.chapter_id',
+                'begin_vouchers.program_id',
+                'begin_vouchers.account_sub_id',
+                'begin_vouchers.account_id',
+                'begin_vouchers.txtDescription',
+                DB::raw('COALESCE(allocs.total_id_two, 0) AS fin_law'),
+                DB::raw($newCreditStatus),
+                'begin_vouchers.deadline_balance',
+                'begin_vouchers.early_balance',
+                'begin_vouchers.credit',
+                'begin_vouchers.law_average',
+                'begin_vouchers.law_correction',
+                DB::raw($currentLoan),
+                DB::raw('COALESCE(loans.loan_internal_increase, 0) AS loan_internal_increase'),
+                DB::raw('COALESCE(loans.loan_unexpected_increase, 0) AS loan_unexpected_increase'),
+                DB::raw('COALESCE(loans.loan_additional_increase, 0) AS loan_additional_increase'),
+                DB::raw('COALESCE(loans.loan_total_increase, 0) AS loan_total_increase'),
+                DB::raw('COALESCE(loans.loan_decrease, 0) AS loan_decrease'),
+                DB::raw('COALESCE(loans.loan_editorial, 0) AS loan_editorial'),
+                'begin_vouchers.apply',
+                DB::raw('COALESCE(vouchers.total_voucher_budget, 0) AS total_voucher_budget'),
+                DB::raw('COALESCE(vouchers.budget, 0) AS budget'),
+                'vouchers.transaction_date',
+                DB::raw('COALESCE(vouchers.early_budget, 0) AS early_budget'),
+                DB::raw('COALESCE(vouchers.last_month_budget, 0) AS last_month_budget'),
+            ]);
+
+            if ($hasDateRange) {
+                $query->addBinding($startDate, 'select');
+            }
+
+            $query->orderBy('begin_vouchers.type_id')
+                ->orderBy('begin_vouchers.program_id')
+                ->orderBy('begin_vouchers.account_sub_id')
+                ->orderBy('begin_vouchers.no');
+
+            $data = $query->get();
+
+            $export = new HeaderExpenseTypeImprestFund(
+                $data,
+                $id,
+                $request->start_date,
+                $request->end_date
+            );
+
+            return $export->export($request);
+        } catch (\Throwable $e) {
+            Log::error('Export Error: ' . $e->getMessage(), [
+                'trace' => $e->getTraceAsString(),
+            ]);
+
+            flash()
+                ->translate('en')
+                ->option('timeout', 2000)
+                ->error('បញ្ហាក្នុងការនាំចេញទិន្នន័យ: ' . $e->getMessage(), 'បញ្ហា')
+                ->flash();
+
+            return redirect()->route('budgetVoucher.index', $params);
+        }
+    }
+    public function exportADVPC(Request $request, $params)
+    {
+        try {
+            $id = decode_params($params);
+
+            $hasDateRange = $request->filled('start_date') && $request->filled('end_date');
+            $startDate = $hasDateRange ? Carbon::parse($request->start_date)->toDateString() : now()->startOfMonth()->toDateString();
+            $endDate   = $hasDateRange ? Carbon::parse($request->end_date)->toDateString() : now()->toDateString();
+
+            $endCarbon      = Carbon::parse($endDate);
+            $lastMonthStart = $endCarbon->copy()->startOfMonth()->toDateString();
+
+            // 1. Pre-aggregate budget_vouchers for header_expense_type_id = 2 (sums ALL done + todo)
+            $voucherSubquery = DB::table('budget_vouchers')
+                ->select(
+                    'no',
+                    'program_id',
+                    'account_sub_id',
+                    DB::raw('MAX(no) AS budget_no'),
+                    DB::raw('MAX(transaction_date) AS transaction_date'),
+                    DB::raw('SUM(COALESCE(budget, 0)) AS total_voucher_budget'),
+                    DB::raw($hasDateRange
+                        ? "SUM(CASE WHEN transaction_date BETWEEN ? AND ? THEN COALESCE(budget, 0) ELSE 0 END) AS budget"
+                        : "SUM(COALESCE(budget, 0)) AS budget"),
+                    DB::raw("SUM(CASE WHEN transaction_date >= ? AND transaction_date < ? THEN COALESCE(budget, 0) ELSE 0 END) AS early_budget"),
+                    DB::raw("SUM(CASE WHEN YEAR(transaction_date) = ? AND MONTH(transaction_date) = ? THEN COALESCE(budget, 0) ELSE 0 END) AS last_month_budget")
+                )
+                ->where('ministry_id', $id)
+                ->where('header_expense_type_id', 4)
+                // ->whereIn('status', ['done', 'todo'])
+                ->whereNull('deleted_at');
+
+            if ($hasDateRange) {
+                $voucherSubquery->addBinding([$startDate, $endDate], 'select');
+            }
+            $voucherSubquery->addBinding([$startDate, $lastMonthStart, $endCarbon->year, $endCarbon->month], 'select');
+
+            if ($request->filled('cboAgency')) {
+                $voucherSubquery->where('agency_id', $request->cboAgency);
+            }
+
+            if ($request->filled('cboExpenseType')) {
+                $voucherSubquery->where('expense_type_id', $request->cboExpenseType);
+            }
+
+            if ($request->filled('start_date')) {
+                $voucherSubquery->whereDate('transaction_date', '>=', $startDate);
+            }
+
+            if ($request->filled('end_date')) {
+                $voucherSubquery->whereDate('transaction_date', '<=', $endDate);
+            }
+
+            $voucherSubquery->groupBy('no', 'program_id', 'account_sub_id');
+
+            // 2. Pre-aggregate budget_voucher_loans separately to prevent row multiplication
+            $loanSubquery = DB::table('budget_voucher_loans')
+                ->select(
+                    'no',
+                    'program_id',
+                    'account_sub_id',
+                    DB::raw($hasDateRange
+                        ? "MAX(CASE WHEN DATE(updated_at) BETWEEN ? AND ? THEN internal_increase ELSE 0 END) AS loan_internal_increase"
+                        : "MAX(COALESCE(internal_increase, 0)) AS loan_internal_increase"),
+                    DB::raw($hasDateRange
+                        ? "MAX(CASE WHEN DATE(updated_at) BETWEEN ? AND ? THEN unexpected_increase ELSE 0 END) AS loan_unexpected_increase"
+                        : "MAX(COALESCE(unexpected_increase, 0)) AS loan_unexpected_increase"),
+                    DB::raw($hasDateRange
+                        ? "MAX(CASE WHEN DATE(updated_at) BETWEEN ? AND ? THEN additional_increase ELSE 0 END) AS loan_additional_increase"
+                        : "MAX(COALESCE(additional_increase, 0)) AS loan_additional_increase"),
+                    DB::raw($hasDateRange
+                        ? "MAX(CASE WHEN DATE(updated_at) BETWEEN ? AND ? THEN total_increase ELSE 0 END) AS loan_total_increase"
+                        : "MAX(COALESCE(total_increase, 0)) AS loan_total_increase"),
+                    DB::raw($hasDateRange
+                        ? "MAX(CASE WHEN DATE(updated_at) BETWEEN ? AND ? THEN decrease ELSE 0 END) AS loan_decrease"
+                        : "MAX(COALESCE(decrease, 0)) AS loan_decrease"),
+                    DB::raw($hasDateRange
+                        ? "MAX(CASE WHEN DATE(updated_at) BETWEEN ? AND ? THEN editorial ELSE 0 END) AS loan_editorial"
+                        : "MAX(COALESCE(editorial, 0)) AS loan_editorial")
+                )
+                ->groupBy('no', 'program_id', 'account_sub_id');
+
+            if ($hasDateRange) {
+                $loanSubquery->addBinding([
+                    $startDate,
+                    $endDate,
+                    $startDate,
+                    $endDate,
+                    $startDate,
+                    $endDate,
+                    $startDate,
+                    $endDate,
+                    $startDate,
+                    $endDate,
+                    $startDate,
+                    $endDate,
+                ], 'select');
+            }
+
+            // 3. Pre-aggregate budget_allocations strictly for budget_header_expense_type_id = 2
+            $allocationSubquery = DB::table('budget_allocations')
+                ->select(
+                    'budget_begin_voucher_id',
+                    DB::raw('SUM(COALESCE(amount, 0)) AS total_id_two')
+                )
+                ->where('ministry_id', $id)
+                ->where('budget_header_expense_type_id', 4)
+                ->whereNull('deleted_at')
+                ->groupBy('budget_begin_voucher_id');
+
+            // 4. LEFT JOIN both allocs and vouchers so NO BeginVoucher with ID = 2 data is dropped
+            $query = BeginVoucher::query()
+                ->where('begin_vouchers.ministry_id', $id)
+                ->leftJoinSub($allocationSubquery, 'allocs', function ($join) {
+                    $join->on('allocs.budget_begin_voucher_id', '=', 'begin_vouchers.id');
+                });
+
+            if ($request->filled('cboProgram')) {
+                $query->where('begin_vouchers.program_id', $request->cboProgram);
+            }
+
+            if ($request->filled('cboAccountSub')) {
+                $query->where('begin_vouchers.account_sub_id', $request->cboAccountSub);
+            }
+
+            $query->leftJoinSub($voucherSubquery, 'vouchers', function ($join) {
+                $join->on('vouchers.account_sub_id', '=', 'begin_vouchers.account_sub_id')
+                    ->on('vouchers.no', '=', 'begin_vouchers.no')
+                    ->on('vouchers.program_id', '=', 'begin_vouchers.program_id');
+            });
+
+            $query->leftJoinSub($loanSubquery, 'loans', function ($join) {
+                $join->on('loans.account_sub_id', '=', 'begin_vouchers.account_sub_id')
+                    ->on('loans.no', '=', 'begin_vouchers.no')
+                    ->on('loans.program_id', '=', 'begin_vouchers.program_id');
+            });
+
+            // Include row if it has an ID = 2 allocation OR any done/todo voucher for ID = 2
+            $query->where(function ($q) {
+                $q->whereNotNull('allocs.budget_begin_voucher_id')
+                    ->orWhere('vouchers.total_voucher_budget', '>', 0);
+            });
+
+            // 5. Current Loan & New Credit Status starting from ID 2's total_id_two
+            if ($hasDateRange) {
+                $currentLoan = "
+                COALESCE(allocs.total_id_two, 0)
+                + COALESCE((
+                    SELECT SUM(COALESCE(bml.total_increase, 0) - COALESCE(bml.decrease, 0) + COALESCE(bml.editorial, 0))
+                    FROM budget_voucher_loans bml
+                    WHERE bml.no = begin_vouchers.no
+                      AND bml.program_id = begin_vouchers.program_id
+                      AND bml.account_sub_id = begin_vouchers.account_sub_id
+                      AND DATE(bml.updated_at) < ?
+                ), 0) AS current_loan
+            ";
+            } else {
+                $currentLoan = "COALESCE(allocs.total_id_two, 0) AS current_loan";
+            }
+
+            $newCreditStatus = "
+            (
+                COALESCE(allocs.total_id_two, 0)
+                + COALESCE(loans.loan_total_increase, 0)
+                - COALESCE(loans.loan_decrease, 0)
+                + COALESCE(loans.loan_editorial, 0)
+            ) AS new_credit_status
+        ";
+
+            $query->select([
+                'vouchers.budget_no',
+                'begin_vouchers.no as begin_no',
+                'begin_vouchers.type_id',
+                'begin_vouchers.chapter_id',
+                'begin_vouchers.program_id',
+                'begin_vouchers.account_sub_id',
+                'begin_vouchers.account_id',
+                'begin_vouchers.txtDescription',
+                DB::raw('COALESCE(allocs.total_id_two, 0) AS fin_law'),
+                DB::raw($newCreditStatus),
+                'begin_vouchers.deadline_balance',
+                'begin_vouchers.early_balance',
+                'begin_vouchers.credit',
+                'begin_vouchers.law_average',
+                'begin_vouchers.law_correction',
+                DB::raw($currentLoan),
+                DB::raw('COALESCE(loans.loan_internal_increase, 0) AS loan_internal_increase'),
+                DB::raw('COALESCE(loans.loan_unexpected_increase, 0) AS loan_unexpected_increase'),
+                DB::raw('COALESCE(loans.loan_additional_increase, 0) AS loan_additional_increase'),
+                DB::raw('COALESCE(loans.loan_total_increase, 0) AS loan_total_increase'),
+                DB::raw('COALESCE(loans.loan_decrease, 0) AS loan_decrease'),
+                DB::raw('COALESCE(loans.loan_editorial, 0) AS loan_editorial'),
+                'begin_vouchers.apply',
+                DB::raw('COALESCE(vouchers.total_voucher_budget, 0) AS total_voucher_budget'),
+                DB::raw('COALESCE(vouchers.budget, 0) AS budget'),
+                'vouchers.transaction_date',
+                DB::raw('COALESCE(vouchers.early_budget, 0) AS early_budget'),
+                DB::raw('COALESCE(vouchers.last_month_budget, 0) AS last_month_budget'),
+            ]);
+
+            if ($hasDateRange) {
+                $query->addBinding($startDate, 'select');
+            }
+
+            $query->orderBy('begin_vouchers.type_id')
+                ->orderBy('begin_vouchers.program_id')
+                ->orderBy('begin_vouchers.account_sub_id')
+                ->orderBy('begin_vouchers.no');
+
+            $data = $query->get();
+
+            $export = new HeaderExpenseTypeADVPC(
                 $data,
                 $id,
                 $request->start_date,

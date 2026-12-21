@@ -109,37 +109,35 @@
                                 {{ __('buttons.download') }}
                             </a>
 
-                            <a id="btnExportDir"
-                                data-url="{{ route('beginVoucher.exportDir', ['params' => $params]) }}"
+                            <a id="btnExportDir" data-url="{{ route('beginVoucher.exportDir', ['params' => $params]) }}"
                                 href="{{ route('beginVoucher.exportDir', ['params' => $params]) }}"
-                                class="btn btn-success d-inline-flex align-items-center px-3 text-nowrap">
+                                class="btn btn-dark d-inline-flex align-items-center px-3 text-nowrap">
                                 <i class="bx bx-download me-1"></i>
-                                {{-- {{ __('buttons.download') }} --}}
-                                ទូទាត់ត្រង់
+                                ទូទាត់ត្រង់<span class="badge bg-white text-primary ms-2">{{ $headerExpenseCounts[1] ?? 0 }}</span>
                             </a>
+
                             <a id="btnExportProcurement"
                                 data-url="{{ route('beginVoucher.exportProcurement', ['params' => $params]) }}"
                                 href="{{ route('beginVoucher.exportProcurement', ['params' => $params]) }}"
-                                class="btn btn-success d-inline-flex align-items-center px-3 text-nowrap">
+                                class="btn btn-info d-inline-flex align-items-center px-3 text-nowrap">
                                 <i class="bx bx-download me-1"></i>
-                                {{-- {{ __('buttons.download') }} --}}
-                                លទ្ធកម្មសាធារណៈ
+                                លទ្ធកម្មសាធារណៈ<span class="badge bg-white text-primary ms-2">{{ $headerExpenseCounts[2] ?? 0 }}</span>
                             </a>
+
                             <a id="btnExportImprestFund"
                                 data-url="{{ route('beginVoucher.exportImprestFund', ['params' => $params]) }}"
                                 href="{{ route('beginVoucher.exportImprestFund', ['params' => $params]) }}"
-                                class="btn btn-success d-inline-flex align-items-center px-3 text-nowrap">
+                                class="btn btn-warning d-inline-flex align-items-center px-3 text-nowrap">
                                 <i class="bx bx-download me-1"></i>
-                                {{-- {{ __('buttons.download') }} --}}
-                                រជ្ជទេយ្យបុរេប្រទាន	
+                                រជ្ជទេយ្យបុរេប្រទាន<span class="badge bg-white text-primary ms-2">{{ $headerExpenseCounts[3] ?? 0 }}</span>
                             </a>
+
                             <a id="btnExportCashAdvance"
                                 data-url="{{ route('beginVoucher.exportCashAdvance', ['params' => $params]) }}"
                                 href="{{ route('beginVoucher.exportCashAdvance', ['params' => $params]) }}"
-                                class="btn btn-success d-inline-flex align-items-center px-3 text-nowrap">
+                                class="btn btn-secondary d-inline-flex align-items-center px-3 text-nowrap">
                                 <i class="bx bx-download me-1"></i>
-                                {{-- {{ __('buttons.download') }} --}}
-                                បើកផ្តល់សាច់ប្រាក់មុន		
+                                បើកផ្តល់សាច់ប្រាក់មុន<span class="badge bg-white text-primary ms-2">{{ $headerExpenseCounts[4] ?? 0 }}</span>
                             </a>
                         </div>
                     </form>

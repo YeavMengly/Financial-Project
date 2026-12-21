@@ -97,21 +97,7 @@
                                     </div>
                                 </div>
 
-                                <div class="col-lg-4 col-md-6">
-                                    <div class="form-group mb-3">
-                                        <label for="cboAgency" class="form-label font-size-13 text-muted">
-                                            {{ __('forms.agency') }}
-                                        </label>
-                                        <select id="cboAgency" class="form-select" name="cboAgency" required
-                                            data-pristine-required-message="{{ __('messages.required') }}">
-                                            <option value="">{{ __('forms.search...') }}</option>
-                                        </select>
-                                        @error('cboAgency')
-                                            <div class="pristine-error text-help">{{ $message }}</div>
-                                        @enderror
-                                    </div>
-                                </div>
-
+                                
                                 {{-- <div class="col-lg-4 col-md-6">
                                     <div class="form-group mb-3">
                                         <label for="cboAgency" class="form-label font-size-13 text-muted">
@@ -352,13 +338,6 @@
                 placeholderValue: "ស្វែងរក..."
             });
 
-            let agencyChoices = new Choices('#cboAgency', {
-                searchEnabled: true,
-                itemSelectText: '',
-                placeholder: true,
-                placeholderValue: "ស្វែងរក..."
-            });
-
             let clusterChoices = new Choices('#cboCluster', {
                 searchEnabled: true,
                 itemSelectText: '',
@@ -421,25 +400,6 @@
                 });
             }
 
-            // ========= Script 2: Program -> Agency =========
-            function handleProgramChangeForAgency(programId) {
-                resetSelect('#cboAgency');
-                agencyChoices = resetChoices('#cboAgency', agencyChoices);
-
-                if (!programId) return;
-
-                loadOptions({
-                    url: "{{ route('voucher.by.agency') }}",
-                    data: {
-                        program_id: programId
-                    },
-                    targetSelect: '#cboAgency',
-                    instanceRefSetter: () => {
-                        agencyChoices = resetChoices('#cboAgency', agencyChoices);
-                    }
-                });
-            }
-
             // ========= Script 3: ProgramSub -> Cluster =========
             function handleProgramSubChangeForCluster(programSubId) {
                 resetSelect('#cboCluster');
@@ -465,7 +425,6 @@
 
                 // when program changes -> always clear cluster too
                 handleProgramChangeForProgramSub(programId);
-                handleProgramChangeForAgency(programId);
                 handleProgramSubChangeForCluster(null); // reset cluster
             });
 

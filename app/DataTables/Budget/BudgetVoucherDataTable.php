@@ -14,6 +14,7 @@ use Yajra\DataTables\Html\Editor\Editor;
 use Yajra\DataTables\Html\Editor\Fields;
 use Yajra\DataTables\Services\DataTable;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\DB;
 
 class BudgetVoucherDataTable extends DataTable
 {
@@ -26,24 +27,30 @@ class BudgetVoucherDataTable extends DataTable
     {
         return (new EloquentDataTable($query))
             ->addIndexColumn()
+            ->addColumn('ref_no', function ($row) {
+                return str_pad((string) ($row->ministry_count ?? 1), 4, '0', STR_PAD_LEFT);
+            })
+            ->editColumn('pvn', function ($row) {
+                return !empty($row->pvn) ? $row->pvn : '-';
+            })
             ->editColumn('agency', function ($row) {
-                return '<strong>' . $row->agency_no  . '</strong><br/><hr/>' . $row->agency_name;
+                return '<strong>' . $row->agency_no . '</strong><br/><hr/>' . $row->agency_name;
             })
             ->editColumn('budget', function ($row) {
                 return number_format($row->budget ?? 0) . ' ៛';
             })
             ->editColumn('transaction_date', function ($row) {
-                $active =  Carbon::parse($row->transaction_date)->format('Y-m-d');
+                $active = Carbon::parse($row->transaction_date)->format('Y-m-d');
 
                 return $active;
             })
             ->editColumn('request_date', function ($row) {
-                $active =  Carbon::parse($row->request_date)->format('Y-m-d');
+                $active = Carbon::parse($row->request_date)->format('Y-m-d');
 
                 return $active;
             })
             ->editColumn('legal_date', function ($row) {
-                $active =  Carbon::parse($row->legal_date)->format('Y-m-d');
+                $active = Carbon::parse($row->legal_date)->format('Y-m-d');
 
                 return $active;
             })
@@ -75,12 +82,11 @@ class BudgetVoucherDataTable extends DataTable
                 $url = asset('storage/' . $row->attachments);
 
                 return "<a href='{$url}' target='_blank' class='text-primary'>
-        <i class='fas fa-file-alt me-1'></i> Preview
-    </a>";
+    <i class='fas fa-file-alt me-1'></i> Preview
+</a>";
             })
             ->rawColumns(['soft_delete', 'description', 'attachments', 'agency', 'is_archived']);
     }
-
     /**
      * Get the query source of dataTable.
      */
@@ -94,17 +100,13 @@ class BudgetVoucherDataTable extends DataTable
 
         if ($request->has('cboStatus')) {
             if ($request->cboStatus == '2') {
-                // Only non-deleted
                 $model->whereNull('budget_vouchers.deleted_at');
             } elseif ($request->cboStatus == '3') {
-                // Only deleted
                 $model->onlyTrashed();
             } else {
-                // All records
                 $model->withTrashed();
             }
         } else {
-            // Default: non-deleted
             $model->whereNull('budget_vouchers.deleted_at');
         }
 
@@ -134,18 +136,8 @@ class BudgetVoucherDataTable extends DataTable
             $model->where('budget_vouchers.header_expense_type_id', $request->cboHeaderExpenseType);
         }
 
-        if ($request->filled('CboPaymentVoucherNumber')) {
-            $model->where('budget_vouchers.payment_voucher_number', $request->CboPaymentVoucherNumber);
-        }
-
-        // ==========================================
         // Date Filtering Logic
-        // ==========================================
         $startDateColumn = 'budget_vouchers.request_date';
-
-        if ($request->filled('CboPaymentVoucherNumber') && $request->CboPaymentVoucherNumber === '0001') {
-            $startDateColumn = 'budget_vouchers.legal_date';
-        }
 
         if ($request->filled('start_date') && $request->filled('end_date')) {
             $model->whereDate($startDateColumn, '>=', $request->start_date)
@@ -160,9 +152,7 @@ class BudgetVoucherDataTable extends DataTable
             }
         }
 
-        // ==========================================
         // Joins
-        // ==========================================
         $model->from('budget_vouchers');
 
         $model->leftJoin('account_subs', function ($join) use ($id) {
@@ -175,18 +165,26 @@ class BudgetVoucherDataTable extends DataTable
         $model->leftJoin('expense_types', 'budget_vouchers.expense_type_id', '=', 'expense_types.id');
         $model->leftJoin('header_expenses_type', 'budget_vouchers.header_expense_type_id', '=', 'header_expenses_type.id');
 
-        // Filter by actual agency ID via agency_assignments
         if ($request->filled('cboAgency')) {
             $model->where('agency_assignments.agency_id', $request->cboAgency);
         }
 
-        // ===== FIXED CONDITION =====
         $model->where('budget_vouchers.ministry_id', $id);
 
-        // ===== SELECT =====
+        $ministryCountSql = "(
+            SELECT COUNT(*)
+            FROM budget_vouchers bv_cnt
+            WHERE bv_cnt.ministry_id = budget_vouchers.ministry_id
+            AND (
+                bv_cnt.created_at < budget_vouchers.created_at
+                OR (bv_cnt.created_at = budget_vouchers.created_at AND bv_cnt.id <= budget_vouchers.id)
+            )
+        ) AS ministry_count";
+
         $model->select([
             'budget_vouchers.id',
             'budget_vouchers.ministry_id',
+            DB::raw($ministryCountSql),
             'agencies.no AS agency_no',
             'agencies.name AS agency_name',
             'budget_vouchers.program_id',
@@ -213,14 +211,11 @@ class BudgetVoucherDataTable extends DataTable
             'budget_vouchers.deleted_at',
         ]);
 
-        $model->orderBy('budget_vouchers.created_at', 'asc');
+        $model->orderBy('budget_vouchers.created_at', 'asc')
+            ->orderBy('budget_vouchers.id', 'asc');
 
-        // ==========================================
-        // Sorting Logic
-        // ==========================================
         if (!$request->has('order')) {
-            $model->orderBy('budget_vouchers.payment_voucher_number', 'asc')
-                ->orderBy('account_subs.no', 'asc')
+            $model->orderBy('account_subs.no', 'asc')
                 ->orderBy('budget_vouchers.no', 'asc');
         }
 
@@ -271,9 +266,15 @@ class BudgetVoucherDataTable extends DataTable
             Column::computed('DT_RowIndex', __('tables.th.no'))
                 ->width(30)->addClass('text-center align-middle')->orderable(false),
             Column::computed('is_archived')->title(__('Task'))->width(100)->addClass('text-center align-middle'),
+            Column::computed('ref_no')
+                ->title('លេខយោង')
+                ->width(80)
+                ->addClass('text-center align-middle')
+                ->orderable(false)
+                ->searchable(false),
             Column::make('hx')->title(__('tables.th.header.expense.type'))->width(80)->addClass('align-middle'),
             Column::make('name_kh')->title(__('tables.th.expense.type'))->width(30)->addClass('align-middle'),
-            Column::make('pvn')->title(__('tables.th.pvn'))->width(90)->addClass('align-middle'),
+            Column::make('pvn')->title(__('tables.th.pvn'))->width(90)->addClass('align-middle text-center'),
             Column::make('account_sub_no')->title(__('tables.th.sub.account'))->width(30)->addClass('align-middle'),
             Column::make('no')->title(__('tables.th.program'))->width(60)->addClass('align-middle'),
             Column::make('budget')->title(__('tables.th.budget'))->width(80)->addClass('align-middle'),

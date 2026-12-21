@@ -32,20 +32,17 @@
                         @csrf
 
                         <div class="row">
-                            <div class="col-lg-4 col-md-6">
+                            <div class="col-lg-3 col-md-6">
                                 <div class="form-group mb-3">
                                     <label>{{ __('forms.legal.id') }}</label>
-                                    <input required data-pristine-required-message="{{ __('messages.required') }}"
-                                        data-pristine-min-message="លំដាប់ ត្រូវតែធំជាងសូន្យ"
-                                        data-pristine-integer-message="លំដាប់ ត្រូវតែលេខ" min="1" type="number"
+                                    <input data-pristine-integer-message="លំដាប់ ត្រូវតែលេខ" type="text"
                                         class="form-control" placeholder="{{ __('forms.legal.id') }}" name="legalID"
                                         value="{{ old('legalID', $module->legal_id) }}" tabindex="2" />
                                 </div>
                             </div>
 
-                            <div class="col-lg-4 col-md-6">
+                            <div class="col-lg-3 col-md-6">
                                 <div class="form-group mb-3">
-
                                     <label for="legalDate" class="form-label">{{ __('forms.select_legal_date') }}</label>
                                     <input type="text" id="legalDate" name="legalDate" class="form-control"
                                         value="{{ old('legalDate', $module->legal_date) }}"
@@ -54,25 +51,37 @@
                                 </div>
                             </div>
 
-                            <div class="col-lg-4 col-md-6">
+                            <div class="col-lg-3 col-md-6">
                                 <div class="form-group mb-3">
-                                    <label>{{ __('forms.payment.voucher') }}</label>
-                                    <input required data-pristine-required-message="{{ __('messages.required') }}"
-                                        data-pristine-min-message="លំដាប់ ត្រូវតែធំជាងសូន្យ"
-                                        data-pristine-integer-message="លំដាប់ ត្រូវតែលេខ" min="1" type="number"
-                                        value="{{ old('paymentVoucher', $module->payment_voucher_number) }}"
-                                        class="form-control" placeholder="{{ __('forms.payment.voucher') }}"
-                                        name="paymentVoucher" tabindex="2" />
+                                    <div class="d-flex justify-content-between align-items-center mb-1">
+                                        <label for="paymentVoucher"
+                                            class="form-label mb-0">{{ __('forms.payment.voucher') }}</label>
+                                        <div class="form-check form-switch mb-0">
+                                            <input class="form-check-input" type="checkbox" role="switch"
+                                                id="skipPaymentVoucher" style="cursor: pointer;"
+                                                {{ empty($module->payment_voucher_number) ? 'checked' : '' }}>
+                                            <label class="form-check-label font-size-12 text-muted" for="skipPaymentVoucher"
+                                                style="cursor: pointer;">
+                                                រំលង / មិនបញ្ចូលលេខ
+                                            </label>
+                                        </div>
+                                    </div>
+
+                                    <input id="paymentVoucher" name="paymentVoucher" type="text" inputmode="numeric"
+                                        maxlength="4" value="{{ old('paymentVoucher', $module->payment_voucher_number) }}"
+                                        class="form-control" placeholder="0000"
+                                        oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 4);"
+                                        {{ empty($module->payment_voucher_number) ? 'disabled' : 'required' }}
+                                        tabindex="2" />
                                 </div>
                             </div>
 
-                            <div class="col-lg-4 col-md-6">
+                            <div class="col-lg-3 col-md-6">
                                 <div class="form-group mb-3">
                                     <div class="d-flex justify-content-between align-items-center mb-1">
                                         <label for="legalNumber"
                                             class="form-label mb-0">{{ __('forms.legal.number') }}</label>
                                         <div class="form-check form-switch mb-0">
-                                            <!-- Check the switch automatically if the value is empty/skipped in DB -->
                                             <input class="form-check-input" type="checkbox" role="switch" tabindex="4"
                                                 id="skipLegalNumber" style="cursor: pointer;"
                                                 {{ empty($module->legal_number) ? 'checked' : '' }}>
@@ -91,7 +100,7 @@
                                 </div>
                             </div>
 
-                            <div class="col-lg-4 col-md-6">
+                            <div class="col-lg-3 col-md-6">
                                 <div class="form-group mb-3">
                                     <div class="d-flex justify-content-between align-items-center mb-1">
                                         <label for="legalName" class="form-label mb-0">{{ __('forms.legal.name') }}</label>
@@ -114,7 +123,7 @@
                                 </div>
                             </div>
 
-                            <div class="col-lg-4 col-md-6">
+                            <div class="col-lg-3 col-md-6">
                                 <div class="form-group mb-3">
                                     <label for="cboProgram" class="form-label font-size-13 text-muted">
                                         {{ __('forms.program') }}
@@ -135,7 +144,7 @@
                                 </div>
                             </div>
 
-                            <div class="col-lg-4 col-md-6">
+                            <div class="col-lg-3 col-md-6">
                                 <div class="form-group mb-3">
                                     <label for="cboProgramSub" class="form-label font-size-13 text-muted">
                                         {{ __('forms.program.sub') }}
@@ -152,7 +161,7 @@
                                 </div>
                             </div>
 
-                            <div class="col-lg-4 col-md-6">
+                            <div class="col-lg-3 col-md-6">
                                 <div class="form-group mb-3">
                                     <label for="cboCluster" class="form-label font-size-13 text-muted">
                                         {{ __('forms.cluster') }}
@@ -168,23 +177,7 @@
                                 </div>
                             </div>
 
-                            {{-- <div class="col-lg-4 col-md-6">
-                                <div class="form-group mb-3">
-                                    <label for="cboAgency" class="form-label font-size-13 text-muted">
-                                        {{ __('forms.agency') }}
-                                    </label>
-                                    <select id="cboAgency" class="form-select" name="cboAgency" required
-                                        data-old="{{ old('cboAgency', $module->agency_id ?? '') }}"
-                                        data-pristine-required-message="{{ __('messages.required') }}">
-                                        <option value="">{{ __('forms.search...') }}</option>
-                                    </select>
-                                    @error('cboAgency')
-                                        <div class="pristine-error text-help">{{ $message }}</div>
-                                    @enderror
-                                </div>
-                            </div> --}}
-
-                            <div class="col-lg-4 col-md-6">
+                            <div class="col-lg-3 col-md-6">
                                 <div class="form-group mb-3">
                                     <label for="cboSubAccount"
                                         class="form-label font-size-13 text-muted">{{ __('forms.sub.account') }}</label>
@@ -203,7 +196,7 @@
                                 </div>
                             </div>
 
-                            <div class="col-xl-4 col-md-6">
+                            <div class="col-xl-3 col-md-6">
                                 <div class="form-group mb-3">
                                     <label for="budget">{{ __('forms.budget') }}</label>
                                     <input type="number" min="0" name="budget" id="budget"
@@ -214,7 +207,8 @@
                                     @enderror
                                 </div>
                             </div>
-                            <div class="col-lg-4 col-md-6">
+
+                            <div class="col-lg-3 col-md-6">
                                 <div class="form-group mb-3">
                                     <label for="cboHeaderExpenseType"
                                         class="form-label font-size-13 text-muted">{{ __('forms.header.expense.type') }}</label>
@@ -231,7 +225,8 @@
                                     </select>
                                 </div>
                             </div>
-                            <div class="col-lg-4 col-md-6">
+
+                            <div class="col-lg-3 col-md-6">
                                 <div class="form-group mb-3">
                                     <label for="cboExpenseType"
                                         class="form-label font-size-13 text-muted">{{ __('forms.expense.type') }}</label>
@@ -248,9 +243,9 @@
                                 </div>
                             </div>
 
-                            <div class="col-lg-4 col-md-6">
-                                <div class="form-group mb-3"> <label for="transactionDate"
-                                        class="form-label">{{ __('forms.select_date') }}( PO
+                            <div class="col-lg-3 col-md-6">
+                                <div class="form-group mb-3">
+                                    <label for="transactionDate" class="form-label">{{ __('forms.select_date') }}( PO
                                         FMIS )</label>
                                     <input type="text" id="transactionDate" name="transactionDate"
                                         class="form-control"
@@ -260,10 +255,10 @@
                                 </div>
                             </div>
 
-                            <div class="col-lg-4 col-md-6">
+                            <div class="col-lg-3 col-md-6">
                                 <div class="form-group mb-3">
-                                    <label for="fileInput"
-                                        class="form-label mb-0">{{ __('forms.select_request_date') }}</label>
+                                    <label for="requestDate"
+                                        class="form-label">{{ __('forms.select_request_date') }}</label>
                                     <input type="text" id="requestDate" name="requestDate" class="form-control"
                                         value="{{ old('requestDate', $module->request_date) }}"
                                         placeholder="{{ __('forms.select_request_date') }}" required
@@ -327,10 +322,10 @@
 
 @section('script')
     <script src="{{ asset('assets/libs/pristinejs/pristine.min.js') }}"></script>
-    <script src="{{ asset('assets/js/pages/form-validations.init.js') }}"></script>
     <script src="{{ asset('assets/libs/summernote/summernote.min.js') }}"></script>
     <script src="https://cdn.jsdelivr.net/npm/choices.js/public/assets/scripts/choices.min.js"></script>
     <script src="{{ asset('assets/libs/flatpickr/flatpickr.min.js') }}"></script>
+
     <script>
         $(document).ready(function() {
             $('#vDescription').summernote({
@@ -344,6 +339,7 @@
             });
         });
     </script>
+
     <script>
         const transactionDateInput = document.getElementById('transactionDate');
         const requestDateInput = document.getElementById('requestDate');
@@ -409,8 +405,7 @@
             function resetBalances() {
                 ['fin_law', 'credit_movement', 'new_credit_status', 'credit', 'deadline_balance', 'applying',
                     'remaining_credit'
-                ]
-                .forEach(id => setText(id, 0));
+                ].forEach(id => setText(id, 0));
             }
 
             function recomputeRemaining() {
@@ -473,12 +468,11 @@
                 }
             }
 
-            window.addEventListener('load', function() {
-                loadBalances();
-            });
+            window.loadEditBalances = loadBalances;
 
             [cboProgram, cboProgramSub, cboCluster, cboSubAccount].forEach(el => {
-                el?.addEventListener('change', loadBalances);
+                el?.addEventListener('change', () => setTimeout(loadBalances, 0));
+                el?.addEventListener('choice', () => setTimeout(loadBalances, 0));
             });
 
             budgetInput?.addEventListener('input', recomputeRemaining);
@@ -487,52 +481,65 @@
 
     <script>
         document.addEventListener('DOMContentLoaded', function() {
+            const form = document.getElementById('pristine-valid-example');
+            if (!form) return;
+
+            const pristineConfig = {
+                classTo: 'form-group',
+                errorClass: 'has-danger',
+                successClass: 'has-success',
+                errorTextParent: 'form-group',
+                errorTextTag: 'div',
+                errorTextClass: 'text-danger mt-1'
+            };
+
+            let pristine = new Pristine(form, pristineConfig);
+
+            const rebuildPristine = () => {
+                try {
+                    if (pristine && typeof pristine.destroy === 'function') {
+                        pristine.destroy();
+                    }
+                } catch (e) {}
+                form.querySelectorAll('.pristine-error').forEach(el => el.remove());
+                pristine = new Pristine(form, pristineConfig);
+            };
+
+            /* ================== Choices.js Instances ================== */
+            const defaultChoicesOpts = {
+                searchEnabled: true,
+                itemSelectText: '',
+                placeholder: true,
+                placeholderValue: 'ស្វែងរក...',
+                shouldSort: false
+            };
+
             ['cboProgram', 'cboSubAccount', 'cboExpenseType', 'cboHeaderExpenseType'].forEach(id => {
                 const element = document.getElementById(id);
                 if (element) {
-                    new Choices(element, {
-                        searchEnabled: true,
-                        itemSelectText: '',
-                        placeholder: true,
-                        placeholderValue: 'ស្វែងរក...',
-                        shouldSort: false
-                    });
+                    new Choices(element, defaultChoicesOpts);
                 }
             });
-        });
-    </script>
 
-    <script>
-        document.addEventListener('DOMContentLoaded', function() {
-            /* ================== Choices Instances ================== */
-            let programSubChoices = initChoices('#cboProgramSub');
-            let clusterChoices = initChoices('#cboCluster');
+            let programSubChoices = new Choices('#cboProgramSub', defaultChoicesOpts);
+            let clusterChoices = new Choices('#cboCluster', defaultChoicesOpts);
 
-            function initChoices(selector) {
-                return new Choices(selector, {
-                    searchEnabled: true,
-                    itemSelectText: '',
-                    placeholder: true,
-                    placeholderValue: "ស្វែងរក..."
-                });
-            }
-
-            /* ================== Helpers ================== */
-            function resetSelect(selector) {
+            const resetSelect = (selector) => {
                 $(selector).html(`<option value="">{{ __('forms.search...') }}</option>`);
-            }
+            };
 
-            function resetChoices(selector, instance) {
+            const resetChoices = (selector, instance) => {
                 instance.destroy();
-                return initChoices(selector);
-            }
+                return new Choices(selector, defaultChoicesOpts);
+            };
 
-            function loadOptions({
+            const loadOptions = ({
                 url,
                 data,
                 targetSelect,
-                instanceRefSetter
-            }) {
+                instanceRefSetter,
+                onComplete = null
+            }) => {
                 $.ajax({
                     url,
                     type: "GET",
@@ -540,19 +547,95 @@
                     success: function(html) {
                         $(targetSelect).html(html);
                         instanceRefSetter();
+                        if (typeof onComplete === 'function') {
+                            onComplete();
+                        }
                     },
-                    error: function() {
-                        resetSelect(targetSelect);
-                    }
+                    error: () => resetSelect(targetSelect)
                 });
-            }
+            };
 
-            /* ================== Handlers ================== */
-            function handleProgramChangeForProgramSub(programId, selectedId = null) {
+            /* ================== Edit Header Allocation Limit Check ================== */
+            let isHeaderAllocationValid = true;
+
+            const clearEditAllocationWarning = () => {
+                document.getElementById('allocation-warning')?.remove();
+                document.getElementById('cboHeaderExpenseType')?.closest('.form-group')?.classList.remove(
+                    'has-danger');
+            };
+
+            const showEditAllocationWarning = (message) => {
+                clearEditAllocationWarning();
+                const headerSelect = document.getElementById('cboHeaderExpenseType');
+                if (!headerSelect || !message) return;
+
+                const group = headerSelect.closest('.form-group') || headerSelect.parentElement;
+                group.classList.add('has-danger');
+
+                const warnDiv = document.createElement('div');
+                warnDiv.id = 'allocation-warning';
+                warnDiv.className = 'text-danger mt-1 fw-bold';
+                warnDiv.textContent = message;
+                group.appendChild(warnDiv);
+            };
+
+            const validateEditHeaderAllocation = async (overrideHeaderId = null) => {
+                const programId = document.getElementById('cboProgram')?.value;
+                const programSubId = document.getElementById('cboProgramSub')?.value;
+                const clusterId = document.getElementById('cboCluster')?.value;
+                const accountSubId = document.getElementById('cboSubAccount')?.value;
+                const budget = parseFloat(document.getElementById('budget')?.value || '0') || 0;
+                const headerExpenseTypeId = overrideHeaderId ?? document.getElementById(
+                    'cboHeaderExpenseType')?.value;
+
+                if (!programId || !programSubId || !clusterId || !accountSubId || !headerExpenseTypeId) {
+                    isHeaderAllocationValid = true;
+                    clearEditAllocationWarning();
+                    return true;
+                }
+
+                const url = new URL(
+                    "{{ route('budgetVoucher.checkEditAllocationLimit', ['params' => $params]) }}",
+                    window.location.origin
+                );
+                url.searchParams.set('program_id', programId);
+                url.searchParams.set('program_sub_id', programSubId);
+                url.searchParams.set('cluster_id', clusterId);
+                url.searchParams.set('account_sub_id', accountSubId);
+                url.searchParams.set('budget', budget);
+                url.searchParams.set('header_expense_type_id', headerExpenseTypeId);
+                url.searchParams.set('voucher_id', "{{ $module->id }}");
+
+                try {
+                    const res = await fetch(url.toString(), {
+                        headers: {
+                            'Accept': 'application/json'
+                        }
+                    });
+                    const data = await res.json();
+                    isHeaderAllocationValid = Boolean(data.valid);
+
+                    if (!data.valid) {
+                        showEditAllocationWarning(data.message);
+                    } else {
+                        clearEditAllocationWarning();
+                    }
+
+                    return isHeaderAllocationValid;
+                } catch (err) {
+                    console.error('Failed to check edit allocation:', err);
+                    return true;
+                }
+            };
+
+            const handleProgramChangeForProgramSub = (programId, selectedId = null, onLoaded = null) => {
                 resetSelect('#cboProgramSub');
                 programSubChoices = resetChoices('#cboProgramSub', programSubChoices);
 
-                if (!programId) return;
+                if (!programId) {
+                    if (typeof onLoaded === 'function') onLoaded();
+                    return;
+                }
 
                 loadOptions({
                     url: "{{ route('budgetVoucher.edit.program_sub') }}",
@@ -563,15 +646,19 @@
                     targetSelect: '#cboProgramSub',
                     instanceRefSetter: () => {
                         programSubChoices = resetChoices('#cboProgramSub', programSubChoices);
-                    }
+                    },
+                    onComplete: onLoaded
                 });
-            }
+            };
 
-            function handleProgramSubChangeForCluster(programSubId, selectedId = null) {
+            const handleProgramSubChangeForCluster = (programSubId, selectedId = null, onLoaded = null) => {
                 resetSelect('#cboCluster');
                 clusterChoices = resetChoices('#cboCluster', clusterChoices);
 
-                if (!programSubId) return;
+                if (!programSubId) {
+                    if (typeof onLoaded === 'function') onLoaded();
+                    return;
+                }
 
                 loadOptions({
                     url: "{{ route('budgetVoucher.edit.cluster') }}",
@@ -582,52 +669,65 @@
                     targetSelect: '#cboCluster',
                     instanceRefSetter: () => {
                         clusterChoices = resetChoices('#cboCluster', clusterChoices);
+                    },
+                    onComplete: onLoaded
+                });
+            };
+
+            const initialProgramId = $('#cboProgram').val();
+            const oldProgramSubId = $('#cboProgramSub').data('old');
+            const oldClusterId = $('#cboCluster').data('old');
+
+            if (initialProgramId) {
+                handleProgramChangeForProgramSub(initialProgramId, oldProgramSubId, () => {
+                    if (oldProgramSubId) {
+                        handleProgramSubChangeForCluster(oldProgramSubId, oldClusterId, () => {
+                            validateEditHeaderAllocation();
+                            window.loadEditBalances?.();
+                        });
+                    } else {
+                        validateEditHeaderAllocation();
+                        window.loadEditBalances?.();
                     }
                 });
             }
 
-            /* ================== PRELOAD EDIT DATA ================== */
-            const programId = $('#cboProgram').val();
-            const oldProgramSubId = $('#cboProgramSub').data('old');
-            const oldClusterId = $('#cboCluster').data('old');
-
-            if (programId) {
-                handleProgramChangeForProgramSub(programId, oldProgramSubId);
-
-                if (oldProgramSubId) {
-                    handleProgramSubChangeForCluster(oldProgramSubId, oldClusterId);
-                }
-            }
-
-            /* ================== EVENTS ================== */
             $('#cboProgram').on('change', function() {
                 const programId = $(this).val();
-
                 handleProgramChangeForProgramSub(programId);
-                handleProgramSubChangeForCluster(null);
+                handleProgramSubChangeForCluster(null, null, () => {
+                    validateEditHeaderAllocation();
+                    window.loadEditBalances?.();
+                });
             });
 
             $('#cboProgramSub').on('change', function() {
-                handleProgramSubChangeForCluster($(this).val());
+                handleProgramSubChangeForCluster($(this).val(), null, () => {
+                    validateEditHeaderAllocation();
+                    window.loadEditBalances?.();
+                });
             });
-        });
-    </script>
 
-    <script>
-        document.addEventListener('DOMContentLoaded', function() {
-            const form = document.getElementById('pristine-valid-example');
-            if (!form) return;
-
-            const pristine = new Pristine(form, {
-                classTo: 'form-group',
-                errorClass: 'has-danger',
-                successClass: 'has-success',
-                errorTextParent: 'form-group',
-                errorTextTag: 'div',
-                errorTextClass: 'text-danger mt-1'
+            ['cboCluster', 'cboSubAccount', 'cboHeaderExpenseType'].forEach(id => {
+                document.getElementById(id)?.addEventListener('change', () =>
+                    validateEditHeaderAllocation());
             });
+
+            document.getElementById('cboHeaderExpenseType')?.addEventListener('choice', (e) => {
+                setTimeout(() => validateEditHeaderAllocation(e?.detail?.choice?.value), 0);
+            });
+
+            document.getElementById('budget')?.addEventListener('input', () => validateEditHeaderAllocation());
+
+            /* ================== Skip Field Logic (No Auto-Generate) ================== */
+            const paymentVoucherInput = document.getElementById('paymentVoucher');
+            const skipPaymentVoucherCheckbox = document.getElementById('skipPaymentVoucher');
 
             const fields = [{
+                    checkbox: skipPaymentVoucherCheckbox,
+                    input: paymentVoucherInput
+                },
+                {
                     checkbox: document.getElementById('skipLegalNumber'),
                     input: document.getElementById('legalNumber')
                 },
@@ -641,60 +741,148 @@
                 }
             ];
 
-            function setupSkipField(field) {
-                const checkbox = field.checkbox;
-                const input = field.input;
-
+            function applySkipState(field) {
+                const {
+                    checkbox,
+                    input
+                } = field;
                 if (!checkbox || !input) return;
 
-                function toggle() {
-                    const group = input.closest('.form-group');
+                const group = input.closest('.form-group');
 
-                    if (checkbox.checked) {
-                        input.disabled = true;
-                        input.removeAttribute('required');
-                        input.value = '';
+                if (checkbox.checked) {
+                    input.value = '';
+                    input.disabled = true;
+                    input.removeAttribute('required');
+                    input.removeAttribute('min');
+                    input.removeAttribute('data-pristine-required-message');
+                    input.removeAttribute('data-pristine-min-message');
+                    input.removeAttribute('data-pristine-pattern');
+                    input.removeAttribute('data-pristine-pattern-message');
 
-                        input.classList.add('border-success', 'bg-success-subtle');
-
-                        if (group) {
-                            group.classList.remove('has-danger');
-                            group.classList.add('has-success');
-                        }
-                    } else {
-                        input.disabled = false;
-                        input.setAttribute('required', 'required');
-
-                        input.classList.remove('border-success', 'bg-success-subtle');
-
-                        if (group) {
-                            group.classList.remove('has-success');
-                        }
+                    input.classList.add('border-success', 'bg-success-subtle');
+                    if (group) {
+                        group.classList.remove('has-danger');
+                        group.classList.add('has-success');
                     }
+                } else {
+                    input.disabled = false;
+                    input.setAttribute('required', 'required');
+                    input.setAttribute('data-pristine-required-message', "{{ __('messages.required') }}");
+                    input.removeAttribute('data-pristine-pattern');
+                    input.removeAttribute('data-pristine-pattern-message');
 
-                    pristine.reset();
+                    input.classList.remove('border-success', 'bg-success-subtle');
+                    if (group) {
+                        group.classList.remove('has-success');
+                    }
                 }
-
-                toggle();
-                checkbox.addEventListener('change', toggle);
             }
 
-            fields.forEach(field => setupSkipField(field));
-
-            form.addEventListener('submit', function(e) {
-                const valid = pristine.validate();
-
-                if (!valid) {
-                    e.preventDefault();
-                    return false;
-                }
-
-                fields.forEach(field => {
-                    if (field.input && field.input.disabled) {
-                        field.input.disabled = false;
-                        field.input.value = '';
-                    }
+            fields.forEach(field => {
+                if (!field.checkbox || !field.input) return;
+                applySkipState(field);
+                field.checkbox.addEventListener('change', function() {
+                    applySkipState(field);
+                    rebuildPristine();
                 });
+            });
+
+            rebuildPristine();
+
+            const setVoucherFormatError = (hasError) => {
+                if (!paymentVoucherInput) return;
+                const group = paymentVoucherInput.closest('.form-group');
+                let errEl = group?.querySelector('.voucher-format-error');
+
+                if (hasError) {
+                    group?.classList.add('has-danger');
+                    if (!errEl && group) {
+                        errEl = document.createElement('div');
+                        errEl.className = 'voucher-format-error text-danger mt-1';
+                        errEl.textContent = 'លំដាប់ ត្រូវតែជាលេខ ៤ ខ្ទង់ (0000 - 9999)';
+                        group.appendChild(errEl);
+                    }
+                } else if (errEl) {
+                    errEl.remove();
+                }
+            };
+
+            let isSubmitting = false;
+
+            form.addEventListener('submit', async function(e) {
+                e.preventDefault();
+
+                if (isSubmitting) return;
+
+                try {
+                    // 1. Sync Summernote HTML into textarea
+                    if (window.jQuery && $('#vDescription').length && $.fn.summernote) {
+                        const code = $('#vDescription').summernote('code');
+                        const plainText = code.replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').trim();
+                        document.getElementById('vDescription').value = plainText === '' ? '' : code;
+                    }
+
+                    // 2. Sync Flatpickr instances to their underlying inputs
+                    ['legalDate', 'transactionDate', 'requestDate'].forEach((id) => {
+                        const el = document.getElementById(id);
+                        if (el && el._flatpickr && el._flatpickr.selectedDates.length > 0) {
+                            el.value = el._flatpickr.formatDate(el._flatpickr.selectedDates[0],
+                                'Y-m-d');
+                        }
+                    });
+
+                    // 3. Apply skip states & rebuild Pristine cleanly
+                    fields.forEach(applySkipState);
+                    rebuildPristine();
+
+                    // 4. Validate active fields, 4-digit payment voucher format, and allocation limit
+                    const valid = pristine.validate();
+                    const allocationOk = await validateEditHeaderAllocation();
+
+                    let voucherFormatOk = true;
+                    if (!skipPaymentVoucherCheckbox?.checked && paymentVoucherInput) {
+                        voucherFormatOk = /^[0-9]{4}$/.test(paymentVoucherInput.value.trim());
+                        setVoucherFormatError(!voucherFormatOk);
+                    } else {
+                        setVoucherFormatError(false);
+                    }
+
+                    if (!valid || !allocationOk || !voucherFormatOk) {
+                        const firstDanger = form.querySelector('.has-danger');
+                        console.warn('Save blocked by validation on:', firstDanger);
+                        if (firstDanger) {
+                            firstDanger.scrollIntoView({
+                                behavior: 'smooth',
+                                block: 'center'
+                            });
+                        }
+                        return false;
+                    }
+
+                    // 5. Re-enable skipped inputs with empty value before native submit
+                    fields.forEach(({
+                        checkbox,
+                        input
+                    }) => {
+                        if (checkbox?.checked && input) {
+                            input.disabled = false;
+                            input.value = '';
+                        }
+                    });
+
+                    isSubmitting = true;
+                    form.querySelectorAll('button[type="submit"], input[type="submit"]').forEach((
+                        btn) => {
+                        btn.disabled = true;
+                    });
+
+                    // 6. Submit natively
+                    HTMLFormElement.prototype.submit.call(form);
+                } catch (err) {
+                    console.error('Submit error:', err);
+                    alert('មានបញ្ហា JavaScript ពេលរក្សាទុក (Check Console F12).');
+                }
             });
         });
     </script>

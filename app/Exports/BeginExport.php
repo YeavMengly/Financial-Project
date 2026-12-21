@@ -277,17 +277,17 @@ class BeginExport
                             // R -> T
                             $credit = $newCreditStatus - $deadlineBalance;
 
-                            $lawAverage = (float) $item->fin_law != 0
-                                ? ($deadlineBalance / (float) $item->fin_law) * 100
-                                : 0;
+                            // $lawAverage = (float) $item->fin_law != 0
+                            //     ? ($deadlineBalance / (float) $item->fin_law) * 100
+                            //     : 0;
 
-                            $lawCorrection = $newCreditStatus != 0
-                                ? ($deadlineBalance / $newCreditStatus) * 100
-                                : 0;
+                            // $lawCorrection = $newCreditStatus != 0
+                            //     ? ($deadlineBalance / $newCreditStatus) * 100
+                            //     : 0;
 
                             $sheet->setCellValue("R{$row}", $credit);
-                            $sheet->setCellValue("S{$row}", $lawAverage);
-                            $sheet->setCellValue("T{$row}", $lawCorrection);
+                            $sheet->setCellValue("S{$row}", $item->law_average);
+                            $sheet->setCellValue("T{$row}", $item->law_correction);
                             $sheet->getStyle("S{$row}:T{$row}")
                                 ->getNumberFormat()
                                 ->setFormatCode('0.00"%"');
@@ -306,8 +306,8 @@ class BeginExport
                                 'budget'              => $applyValue,
                                 'deadline_balance'    => $deadlineBalance,
                                 'credit'              => $credit,
-                                'law_average'         => $lawAverage,
-                                'law_correction'      => $lawCorrection,
+                                'law_average'         => $item->law_average,
+                                'law_correction'      => $item->law_correction,
                             ];
 
                             $this->addToTotals($subTotals, $values);
