@@ -35,7 +35,7 @@ class RevenueSettlementController extends Controller
         $id = decode_params($params);
         $data = Ministry::where('id', $id)->first();
         $banks = BankCategory::orderBy('bank_code', 'asc')->get();
-        $publicServices = PublicService::all();
+        $publicServices = PublicService::orderBy('service_code', 'asc')->get();
 
         return $dataTable->render('revenue::revenue.index', [
             'data'          => $data,
@@ -271,6 +271,10 @@ class RevenueSettlementController extends Controller
                     '',
                     (string) ($unitQty ?? 0)
                 );
+                // Skip rows where unit quantity is zero or negative
+                if ($unitQty <= 0) {
+                    continue;
+                }
 
                 $rowsToImport[] = [
                     'seq_no'       => (int) $seqNo,
@@ -293,7 +297,6 @@ class RevenueSettlementController extends Controller
             // 7. MAP SERVICE CODE TO PUBLIC SERVICES
             // =====================================================
 
-            // Get unique service codes from Excel
             // Get unique service codes from Excel
             $serviceCodes = collect($rowsToImport)
                 ->pluck('service_code')
@@ -375,36 +378,6 @@ class RevenueSettlementController extends Controller
                 ]);
 
                 $storeId = $store->id;
-
-                // Import settlement items
-                // foreach ($rowsToImport as $row) {
-
-                //     $serviceCode = trim(
-                //         (string) $row['service_code']
-                //     );
-
-                //     // Get official service name from PublicService
-                //     $officialServiceName = $serviceMap[$serviceCode];
-
-                //     SettlementItems::create([
-                //         'ministry_id'  => $ministry->id,
-                //         'store_id'     => $store->id,
-
-                //         'seq_no'       => $row['seq_no'],
-
-                //         // Original code from Excel column B
-                //         'service_code' => $serviceCode,
-
-                //         // Official name from public_services
-                //         'service_name' => $officialServiceName,
-
-                //         'service_fee'  => $row['service_fee'],
-                //         'unit_qty'     => $row['unit_qty'],
-                //     ]);
-
-                //     $importedCount++;
-                // }
-
 
                 foreach ($rowsToImport as $row) {
 

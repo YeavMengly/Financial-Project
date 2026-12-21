@@ -65,7 +65,7 @@ class PublicServiceController extends Controller
         $validated = $request->validate([
             'cboCate'             => 'required|exists:public_service_categories,id',
             'cboAccountSub'       => 'required',
-            'service_code'        => 'nullable|string|max:100',
+            'service_code' => 'nullable|string|max:100|unique:public_services,service_code',
             'service_name'        => 'required|string',
             'service_price'       => 'required|numeric|min:0',
             'max_service_time'    => 'required|integer|min:0',

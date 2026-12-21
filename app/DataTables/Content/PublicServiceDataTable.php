@@ -136,7 +136,7 @@ class PublicServiceDataTable extends DataTable
                 'public_services.updated_at',
                 // 'public_services.deleted_at',
             ])
-            ->orderBy('public_services.id', 'ASC');
+            ->orderBy('public_services.service_code', 'ASC');
 
         return $query;
     }

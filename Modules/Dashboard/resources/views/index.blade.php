@@ -1742,6 +1742,53 @@
         </div>
     @endif
 
+
+{{-- <main>
+    @foreach ($stats as [$label, $value, $change, $icon, $color])
+        <section class="card stat" style="--c:{{ $color }}">
+            <i class="ti ti-{{ $icon }}"></i>
+            <div><b>{{ $label }}</b><strong>{{ $value }}</strong><span class="up">▲ {{ $change }}</span> vs last period</div>
+        </section>
+    @endforeach
+
+    <section class="card wide">
+        <h2><i class="ti ti-building-bank"></i> Revenue by Bank <span>Total: ${{ number_format(array_sum($banks)) }}</span></h2>
+        <div class="chart"><canvas id="bankChart"></canvas></div>
+    </section>
+    <section class="card narrow">
+        <h2><i class="ti ti-chart-donut"></i> Allocation Distribution (Illustrative)</h2>
+        <div class="chart"><canvas id="allocationChart"></canvas></div>
+    </section>
+
+    @foreach (['Ministry' => ['Top Ministries', $ministries], 'Province' => ['Top Provinces', $provinces]] as $column => [$title, $rows])
+        <section class="card third">
+            <h2>{{ $title }}</h2>
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>{{ $column }}</th><th>Revenue</th><th>Share</th></tr></thead>
+                    <tbody>
+                    @forelse ($rows as $name => $amount)
+                        <tr>
+                            <td>{{ $name }}</td>
+                            <td>${{ number_format($amount) }}</td>
+                            <td>{{ number_format($amount / max(array_sum($rows), 1) * 100, 1) }}%</td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="3">No revenue for these filters.</td></tr>
+                    @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    @endforeach
+
+    <section class="card third">
+        <h2><i class="ti ti-trending-up"></i> Revenue Trend</h2>
+        <div class="chart"><canvas id="trendChart"></canvas></div>
+    </section>
+</main> --}}
+
+
 @endsection
 @section('script')
     <script src="{{ asset('assets/libs/sweetalert2/sweetalert2.min.js') }}"></script>

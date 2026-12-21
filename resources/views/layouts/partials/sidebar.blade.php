@@ -498,92 +498,98 @@
                     </li>
                 @endif
 
-                <li
-                    class="{{ Request::routeIs('ministries.*') ||
-                    Request::routeIs('initialChapter.*') ||
-                    Request::routeIs('initialProgram.*') ||
-                    Request::routeIs('initialAgency.*') ||
-                    Request::routeIs('expenseType.*') ||
-                    Request::routeIs('employees.*')
-                        ? 'mm-active'
-                        : '' }}">
-
-                    <a href="javascript:void(0);" class="has-arrow">
-                        <i data-feather="book-open"></i>
-                        <span>{{ __('menus.content') }}</span>
-                    </a>
-
-                    <ul class="sub-menu"
-                        aria-expanded="{{ Request::routeIs('ministries.*') ||
+                @if (hasPermission('ministries.index') ||
+                        hasPermission('chapters.index') ||
+                        hasPermission('program.index') ||
+                        hasPermission('agency.index') ||
+                        hasPermission('expenseType.index') ||
+                        hasPermission('employees.index'))
+                    <li
+                        class="{{ Request::routeIs('ministries.*') ||
                         Request::routeIs('initialChapter.*') ||
                         Request::routeIs('initialProgram.*') ||
                         Request::routeIs('initialAgency.*') ||
                         Request::routeIs('expenseType.*') ||
                         Request::routeIs('employees.*')
-                            ? 'true'
-                            : 'false' }}">
+                            ? 'mm-active'
+                            : '' }}">
 
-                        @if (hasPermission('ministries.index'))
-                            <li>
-                                <a href="{{ route('ministries.index') }}"
-                                    class="{{ Request::routeIs('ministries.*') ? 'active' : '' }}">
-                                    <i data-feather="book"></i>
-                                    {{ __('menus.create.year') }}
-                                </a>
-                            </li>
-                        @endif
+                        <a href="javascript:void(0);" class="has-arrow">
+                            <i data-feather="book-open"></i>
+                            <span>{{ __('menus.content') }}</span>
+                        </a>
 
-                        @if (hasPermission('chapters.index'))
-                            <li>
-                                <a href="{{ route('initialChapter.index') }}"
-                                    class="{{ Request::routeIs('initialChapter.*') ? 'active' : '' }}">
-                                    <i data-feather="book"></i>
-                                    {{ __('menus.content.chapters') }}
-                                </a>
-                            </li>
-                        @endif
+                        <ul class="sub-menu"
+                            aria-expanded="{{ Request::routeIs('ministries.*') ||
+                            Request::routeIs('initialChapter.*') ||
+                            Request::routeIs('initialProgram.*') ||
+                            Request::routeIs('initialAgency.*') ||
+                            Request::routeIs('expenseType.*') ||
+                            Request::routeIs('employees.*')
+                                ? 'true'
+                                : 'false' }}">
 
-                        @if (hasPermission('program.index'))
-                            <li>
-                                <a href="{{ route('initialProgram.index') }}"
-                                    class="{{ Request::routeIs('initialProgram.*') ? 'active' : '' }}">
-                                    <i data-feather="layers"></i>
-                                    {{ __('menus.content.program') }}
-                                </a>
-                            </li>
-                        @endif
+                            @if (hasPermission('ministries.index'))
+                                <li>
+                                    <a href="{{ route('ministries.index') }}"
+                                        class="{{ Request::routeIs('ministries.*') ? 'active' : '' }}">
+                                        <i data-feather="book"></i>
+                                        {{ __('menus.create.year') }}
+                                    </a>
+                                </li>
+                            @endif
 
-                        @if (hasPermission('agency.index'))
-                            <li>
-                                <a href="{{ route('initialAgency.index') }}"
-                                    class="{{ Request::routeIs('initialAgency.*') ? 'active' : '' }}">
-                                    <i data-feather="layers"></i>
-                                    {{ __('menus.content.agency') }}
-                                </a>
-                            </li>
-                        @endif
+                            @if (hasPermission('chapters.index'))
+                                <li>
+                                    <a href="{{ route('initialChapter.index') }}"
+                                        class="{{ Request::routeIs('initialChapter.*') ? 'active' : '' }}">
+                                        <i data-feather="book"></i>
+                                        {{ __('menus.content.chapters') }}
+                                    </a>
+                                </li>
+                            @endif
 
-                        @if (hasPermission('expenseType.index'))
-                            <li>
-                                <a href="{{ route('expenseType.index') }}"
-                                    class="{{ Request::routeIs('expenseType.*') ? 'active' : '' }}">
-                                    <i data-feather="layers" title="expense_ty"></i>
-                                    {{ __('menus.content.expense.type') }}
-                                </a>
-                            </li>
-                        @endif
-                        @if (hasPermission('employees.index'))
-                            <li>
-                                <a href="{{ route('employees.index') }}"
-                                    class="{{ Request::routeIs('employees.*') ? 'active' : '' }}">
-                                    <i data-feather="layers"></i>
-                                    {{ __('menus.content.employee') }}
-                                </a>
-                            </li>
-                        @endif
-                    </ul>
-                </li>
+                            @if (hasPermission('program.index'))
+                                <li>
+                                    <a href="{{ route('initialProgram.index') }}"
+                                        class="{{ Request::routeIs('initialProgram.*') ? 'active' : '' }}">
+                                        <i data-feather="layers"></i>
+                                        {{ __('menus.content.program') }}
+                                    </a>
+                                </li>
+                            @endif
 
+                            @if (hasPermission('agency.index'))
+                                <li>
+                                    <a href="{{ route('initialAgency.index') }}"
+                                        class="{{ Request::routeIs('initialAgency.*') ? 'active' : '' }}">
+                                        <i data-feather="layers"></i>
+                                        {{ __('menus.content.agency') }}
+                                    </a>
+                                </li>
+                            @endif
+
+                            @if (hasPermission('expenseType.index'))
+                                <li>
+                                    <a href="{{ route('expenseType.index') }}"
+                                        class="{{ Request::routeIs('expenseType.*') ? 'active' : '' }}">
+                                        <i data-feather="layers" title="expense_ty"></i>
+                                        {{ __('menus.content.expense.type') }}
+                                    </a>
+                                </li>
+                            @endif
+                            @if (hasPermission('employees.index'))
+                                <li>
+                                    <a href="{{ route('employees.index') }}"
+                                        class="{{ Request::routeIs('employees.*') ? 'active' : '' }}">
+                                        <i data-feather="layers"></i>
+                                        {{ __('menus.content.employee') }}
+                                    </a>
+                                </li>
+                            @endif
+                        </ul>
+                    </li>
+                @endif
                 {{-- ========== Setting ========== --}}
                 @if (auth()->user()->role_id == 1)
                     <li class="menu-title" data-key="t-setting">{{ __('menus.setting') }}</li>

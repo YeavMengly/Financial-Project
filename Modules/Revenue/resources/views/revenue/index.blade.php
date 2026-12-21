@@ -47,8 +47,8 @@
                                     <option value="1" selected>ជ្រើសរើស កំណត់ចំណាំ</option>
                                     <option value="2">1. LACMS</option>
                                     <option value="3">2. FWCMS</option>
-                                    <option value="4">3. Cam DX</option>
-                                    <option value="5">4. ប្រមូលផ្ទាល់</option>
+                                    {{-- <option value="4">3. Cam DX</option> --}}
+                                    {{-- <option value="5">4. ប្រមូលផ្ទាល់</option> --}}
                                 </select>
                             </div>
                         </div>
@@ -79,7 +79,7 @@
         <div class="col-12">
             <div class="card">
                 <div class="card-body">
-                    @if (hasPermission('revenue.import.lacms'))
+                    @if (hasPermission('revenueSettlement.create'))
                         <div class="col-sm">
                             <div class="mb-4 d-flex flex-row gap-3">
                                 {{-- <a class="btn btn-light waves-effect waves-light"
@@ -93,30 +93,27 @@
                                     <button type="button" class="btn btn-primary" data-bs-toggle="modal"
                                         data-bs-target="#modalImportLACMS">
                                         <i class="bx bx-data me-1"></i>
-                                        Import LACMS
+                                        {{__('buttons.lacms')}}
                                     </button>
 
                                     {{-- Import FWCM --}}
                                     <button type="button" class="btn btn-success" data-bs-toggle="modal"
-                                        data-bs-target="#modalImportFWCM">
+                                        data-bs-target="#modalImportFWCMS">
                                         <i class="bx bx-cloud-download me-1"></i>
-                                        Import FWCM
+                                               {{__('buttons.fwcms')}}
                                     </button>
 
                                     {{-- Import CamDX --}}
                                     {{-- <button type="button" class="btn btn-info" data-bs-toggle="modal"
                                         data-bs-target="#modalImportCamDX">
                                         <i class="bx bx-transfer me-1"></i>
-                                        Import CamDX
+                                        {{__('buttons.camdx')}}
                                     </button> --}}
 
                                 </div>
                             </div>
                         </div>
                     @endif
-
-                    {{-- Import Modal LACMS --}}
-
 
                     {{-- LACMS IMPORT MODAL --}}
                     <div class="modal fade" id="modalImportLACMS" tabindex="-1" aria-labelledby="modalImportLACMSLabel"
@@ -130,7 +127,7 @@
 
                                     <h5 class="modal-title" id="modalImportLACMSLabel">
                                         <i class="fas fa-file-import me-2"></i>
-                                        ទាញយកចំណូលពីប្រព័ន្ធ LACMS
+                                        {{ __('labels.import.lacms') }}
                                     </h5>
 
                                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
@@ -233,8 +230,7 @@
                                     <div class="card">
 
                                         <div
-                                            class="card-header bg-light d-flex
-                        justify-content-between align-items-center">
+                                            class="card-header bg-light d-flex justify-content-between align-items-center">
 
                                             <strong>
                                                 <i class="fas fa-table me-1"></i>
@@ -251,9 +247,7 @@
 
                                             <div class="table-responsive">
 
-                                                <table
-                                                    class="table table-bordered table-hover
-                                table-sm align-middle mb-0"
+                                                <table class="table table-bordered table-hover table-sm align-middle mb-0"
                                                     id="lacmsPreviewTable">
 
                                                     <thead class="table-light text-center">
@@ -344,323 +338,310 @@
 
 
                     {{-- FWCM IMPORT MODAL --}}
-                  
-<div class="modal fade" id="modalImportFWCM" tabindex="-1"
-    aria-labelledby="modalImportFWCMLabel" aria-hidden="true">
 
-    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+                    <div class="modal fade" id="modalImportFWCMS" tabindex="-1" aria-labelledby="modalImportFWCMSLabel"
+                        aria-hidden="true">
 
-        <div class="modal-content">
+                        <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
 
-            {{-- Modal Header --}}
-            <div class="modal-header bg-primary text-white">
+                            <div class="modal-content">
 
-                <h5 class="modal-title" id="modalImportFWCMLabel">
-                    <i class="fas fa-file-import me-2"></i>
-                    Import FWCM Revenue
-                </h5>
+                                {{-- Modal Header --}}
+                                <div class="modal-header bg-primary text-white">
 
-                <button type="button" class="btn-close btn-close-white"
-                    data-bs-dismiss="modal" aria-label="Close">
-                </button>
+                                    <h5 class="modal-title" id="modalImportFWCMSLabel">
+                                        <i class="fas fa-file-import me-2"></i>
+                                        {{ __('labels.import.fwcms') }}
+                                    </h5>
 
-            </div>
-
-            {{-- Modal Body --}}
-            <div class="modal-body">
-
-                {{-- Report Information --}}
-                <div class="card mb-3">
-
-                    <div class="card-header bg-light">
-                        <strong>
-                            <i class="fas fa-info-circle me-1"></i>
-                            Report Information
-                        </strong>
-                    </div>
-
-                    <div class="card-body">
-
-                        <div class="row g-3">
-
-                            {{-- Bank Code --}}
-                            <div class="col-md-4">
-                                <label for="fwcmsBankCode" class="form-label">
-                                    Bank <span class="text-danger">*</span>
-                                </label>
-
-                                <select class="form-select" id="fwcmsBankCode"
-                                    name="bank_code" required>
-                                    <option value="">-- Select Bank --</option>
-
-                                    @foreach ($banks as $bank)
-                                        <option value="{{ $bank->id }}"
-                                            data-bank-code="{{ $bank->bank_code }}">
-                                            {{ $bank->bank_code }} - {{ $bank->bank_name_en }}
-                                        </option>
-                                    @endforeach
-                                </select>
-                            </div>
-
-                            {{-- Report Name --}}
-                            <div class="col-md-4">
-                                <label for="fwcmsReportName" class="form-label">
-                                    Report Name <span class="text-danger">*</span>
-                                </label>
-
-                                <input type="text" class="form-control"
-                                    id="fwcmsReportName" name="report_name"
-                                    placeholder="Enter report name">
-                            </div>
-
-                            {{-- Report Date --}}
-                            <div class="col-md-4">
-                                <label for="fwcmsReportDate" class="form-label">
-                                    Report Date <span class="text-danger">*</span>
-                                </label>
-
-                                <input type="date" class="form-control"
-                                    id="fwcmsReportDate" name="report_date">
-                            </div>
-
-                            {{-- Excel File --}}
-                            <div class="col-md-12">
-                                <label for="fwcmFile" class="form-label">
-                                    Excel File <span class="text-danger">*</span>
-                                </label>
-
-                                <input type="file" class="form-control"
-                                    id="fwcmFile" name="source_file"
-                                    accept=".xlsx,.xls,.csv">
-
-                                <small class="text-muted">
-                                    Supported formats: XLSX, XLS, CSV. Maximum size: 10 MB.
-                                </small>
-                            </div>
-
-                        </div>
-
-                    </div>
-                </div>
-
-                {{-- Service Code Mapping --}}
-                <div class="card mb-3">
-
-                    <div class="card-header bg-light">
-                        <strong>
-                            <i class="fas fa-list-alt me-1"></i>
-                            Service Code Mapping
-                        </strong>
-
-                        <div class="small text-muted mt-1">
-                            Select the Public Service corresponding to each Excel quantity column.
-                        </div>
-                    </div>
-
-                    <div class="card-body">
-
-                        <div class="row g-3">
-
-                            @php
-                                $fwcmServiceColumns = [
-                                    'G'  => 'D7',
-                                    'L'  => 'I7',
-                                    'Q'  => 'N7',
-                                    'V'  => 'S7',
-                                    'X'  => 'X7',
-                                    'AC' => 'Z7',
-                                    'AE' => 'AE7',
-                                ];
-                            @endphp
-
-                            @foreach ($fwcmServiceColumns as $column => $excelCell)
-
-                                <div class="col-md-6 col-lg-4">
-
-                                    <label for="fwcmService{{ $column }}"
-                                        class="form-label fw-bold">
-
-                                        Excel Column {{ $column }}
-
-                                        <span class="text-danger">*</span>
-
-                                    </label>
-
-                                    <select
-                                        class="form-select fwcm-service-mapping"
-                                        id="fwcmService{{ $column }}"
-                                        data-column="{{ $column }}"
-                                        data-excel-cell="{{ $excelCell }}"
-                                        required>
-
-                                        <option value="">
-                                            -- Select Service Code --
-                                        </option>
-
-                                        @foreach ($publicServices as $service)
-
-                                            <option value="{{ $service->service_code }}">
-                                                {{ $service->service_code }}
-                                                -
-                                                {{ $service->service_name }}
-                                            </option>
-
-                                        @endforeach
-
-                                    </select>
-
-                                    <small class="text-muted">
-                                        Excel reference: {{ $excelCell }}
-                                    </small>
+                                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
+                                        aria-label="Close">
+                                    </button>
 
                                 </div>
 
-                            @endforeach
+                                {{-- Modal Body --}}
+                                <div class="modal-body">
 
-                        </div>
+                                    {{-- Report Information --}}
+                                    <div class="card mb-3">
 
-                    </div>
-                </div>
+                                        <div class="card-header bg-light">
+                                            <strong>
+                                                <i class="fas fa-info-circle me-1"></i>
+                                                Report Information
+                                            </strong>
+                                        </div>
 
-                {{-- Preview Section --}}
-                <div class="card">
+                                        <div class="card-body">
 
-                    <div class="card-header bg-light d-flex justify-content-between align-items-center">
+                                            <div class="row g-3">
 
-                        <strong>
-                            <i class="fas fa-table me-1"></i>
-                            FWCM Data Preview
-                        </strong>
+                                                {{-- Bank Code --}}
+                                                <div class="col-md-4">
+                                                    <label for="fwcmsBankCode" class="form-label">
+                                                        Bank <span class="text-danger">*</span>
+                                                    </label>
 
-                        <span class="badge bg-secondary" id="fwcmPreviewCount">
-                            0 Rows
-                        </span>
+                                                    <select class="form-select" id="fwcmsBankCode" name="bank_code"
+                                                        required>
+                                                        <option value="">-- Select Bank --</option>
 
-                    </div>
+                                                        @foreach ($banks as $bank)
+                                                            <option value="{{ $bank->id }}"
+                                                                data-bank-code="{{ $bank->bank_code }}">
+                                                                {{ $bank->bank_code }} - {{ $bank->bank_name_en }}
+                                                            </option>
+                                                        @endforeach
+                                                    </select>
+                                                </div>
 
-                    <div class="card-body p-0">
+                                                {{-- Report Name --}}
+                                                <div class="col-md-4">
+                                                    <label for="fwcmsReportName" class="form-label">
+                                                        Report Name <span class="text-danger">*</span>
+                                                    </label>
 
-                        <div class="table-responsive">
+                                                    <input type="text" class="form-control" id="fwcmsReportName"
+                                                        name="report_name" placeholder="Enter report name">
+                                                </div>
 
-                            <table class="table table-bordered table-hover table-sm align-middle mb-0"
-                                id="fwcmPreviewTable">
+                                                {{-- Report Date --}}
+                                                <div class="col-md-4">
+                                                    <label for="fwcmsReportDate" class="form-label">
+                                                        Report Date <span class="text-danger">*</span>
+                                                    </label>
 
-                                <thead class="table-light text-center">
+                                                    <input type="date" class="form-control" id="fwcmsReportDate"
+                                                        name="report_date">
+                                                </div>
 
-                                    <tr>
-                                        <th rowspan="2" style="min-width:60px;">
-                                            ល.រ
-                                        </th>
+                                                {{-- Excel File --}}
+                                                <div class="col-md-12">
+                                                    <label for="fwcmFile" class="form-label">
+                                                        Excel File <span class="text-danger">*</span>
+                                                    </label>
 
-                                        <th rowspan="2" style="min-width:180px;">
-                                            ក្រសួង និងមន្ទីរ ក.ប រាជធានី-ខេត្ត
-                                        </th>
+                                                    <input type="file" class="form-control" id="fwcmFile"
+                                                        name="source_file" accept=".xlsx,.xls,.csv">
 
-                                        <th colspan="7">
-                                            Service Quantity
-                                        </th>
+                                                    <small class="text-muted">
+                                                        Supported formats: XLSX, XLS, CSV. Maximum size: 10 MB.
+                                                    </small>
+                                                </div>
 
-                                        <th rowspan="2" style="min-width:60px;">
-                                            <input type="checkbox"
-                                                class="form-check-input"
-                                                id="checkAllFWCM" checked>
-                                        </th>
-                                    </tr>
-
-                                    <tr>
-                                        <th>G</th>
-                                        <th>L</th>
-                                        <th>Q</th>
-                                        <th>V</th>
-                                        <th>X</th>
-                                        <th>AC</th>
-                                        <th>AE</th>
-                                    </tr>
-
-                                </thead>
-
-                                <tbody id="tableFWCM">
-
-                                    <tr>
-                                        <td colspan="10"
-                                            class="text-center text-muted py-4">
-
-                                            <i class="fas fa-file-excel fa-2x mb-2"></i>
-
-                                            <div>
-                                                Select service codes and an Excel file,
-                                                then click Preview.
                                             </div>
 
-                                        </td>
-                                    </tr>
+                                        </div>
+                                    </div>
 
-                                </tbody>
+                                    {{-- Service Code Mapping --}}
+                                    <div class="card mb-3">
 
-                            </table>
+                                        <div class="card-header bg-light">
+                                            <strong>
+                                                <i class="fas fa-list-alt me-1"></i>
+                                                Service Code Mapping
+                                            </strong>
+
+                                            <div class="small text-muted mt-1">
+                                                Select the Public Service corresponding to each Excel quantity column.
+                                            </div>
+                                        </div>
+
+                                        <div class="card-body">
+
+                                            <div class="row g-3">
+
+                                                @php
+                                                    $fwcmServiceColumns = [
+                                                        'G' => 'D7',
+                                                        'L' => 'I7',
+                                                        'Q' => 'N7',
+                                                        'V' => 'S7',
+                                                        'X' => 'X7',
+                                                        'AC' => 'Z7',
+                                                        'AE' => 'AE7',
+                                                    ];
+                                                @endphp
+
+                                                @foreach ($fwcmServiceColumns as $column => $excelCell)
+                                                    <div class="col-md-6 col-lg-4">
+
+                                                        <label for="fwcmService{{ $column }}"
+                                                            class="form-label fw-bold">
+
+                                                            Excel Column {{ $column }}
+
+                                                            <span class="text-danger">*</span>
+
+                                                        </label>
+
+                                                        <select class="form-select fwcm-service-mapping"
+                                                            id="fwcmService{{ $column }}"
+                                                            data-column="{{ $column }}"
+                                                            data-excel-cell="{{ $excelCell }}" required>
+
+                                                            <option value="">
+                                                                -- Select Service Code --
+                                                            </option>
+
+                                                            @foreach ($publicServices as $service)
+                                                                <option value="{{ $service->service_code }}">
+                                                                    {{ $service->service_code }}
+                                                                    -
+                                                                    {{ $service->service_name }}
+                                                                </option>
+                                                            @endforeach
+
+                                                        </select>
+
+                                                        <small class="text-muted">
+                                                            Excel reference: {{ $excelCell }}
+                                                        </small>
+
+                                                    </div>
+                                                @endforeach
+
+                                            </div>
+
+                                        </div>
+                                    </div>
+
+                                    {{-- Preview Section --}}
+                                    <div class="card">
+
+                                        <div
+                                            class="card-header bg-light d-flex justify-content-between align-items-center">
+
+                                            <strong>
+                                                <i class="fas fa-table me-1"></i>
+                                                FWCM Data Preview
+                                            </strong>
+
+                                            <span class="badge bg-secondary" id="fwcmPreviewCount">
+                                                0 Rows
+                                            </span>
+
+                                        </div>
+
+                                        <div class="card-body p-0">
+
+                                            <div class="table-responsive">
+
+                                                <table class="table table-bordered table-hover table-sm align-middle mb-0"
+                                                    id="fwcmPreviewTable">
+
+                                                    <thead class="table-light text-center">
+
+                                                        <tr>
+                                                            <th rowspan="2" style="min-width:60px;">
+                                                                ល.រ
+                                                            </th>
+
+                                                            <th rowspan="2" style="min-width:180px;">
+                                                                ក្រសួង និងមន្ទីរ ក.ប រាជធានី-ខេត្ត
+                                                            </th>
+
+                                                            <th colspan="7">
+                                                                Service Quantity
+                                                            </th>
+
+                                                            <th rowspan="2" style="min-width:60px;">
+                                                                <input type="checkbox" class="form-check-input"
+                                                                    id="checkAllFWCM" checked>
+                                                            </th>
+                                                        </tr>
+
+                                                        <tr>
+                                                            <th>G</th>
+                                                            <th>L</th>
+                                                            <th>Q</th>
+                                                            <th>V</th>
+                                                            <th>X</th>
+                                                            <th>AC</th>
+                                                            <th>AE</th>
+                                                        </tr>
+
+                                                    </thead>
+
+                                                    <tbody id="tableFWCM">
+
+                                                        <tr>
+                                                            <td colspan="10" class="text-center text-muted py-4">
+
+                                                                <i class="fas fa-file-excel fa-2x mb-2"></i>
+
+                                                                <div>
+                                                                    Select service codes and an Excel file,
+                                                                    then click Preview.
+                                                                </div>
+
+                                                            </td>
+                                                        </tr>
+
+                                                    </tbody>
+
+                                                </table>
+
+                                            </div>
+
+                                        </div>
+
+                                    </div>
+
+                                    {{-- Preview Information --}}
+                                    <div class="alert alert-info mt-3 mb-0">
+
+                                        <i class="fas fa-info-circle me-1"></i>
+
+                                        <strong>Note:</strong>
+
+                                        Quantities are read directly from Excel columns
+                                        G, L, Q, V, X, AC, and AE.
+
+                                        Excel row 14 is excluded.
+
+                                        <br>
+
+                                        The selected service codes will be used when importing
+                                        the settlement items.
+
+                                    </div>
+
+                                </div>
+
+                                {{-- Modal Footer --}}
+                                <div class="modal-footer">
+
+                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+
+                                        <i class="fas fa-times me-1"></i>
+                                        Close
+
+                                    </button>
+
+                                    <button type="button" class="btn btn-info text-white" id="btnPreviewFWCM">
+
+                                        <i class="fas fa-eye me-1"></i>
+                                        Preview
+
+                                    </button>
+
+                                    <button type="button" class="btn btn-success" id="btnSaveFWCM">
+
+                                        <i class="fas fa-save me-1"></i>
+                                        Import Selected
+
+                                    </button>
+
+                                </div>
+
+                            </div>
 
                         </div>
 
                     </div>
-
-                </div>
-
-                {{-- Preview Information --}}
-                <div class="alert alert-info mt-3 mb-0">
-
-                    <i class="fas fa-info-circle me-1"></i>
-
-                    <strong>Note:</strong>
-
-                    Quantities are read directly from Excel columns
-                    G, L, Q, V, X, AC, and AE.
-
-                    Excel row 14 is excluded.
-
-                    <br>
-
-                    The selected service codes will be used when importing
-                    the settlement items.
-
-                </div>
-
-            </div>
-
-            {{-- Modal Footer --}}
-            <div class="modal-footer">
-
-                <button type="button" class="btn btn-secondary"
-                    data-bs-dismiss="modal">
-
-                    <i class="fas fa-times me-1"></i>
-                    Close
-
-                </button>
-
-                <button type="button" class="btn btn-info text-white"
-                    id="btnPreviewFWCM">
-
-                    <i class="fas fa-eye me-1"></i>
-                    Preview
-
-                </button>
-
-                <button type="button" class="btn btn-success"
-                    id="btnSaveFWCM">
-
-                    <i class="fas fa-save me-1"></i>
-                    Import Selected
-
-                </button>
-
-            </div>
-
-        </div>
-
-    </div>
-
-</div>
-
 
 
                     {{-- Import Modal CamDX --}}
@@ -2592,7 +2573,7 @@
 
                             }).then(function() {
 
-                                $('#modalImportFWCM').modal('hide');
+                                $('#modalImportFWCMS').modal('hide');
 
                                 location.reload();
                             });
@@ -2667,12 +2648,12 @@
             // 9. MODAL EVENTS
             // =====================================================
 
-            $('#modalImportFWCM').on('shown.bs.modal', function() {
+            $('#modalImportFWCMS').on('shown.bs.modal', function() {
 
                 console.log('[FWCM] Modal opened.');
             });
 
-            $('#modalImportFWCM').on('hidden.bs.modal', function() {
+            $('#modalImportFWCMS').on('hidden.bs.modal', function() {
 
                 console.log('[FWCM] Modal closed.');
 
@@ -3540,7 +3521,7 @@
 
                             }).then(function() {
 
-                                $('#modalImportFWCM').modal('hide');
+                                $('#modalImportFWCMS').modal('hide');
 
                                 location.reload();
 
@@ -3648,13 +3629,13 @@
             // 12. MODAL EVENTS
             // =====================================================
 
-            $('#modalImportFWCM').on('shown.bs.modal', function() {
+            $('#modalImportFWCMS').on('shown.bs.modal', function() {
 
                 console.log('[FWCM] Modal opened.');
 
             });
 
-            $('#modalImportFWCM').on('hidden.bs.modal', function() {
+            $('#modalImportFWCMS').on('hidden.bs.modal', function() {
 
                 console.log('[FWCM] Modal closed.');
 
@@ -3688,138 +3669,138 @@
         });
     </script> --}}
 
-<script>
-$(document).ready(function() {
+    <script>
+        $(document).ready(function() {
 
-    console.log('========== FWCM SCRIPT LOADED ==========');
+            console.log('========== FWCM SCRIPT LOADED ==========');
 
-    const previewUrl = "{{ route('revenue.preview.fwcms', $params) }}";
-    const importUrl = "{{ route('revenue.import.fwcms', $params) }}";
+            const previewUrl = "{{ route('revenue.preview.fwcms', $params) }}";
+            const importUrl = "{{ route('revenue.import.fwcms', $params) }}";
 
-    let fwcmPreviewRows = [];
-    let fwcmPreviewMapping = null;
-    let fwcmPreviewFingerprint = null;
+            let fwcmPreviewRows = [];
+            let fwcmPreviewMapping = null;
+            let fwcmPreviewFingerprint = null;
 
-    // =====================================================
-    // 1. CONFIGURATION
-    // =====================================================
+            // =====================================================
+            // 1. CONFIGURATION
+            // =====================================================
 
-    const fwcmServiceColumns = [
-        'G', 'L', 'Q', 'V', 'X', 'AC', 'AE'
-    ];
+            const fwcmServiceColumns = [
+                'G', 'L', 'Q', 'V', 'X', 'AC', 'AE'
+            ];
 
-    const fwcmColspan = 10;
+            const fwcmColspan = 10;
 
-    let fwcmLoadingTimer = null;
-    let fwcmLoadingStarted = 0;
-    let fwcmIsProcessing = false;
+            let fwcmLoadingTimer = null;
+            let fwcmLoadingStarted = 0;
+            let fwcmIsProcessing = false;
 
-    // =====================================================
-    // 2. SERVICE CODE MAPPING
-    // =====================================================
+            // =====================================================
+            // 2. SERVICE CODE MAPPING
+            // =====================================================
 
-    function getFWCMServiceMapping() {
+            function getFWCMServiceMapping() {
 
-        const mapping = {};
+                const mapping = {};
 
-        for (const column of fwcmServiceColumns) {
+                for (const column of fwcmServiceColumns) {
 
-            const serviceCode = $(`#fwcmService${column}`).val();
+                    const serviceCode = $(`#fwcmService${column}`).val();
 
-            if (!serviceCode) {
+                    if (!serviceCode) {
 
-                Swal.fire({
-                    icon: 'warning',
-                    title: 'Missing Service Code',
-                    text: `Please select a service code for Excel column ${column}.`
-                });
+                        Swal.fire({
+                            icon: 'warning',
+                            title: 'Missing Service Code',
+                            text: `Please select a service code for Excel column ${column}.`
+                        });
 
-                return null;
+                        return null;
+                    }
+
+                    mapping[column] = String(serviceCode).trim();
+                }
+
+                return mapping;
             }
 
-            mapping[column] = String(serviceCode).trim();
-        }
+            function normalizeFWCMMapping(mapping) {
 
-        return mapping;
-    }
+                const normalized = {};
 
-    function normalizeFWCMMapping(mapping) {
+                fwcmServiceColumns.forEach(function(column) {
 
-        const normalized = {};
+                    normalized[column] = String(
+                        mapping?.[column] ?? ''
+                    ).trim();
 
-        fwcmServiceColumns.forEach(function(column) {
+                });
 
-            normalized[column] = String(
-                mapping?.[column] ?? ''
-            ).trim();
+                return normalized;
+            }
 
-        });
+            function getFWCMFingerprint(mapping) {
 
-        return normalized;
-    }
+                const file = $('#fwcmFile')[0]?.files[0];
 
-    function getFWCMFingerprint(mapping) {
+                return JSON.stringify({
 
-        const file = $('#fwcmFile')[0]?.files[0];
+                    bank_code: $('#fwcmsBankCode').val(),
 
-        return JSON.stringify({
+                    report_name: $('#fwcmsReportName').val().trim(),
 
-            bank_code: $('#fwcmsBankCode').val(),
+                    report_date: $('#fwcmsReportDate').val(),
 
-            report_name: $('#fwcmsReportName').val().trim(),
+                    file_name: file?.name ?? '',
 
-            report_date: $('#fwcmsReportDate').val(),
+                    file_size: file?.size ?? 0,
 
-            file_name: file?.name ?? '',
+                    file_last_modified: file?.lastModified ?? 0,
 
-            file_size: file?.size ?? 0,
+                    service_mapping: normalizeFWCMMapping(mapping)
 
-            file_last_modified: file?.lastModified ?? 0,
+                });
+            }
 
-            service_mapping: normalizeFWCMMapping(mapping)
+            function invalidateFWCMPreview() {
 
-        });
-    }
+                fwcmPreviewMapping = null;
+                fwcmPreviewFingerprint = null;
 
-    function invalidateFWCMPreview() {
+                $('#btnSaveFWCM').prop('disabled', true);
+            }
 
-        fwcmPreviewMapping = null;
-        fwcmPreviewFingerprint = null;
+            // Changing report details, Excel file or service mapping
+            // requires the user to preview again.
+            $('#fwcmsBankCode, #fwcmsReportName, #fwcmsReportDate, #fwcmFile')
+                .on('change input', function() {
 
-        $('#btnSaveFWCM').prop('disabled', true);
-    }
+                    invalidateFWCMPreview();
 
-    // Changing report details, Excel file or service mapping
-    // requires the user to preview again.
-    $('#fwcmsBankCode, #fwcmsReportName, #fwcmsReportDate, #fwcmFile')
-        .on('change input', function() {
+                });
 
-            invalidateFWCMPreview();
+            $('.fwcm-service-mapping').on('change', function() {
 
-        });
+                invalidateFWCMPreview();
 
-    $('.fwcm-service-mapping').on('change', function() {
+            });
 
-        invalidateFWCMPreview();
+            // =====================================================
+            // 3. LOADING INDICATOR
+            // =====================================================
 
-    });
+            function showFWCMLoading(title, message) {
 
-    // =====================================================
-    // 3. LOADING INDICATOR
-    // =====================================================
+                hideFWCMLoading();
 
-    function showFWCMLoading(title, message) {
+                fwcmIsProcessing = true;
+                fwcmLoadingStarted = Date.now();
 
-        hideFWCMLoading();
+                Swal.fire({
 
-        fwcmIsProcessing = true;
-        fwcmLoadingStarted = Date.now();
+                    title: title,
 
-        Swal.fire({
-
-            title: title,
-
-            html: `
+                    html: `
                 <div class="text-center">
 
                     <div class="mb-3">
@@ -3852,240 +3833,240 @@ $(document).ready(function() {
                 </div>
             `,
 
-            allowOutsideClick: false,
-            allowEscapeKey: false,
-            showConfirmButton: false,
-            showCloseButton: false,
+                    allowOutsideClick: false,
+                    allowEscapeKey: false,
+                    showConfirmButton: false,
+                    showCloseButton: false,
 
-            didOpen: function() {
+                    didOpen: function() {
 
-                Swal.showLoading();
+                        Swal.showLoading();
 
-                fwcmLoadingTimer = setInterval(function() {
+                        fwcmLoadingTimer = setInterval(function() {
 
-                    if (!fwcmIsProcessing) {
-                        return;
+                            if (!fwcmIsProcessing) {
+                                return;
+                            }
+
+                            const elapsed = Math.floor(
+                                (Date.now() - fwcmLoadingStarted) / 1000
+                            );
+
+                            $('#fwcmElapsedTime').text(elapsed);
+
+                        }, 1000);
+                    }
+                });
+            }
+
+            function hideFWCMLoading() {
+
+                if (!fwcmIsProcessing) {
+                    return;
+                }
+
+                fwcmIsProcessing = false;
+
+                if (fwcmLoadingTimer) {
+
+                    clearInterval(fwcmLoadingTimer);
+
+                    fwcmLoadingTimer = null;
+                }
+
+                Swal.close();
+            }
+
+            // =====================================================
+            // 4. BUTTON STATE
+            // =====================================================
+
+            function updateFWCMButtonState() {
+
+                const totalRows = $('#tableFWCM .fwcm-row-check').length;
+
+                const selectedRows = $(
+                    '#tableFWCM .fwcm-row-check:checked'
+                ).length;
+
+                const file = $('#fwcmFile')[0]?.files[0];
+
+                const mapping = getCurrentFWCMMappingWithoutAlert();
+
+                const currentFingerprint = mapping ?
+                    getFWCMFingerprint(mapping) :
+                    null;
+
+                const previewIsValid =
+                    fwcmPreviewRows.length > 0 &&
+                    fwcmPreviewFingerprint !== null &&
+                    currentFingerprint === fwcmPreviewFingerprint;
+
+                $('#btnSaveFWCM').prop(
+                    'disabled',
+                    totalRows === 0 ||
+                    selectedRows === 0 ||
+                    !previewIsValid ||
+                    !file
+                );
+            }
+
+            function getCurrentFWCMMappingWithoutAlert() {
+
+                const mapping = {};
+
+                for (const column of fwcmServiceColumns) {
+
+                    const code = $(`#fwcmService${column}`).val();
+
+                    if (!code) {
+                        return null;
                     }
 
-                    const elapsed = Math.floor(
-                        (Date.now() - fwcmLoadingStarted) / 1000
+                    mapping[column] = String(code).trim();
+                }
+
+                return mapping;
+            }
+
+            // =====================================================
+            // 5. GET FORM DATA
+            // =====================================================
+
+            function getFWCMFormData() {
+
+                const formData = new FormData();
+
+                const bankCode = $('#fwcmsBankCode').val();
+                const reportName = $('#fwcmsReportName').val().trim();
+                const reportDate = $('#fwcmsReportDate').val();
+                const file = $('#fwcmFile')[0]?.files[0];
+
+                if (!bankCode) {
+
+                    Swal.fire(
+                        'Warning',
+                        'សូមជ្រើសរើសធនាគារ',
+                        'warning'
                     );
 
-                    $('#fwcmElapsedTime').text(elapsed);
+                    return null;
+                }
 
-                }, 1000);
+                if (!reportName) {
+
+                    Swal.fire(
+                        'Warning',
+                        'សូមបញ្ចូលឈ្មោះរបាយការណ៍',
+                        'warning'
+                    );
+
+                    return null;
+                }
+
+                if (!reportDate) {
+
+                    Swal.fire(
+                        'Warning',
+                        'សូមជ្រើសរើសកាលបរិច្ឆេទរបាយការណ៍',
+                        'warning'
+                    );
+
+                    return null;
+                }
+
+                if (!file || !(file instanceof File) || file.size === 0) {
+
+                    Swal.fire(
+                        'Invalid File',
+                        'សូមជ្រើសរើសឯកសារ Excel ដែលមានទិន្នន័យ។',
+                        'warning'
+                    );
+
+                    return null;
+                }
+
+                const allowedExtensions = ['xlsx', 'xls', 'csv'];
+
+                const extension = file.name
+                    .split('.')
+                    .pop()
+                    .toLowerCase();
+
+                if (!allowedExtensions.includes(extension)) {
+
+                    Swal.fire(
+                        'Invalid File',
+                        'អនុញ្ញាតតែឯកសារ XLSX, XLS និង CSV ប៉ុណ្ណោះ។',
+                        'warning'
+                    );
+
+                    return null;
+                }
+
+                // Get seven selected service codes.
+                const serviceMapping = getFWCMServiceMapping();
+
+                if (!serviceMapping) {
+                    return null;
+                }
+
+                formData.append(
+                    '_token',
+                    $('meta[name="csrf-token"]').attr('content')
+                );
+
+                formData.append('bank_code', bankCode);
+                formData.append('report_name', reportName);
+                formData.append('report_date', reportDate);
+                formData.append('source_file', file);
+
+                // Send mapping to Preview and Import.
+                formData.append(
+                    'service_mapping',
+                    JSON.stringify(serviceMapping)
+                );
+
+                return formData;
             }
-        });
-    }
 
-    function hideFWCMLoading() {
+            // =====================================================
+            // 6. FORMAT QUANTITY
+            // =====================================================
 
-        if (!fwcmIsProcessing) {
-            return;
-        }
+            function formatFWCMQuantity(value) {
 
-        fwcmIsProcessing = false;
+                if (
+                    value === null ||
+                    value === undefined ||
+                    value === ''
+                ) {
+                    return '0.00';
+                }
 
-        if (fwcmLoadingTimer) {
+                const number = Number(
+                    String(value).replace(/,/g, '')
+                );
 
-            clearInterval(fwcmLoadingTimer);
+                if (!Number.isFinite(number)) {
+                    return '0.00';
+                }
 
-            fwcmLoadingTimer = null;
-        }
-
-        Swal.close();
-    }
-
-    // =====================================================
-    // 4. BUTTON STATE
-    // =====================================================
-
-    function updateFWCMButtonState() {
-
-        const totalRows = $('#tableFWCM .fwcm-row-check').length;
-
-        const selectedRows = $(
-            '#tableFWCM .fwcm-row-check:checked'
-        ).length;
-
-        const file = $('#fwcmFile')[0]?.files[0];
-
-        const mapping = getCurrentFWCMMappingWithoutAlert();
-
-        const currentFingerprint = mapping
-            ? getFWCMFingerprint(mapping)
-            : null;
-
-        const previewIsValid =
-            fwcmPreviewRows.length > 0 &&
-            fwcmPreviewFingerprint !== null &&
-            currentFingerprint === fwcmPreviewFingerprint;
-
-        $('#btnSaveFWCM').prop(
-            'disabled',
-            totalRows === 0 ||
-            selectedRows === 0 ||
-            !previewIsValid ||
-            !file
-        );
-    }
-
-    function getCurrentFWCMMappingWithoutAlert() {
-
-        const mapping = {};
-
-        for (const column of fwcmServiceColumns) {
-
-            const code = $(`#fwcmService${column}`).val();
-
-            if (!code) {
-                return null;
+                return number.toLocaleString('en-US', {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2
+                });
             }
 
-            mapping[column] = String(code).trim();
-        }
+            // =====================================================
+            // 7. RENDER SERVICE MAPPING SUMMARY
+            // =====================================================
 
-        return mapping;
-    }
+            function renderFWCMServiceSummary(details, mapping) {
 
-    // =====================================================
-    // 5. GET FORM DATA
-    // =====================================================
+                const serviceDetails = details || {};
 
-    function getFWCMFormData() {
-
-        const formData = new FormData();
-
-        const bankCode = $('#fwcmsBankCode').val();
-        const reportName = $('#fwcmsReportName').val().trim();
-        const reportDate = $('#fwcmsReportDate').val();
-        const file = $('#fwcmFile')[0]?.files[0];
-
-        if (!bankCode) {
-
-            Swal.fire(
-                'Warning',
-                'សូមជ្រើសរើសធនាគារ',
-                'warning'
-            );
-
-            return null;
-        }
-
-        if (!reportName) {
-
-            Swal.fire(
-                'Warning',
-                'សូមបញ្ចូលឈ្មោះរបាយការណ៍',
-                'warning'
-            );
-
-            return null;
-        }
-
-        if (!reportDate) {
-
-            Swal.fire(
-                'Warning',
-                'សូមជ្រើសរើសកាលបរិច្ឆេទរបាយការណ៍',
-                'warning'
-            );
-
-            return null;
-        }
-
-        if (!file || !(file instanceof File) || file.size === 0) {
-
-            Swal.fire(
-                'Invalid File',
-                'សូមជ្រើសរើសឯកសារ Excel ដែលមានទិន្នន័យ។',
-                'warning'
-            );
-
-            return null;
-        }
-
-        const allowedExtensions = ['xlsx', 'xls', 'csv'];
-
-        const extension = file.name
-            .split('.')
-            .pop()
-            .toLowerCase();
-
-        if (!allowedExtensions.includes(extension)) {
-
-            Swal.fire(
-                'Invalid File',
-                'អនុញ្ញាតតែឯកសារ XLSX, XLS និង CSV ប៉ុណ្ណោះ។',
-                'warning'
-            );
-
-            return null;
-        }
-
-        // Get seven selected service codes.
-        const serviceMapping = getFWCMServiceMapping();
-
-        if (!serviceMapping) {
-            return null;
-        }
-
-        formData.append(
-            '_token',
-            $('meta[name="csrf-token"]').attr('content')
-        );
-
-        formData.append('bank_code', bankCode);
-        formData.append('report_name', reportName);
-        formData.append('report_date', reportDate);
-        formData.append('source_file', file);
-
-        // Send mapping to Preview and Import.
-        formData.append(
-            'service_mapping',
-            JSON.stringify(serviceMapping)
-        );
-
-        return formData;
-    }
-
-    // =====================================================
-    // 6. FORMAT QUANTITY
-    // =====================================================
-
-    function formatFWCMQuantity(value) {
-
-        if (
-            value === null ||
-            value === undefined ||
-            value === ''
-        ) {
-            return '0.00';
-        }
-
-        const number = Number(
-            String(value).replace(/,/g, '')
-        );
-
-        if (!Number.isFinite(number)) {
-            return '0.00';
-        }
-
-        return number.toLocaleString('en-US', {
-            minimumFractionDigits: 2,
-            maximumFractionDigits: 2
-        });
-    }
-
-    // =====================================================
-    // 7. RENDER SERVICE MAPPING SUMMARY
-    // =====================================================
-
-    function renderFWCMServiceSummary(details, mapping) {
-
-        const serviceDetails = details || {};
-
-        let html = `
+                let html = `
             <div class="alert alert-info mb-3">
                 <strong>
                     <i class="fas fa-list-alt me-1"></i>
@@ -4104,67 +4085,67 @@ $(document).ready(function() {
                         <tbody>
         `;
 
-        fwcmServiceColumns.forEach(function(column) {
+                fwcmServiceColumns.forEach(function(column) {
 
-            const code = mapping[column];
+                    const code = mapping[column];
 
-            // Supports service_details as an array or object.
-            let detail = null;
+                    // Supports service_details as an array or object.
+                    let detail = null;
 
-            if (Array.isArray(serviceDetails)) {
+                    if (Array.isArray(serviceDetails)) {
 
-                detail = serviceDetails.find(function(item) {
-                    return item.quantity_column === column;
-                });
+                        detail = serviceDetails.find(function(item) {
+                            return item.quantity_column === column;
+                        });
 
-            } else {
+                    } else {
 
-                detail = serviceDetails[column];
-            }
+                        detail = serviceDetails[column];
+                    }
 
-            const serviceName =
-                detail?.service_name ??
-                detail?.name ??
-                '';
+                    const serviceName =
+                        detail?.service_name ??
+                        detail?.name ??
+                        '';
 
-            html += `
+                    html += `
                 <tr>
                     <td class="text-center fw-bold">${column}</td>
                     <td>${$('<div>').text(code).html()}</td>
                     <td>${$('<div>').text(serviceName).html()}</td>
                 </tr>
             `;
-        });
+                });
 
-        html += `
+                html += `
                         </tbody>
                     </table>
                 </div>
             </div>
         `;
 
-        $('#fwcmServiceSummary').remove();
+                $('#fwcmServiceSummary').remove();
 
-        $('#fwcmPreviewTable').before(`
+                $('#fwcmPreviewTable').before(`
             <div id="fwcmServiceSummary" class="p-3">
                 ${html}
             </div>
         `);
-    }
+            }
 
-    // =====================================================
-    // 8. RENDER PREVIEW TABLE
-    // =====================================================
+            // =====================================================
+            // 8. RENDER PREVIEW TABLE
+            // =====================================================
 
-    function renderFWCMPreview(rows) {
+            function renderFWCMPreview(rows) {
 
-        const tbody = $('#tableFWCM');
+                const tbody = $('#tableFWCM');
 
-        tbody.empty();
+                tbody.empty();
 
-        if (!Array.isArray(rows) || rows.length === 0) {
+                if (!Array.isArray(rows) || rows.length === 0) {
 
-            tbody.html(`
+                    tbody.html(`
                 <tr>
                     <td colspan="${fwcmColspan}"
                         class="text-center text-muted py-4">
@@ -4173,93 +4154,93 @@ $(document).ready(function() {
                 </tr>
             `);
 
-            $('#checkAllFWCM').prop('checked', false);
-            $('#fwcmPreviewCount').text('0 Rows');
+                    $('#checkAllFWCM').prop('checked', false);
+                    $('#fwcmPreviewCount').text('0 Rows');
 
-            updateFWCMButtonState();
+                    updateFWCMButtonState();
 
-            return;
-        }
+                    return;
+                }
 
-        let renderedCount = 0;
+                let renderedCount = 0;
 
-        rows.forEach(function(row) {
+                rows.forEach(function(row) {
 
-            const excelRow = Number(row.excel_row);
+                    const excelRow = Number(row.excel_row);
 
-            // Include rows 12, 13 and 15 onwards.
-            // Exclude row 14.
-            if (
-                !Number.isInteger(excelRow) ||
-                (
-                    excelRow !== 12 &&
-                    excelRow !== 13 &&
-                    excelRow < 15
-                )
-            ) {
-                return;
-            }
+                    // Include rows 12, 13 and 15 onwards.
+                    // Exclude row 14.
+                    if (
+                        !Number.isInteger(excelRow) ||
+                        (
+                            excelRow !== 12 &&
+                            excelRow !== 13 &&
+                            excelRow < 15
+                        )
+                    ) {
+                        return;
+                    }
 
-            const tr = $('<tr>');
+                    const tr = $('<tr>');
 
-            // Sequence number
-            tr.append(
-                $('<td>', {
-                    class: 'text-center'
-                }).text(row.seq_no ?? '')
-            );
+                    // Sequence number
+                    tr.append(
+                        $('<td>', {
+                            class: 'text-center'
+                        }).text(row.seq_no ?? '')
+                    );
 
-            // Organization / Department
-            tr.append(
-                $('<td>').text(
-                    row.service_department ??
-                    row.department ??
-                    ''
-                )
-            );
+                    // Organization / Department
+                    tr.append(
+                        $('<td>').text(
+                            row.service_department ??
+                            row.department ??
+                            ''
+                        )
+                    );
 
-            // Quantity columns
-            fwcmServiceColumns.forEach(function(column) {
+                    // Quantity columns
+                    fwcmServiceColumns.forEach(function(column) {
 
-                const quantity =
-                    row.service_values?.[column] ??
-                    row.quantities?.[column] ??
-                    0;
+                        const quantity =
+                            row.service_values?.[column] ??
+                            row.quantities?.[column] ??
+                            0;
 
-                tr.append(
-                    $('<td>', {
-                        class: 'text-end'
-                    }).text(formatFWCMQuantity(quantity))
-                );
+                        tr.append(
+                            $('<td>', {
+                                class: 'text-end'
+                            }).text(formatFWCMQuantity(quantity))
+                        );
 
-            });
+                    });
 
-            // Checkbox
-            const checkbox = $('<input>', {
+                    // Checkbox
+                    const checkbox = $('<input>', {
 
-                type: 'checkbox',
+                        type: 'checkbox',
 
-                class: 'form-check-input fwcm-row-check',
+                        class: 'form-check-input fwcm-row-check',
 
-                value: excelRow,
+                        value: excelRow,
 
-                checked: true
-            });
+                        checked: true
+                    });
 
-            tr.append(
-                $('<td>', {
-                    class: 'text-center'
-                }).append(checkbox)
-            );
+                    tr.append(
+                        $('<td>', {
+                            class: 'text-center'
+                        }).append(checkbox)
+                    );
 
-            tbody.append(tr);
+                    tbody.append(tr);
 
-            renderedCount++;
-        });
+                    renderedCount++;
+                });
 
-        if (renderedCount === 0) {
+                if (renderedCount === 0) {
 
-            tbody.html(`
+                    tbody.html(`
                 <tr>
                     <td colspan="${fwcmColspan}"
                         class="text-center text-muted py-4">
@@ -4268,74 +4249,74 @@ $(document).ready(function() {
                 </tr>
             `);
 
-            $('#checkAllFWCM').prop('checked', false);
-            $('#fwcmPreviewCount').text('0 Rows');
+                    $('#checkAllFWCM').prop('checked', false);
+                    $('#fwcmPreviewCount').text('0 Rows');
 
-            updateFWCMButtonState();
+                    updateFWCMButtonState();
 
-            return;
-        }
+                    return;
+                }
 
-        $('#checkAllFWCM').prop('checked', true);
+                $('#checkAllFWCM').prop('checked', true);
 
-        $('#fwcmPreviewCount').text(
-            renderedCount + ' Rows'
-        );
+                $('#fwcmPreviewCount').text(
+                    renderedCount + ' Rows'
+                );
 
-        updateFWCMButtonState();
+                updateFWCMButtonState();
 
-        console.log('[FWCM] Rendered rows:', renderedCount);
-    }
+                console.log('[FWCM] Rendered rows:', renderedCount);
+            }
 
-    // =====================================================
-    // 9. PREVIEW BUTTON
-    // =====================================================
+            // =====================================================
+            // 9. PREVIEW BUTTON
+            // =====================================================
 
-    $('#btnPreviewFWCM').on('click', function(e) {
+            $('#btnPreviewFWCM').on('click', function(e) {
 
-        e.preventDefault();
+                e.preventDefault();
 
-        if (fwcmIsProcessing) {
-            return;
-        }
+                if (fwcmIsProcessing) {
+                    return;
+                }
 
-        console.log('========== FWCM PREVIEW ==========');
+                console.log('========== FWCM PREVIEW ==========');
 
-        const formData = getFWCMFormData();
+                const formData = getFWCMFormData();
 
-        if (!formData) {
-            return;
-        }
+                if (!formData) {
+                    return;
+                }
 
-        const submittedMapping = JSON.parse(
-            formData.get('service_mapping')
-        );
+                const submittedMapping = JSON.parse(
+                    formData.get('service_mapping')
+                );
 
-        const submittedFingerprint =
-            getFWCMFingerprint(submittedMapping);
+                const submittedFingerprint =
+                    getFWCMFingerprint(submittedMapping);
 
-        $.ajax({
+                $.ajax({
 
-            url: previewUrl,
+                    url: previewUrl,
 
-            type: 'POST',
+                    type: 'POST',
 
-            data: formData,
+                    data: formData,
 
-            processData: false,
+                    processData: false,
 
-            contentType: false,
+                    contentType: false,
 
-            beforeSend: function() {
+                    beforeSend: function() {
 
-                $('#btnPreviewFWCM').prop('disabled', true);
-                $('#btnSaveFWCM').prop('disabled', true);
+                        $('#btnPreviewFWCM').prop('disabled', true);
+                        $('#btnSaveFWCM').prop('disabled', true);
 
-                fwcmPreviewRows = [];
+                        fwcmPreviewRows = [];
 
-                invalidateFWCMPreview();
+                        invalidateFWCMPreview();
 
-                $('#tableFWCM').html(`
+                        $('#tableFWCM').html(`
                     <tr>
                         <td colspan="${fwcmColspan}"
                             class="text-center py-4">
@@ -4344,342 +4325,342 @@ $(document).ready(function() {
                     </tr>
                 `);
 
-                $('#fwcmPreviewCount').text('0 Rows');
+                        $('#fwcmPreviewCount').text('0 Rows');
 
-                $('#fwcmServiceSummary').remove();
+                        $('#fwcmServiceSummary').remove();
 
-                $('#checkAllFWCM').prop('checked', false);
+                        $('#checkAllFWCM').prop('checked', false);
 
-                showFWCMLoading(
-                    'Reading FWCM Excel File',
-                    'Please wait while the system reads and processes your Excel data...'
-                );
+                        showFWCMLoading(
+                            'Reading FWCM Excel File',
+                            'Please wait while the system reads and processes your Excel data...'
+                        );
 
-                console.log('[FWCM PREVIEW] Mapping:', submittedMapping);
-            },
+                        console.log('[FWCM PREVIEW] Mapping:', submittedMapping);
+                    },
 
-            success: function(response) {
+                    success: function(response) {
 
-                hideFWCMLoading();
+                        hideFWCMLoading();
 
-                console.log('[FWCM PREVIEW SUCCESS]', response);
+                        console.log('[FWCM PREVIEW SUCCESS]', response);
 
-                if (!response.success) {
+                        if (!response.success) {
 
-                    renderFWCMPreview([]);
+                            renderFWCMPreview([]);
 
-                    Swal.fire(
-                        'Preview Error',
-                        response.message || 'Preview failed.',
-                        'error'
-                    );
+                            Swal.fire(
+                                'Preview Error',
+                                response.message || 'Preview failed.',
+                                'error'
+                            );
 
-                    return;
-                }
+                            return;
+                        }
 
-                // Save preview data.
-                fwcmPreviewRows = response.rows || [];
+                        // Save preview data.
+                        fwcmPreviewRows = response.rows || [];
 
-                // Save mapping used during preview.
-                fwcmPreviewMapping = normalizeFWCMMapping(
-                    response.service_mapping || submittedMapping
-                );
+                        // Save mapping used during preview.
+                        fwcmPreviewMapping = normalizeFWCMMapping(
+                            response.service_mapping || submittedMapping
+                        );
 
-                fwcmPreviewFingerprint = submittedFingerprint;
+                        fwcmPreviewFingerprint = submittedFingerprint;
 
-                // Display selected service details.
-                renderFWCMServiceSummary(
-                    response.service_details || {},
-                    fwcmPreviewMapping
-                );
+                        // Display selected service details.
+                        renderFWCMServiceSummary(
+                            response.service_details || {},
+                            fwcmPreviewMapping
+                        );
 
-                // Display Excel quantities.
-                renderFWCMPreview(fwcmPreviewRows);
+                        // Display Excel quantities.
+                        renderFWCMPreview(fwcmPreviewRows);
 
-                Swal.fire({
+                        Swal.fire({
 
-                    icon: 'success',
+                            icon: 'success',
 
-                    title: 'Preview Completed',
+                            title: 'Preview Completed',
 
-                    html: `
+                            html: `
                         Successfully processed
                         <strong>${fwcmPreviewRows.length}</strong>
                         rows.
                     `,
 
-                    timer: 2000,
+                            timer: 2000,
 
-                    showConfirmButton: false
+                            showConfirmButton: false
+                        });
+
+                        console.log(
+                            '[FWCM PREVIEW ROWS]',
+                            fwcmPreviewRows
+                        );
+
+                        console.log(
+                            '[FWCM PREVIEW MAPPING]',
+                            fwcmPreviewMapping
+                        );
+                    },
+
+                    error: function(xhr) {
+
+                        hideFWCMLoading();
+
+                        console.error(
+                            '[FWCM PREVIEW ERROR]',
+                            xhr.responseJSON || xhr.responseText
+                        );
+
+                        let message =
+                            xhr.responseJSON?.message ||
+                            'Unable to preview FWCM file.';
+
+                        if (xhr.responseJSON?.errors) {
+
+                            message += '\n\n' +
+                                Object.values(xhr.responseJSON.errors)
+                                .flat()
+                                .join('\n');
+                        }
+
+                        invalidateFWCMPreview();
+
+                        fwcmPreviewRows = [];
+
+                        renderFWCMPreview([]);
+
+                        Swal.fire(
+                            'Preview Error',
+                            message,
+                            'error'
+                        );
+                    },
+
+                    complete: function() {
+
+                        hideFWCMLoading();
+
+                        $('#btnPreviewFWCM').prop('disabled', false);
+
+                        updateFWCMButtonState();
+
+                        console.log('[FWCM PREVIEW] Request completed.');
+                    }
                 });
 
-                console.log(
-                    '[FWCM PREVIEW ROWS]',
-                    fwcmPreviewRows
+            });
+
+            // =====================================================
+            // 10. SELECT ALL
+            // =====================================================
+
+            $(document).on('change', '#checkAllFWCM', function() {
+
+                const checked = $(this).is(':checked');
+
+                $('#tableFWCM .fwcm-row-check').prop(
+                    'checked',
+                    checked
                 );
-
-                console.log(
-                    '[FWCM PREVIEW MAPPING]',
-                    fwcmPreviewMapping
-                );
-            },
-
-            error: function(xhr) {
-
-                hideFWCMLoading();
-
-                console.error(
-                    '[FWCM PREVIEW ERROR]',
-                    xhr.responseJSON || xhr.responseText
-                );
-
-                let message =
-                    xhr.responseJSON?.message ||
-                    'Unable to preview FWCM file.';
-
-                if (xhr.responseJSON?.errors) {
-
-                    message += '\n\n' +
-                        Object.values(xhr.responseJSON.errors)
-                            .flat()
-                            .join('\n');
-                }
-
-                invalidateFWCMPreview();
-
-                fwcmPreviewRows = [];
-
-                renderFWCMPreview([]);
-
-                Swal.fire(
-                    'Preview Error',
-                    message,
-                    'error'
-                );
-            },
-
-            complete: function() {
-
-                hideFWCMLoading();
-
-                $('#btnPreviewFWCM').prop('disabled', false);
 
                 updateFWCMButtonState();
 
-                console.log('[FWCM PREVIEW] Request completed.');
-            }
-        });
-
-    });
-
-    // =====================================================
-    // 10. SELECT ALL
-    // =====================================================
-
-    $(document).on('change', '#checkAllFWCM', function() {
-
-        const checked = $(this).is(':checked');
-
-        $('#tableFWCM .fwcm-row-check').prop(
-            'checked',
-            checked
-        );
-
-        updateFWCMButtonState();
-
-    });
-
-    // =====================================================
-    // 11. INDIVIDUAL ROW CHECKBOX
-    // =====================================================
-
-    $(document).on(
-        'change',
-        '#tableFWCM .fwcm-row-check',
-        function() {
-
-            const total = $('#tableFWCM .fwcm-row-check').length;
-
-            const checked = $(
-                '#tableFWCM .fwcm-row-check:checked'
-            ).length;
-
-            $('#checkAllFWCM').prop(
-                'checked',
-                total > 0 && total === checked
-            );
-
-            updateFWCMButtonState();
-
-        }
-    );
-
-    // =====================================================
-    // 12. GET SELECTED EXCEL ROWS
-    // =====================================================
-
-    function getSelectedFWCMRows() {
-
-        const selectedRows = [];
-
-        const availableRows = new Set(
-            fwcmPreviewRows.map(function(row) {
-                return Number(row.excel_row);
-            })
-        );
-
-        $('#tableFWCM .fwcm-row-check:checked').each(function() {
-
-            const rowNumber = Number($(this).val());
-
-            if (
-                availableRows.has(rowNumber) &&
-                Number.isInteger(rowNumber) &&
-                (
-                    rowNumber === 12 ||
-                    rowNumber === 13 ||
-                    rowNumber >= 15
-                )
-            ) {
-                selectedRows.push(rowNumber);
-            }
-
-        });
-
-        return [...new Set(selectedRows)];
-    }
-
-    // =====================================================
-    // 13. IMPORT BUTTON
-    // =====================================================
-
-    $('#btnSaveFWCM').on('click', function(e) {
-
-        e.preventDefault();
-
-        if (fwcmIsProcessing) {
-            return;
-        }
-
-        if (fwcmPreviewRows.length === 0 || !fwcmPreviewMapping) {
-
-            Swal.fire(
-                'Warning',
-                'សូម Preview ឯកសារជាមុនសិន។',
-                'warning'
-            );
-
-            return;
-        }
-
-        const currentMapping = getFWCMServiceMapping();
-
-        if (!currentMapping) {
-            return;
-        }
-
-        // Verify that mapping is unchanged.
-        const normalizedCurrentMapping =
-            normalizeFWCMMapping(currentMapping);
-
-        if (
-            JSON.stringify(normalizedCurrentMapping) !==
-            JSON.stringify(fwcmPreviewMapping)
-        ) {
-
-            invalidateFWCMPreview();
-
-            Swal.fire({
-                icon: 'warning',
-                title: 'Service Mapping Changed',
-                text: 'Please preview the Excel file again before importing.'
             });
 
-            return;
-        }
+            // =====================================================
+            // 11. INDIVIDUAL ROW CHECKBOX
+            // =====================================================
 
-        // Verify report information and file are unchanged.
-        if (
-            getFWCMFingerprint(currentMapping) !==
-            fwcmPreviewFingerprint
-        ) {
+            $(document).on(
+                'change',
+                '#tableFWCM .fwcm-row-check',
+                function() {
 
-            invalidateFWCMPreview();
+                    const total = $('#tableFWCM .fwcm-row-check').length;
 
-            Swal.fire({
-                icon: 'warning',
-                title: 'Information Changed',
-                text: 'The report information or Excel file has changed. Please preview again.'
-            });
+                    const checked = $(
+                        '#tableFWCM .fwcm-row-check:checked'
+                    ).length;
 
-            return;
-        }
+                    $('#checkAllFWCM').prop(
+                        'checked',
+                        total > 0 && total === checked
+                    );
 
-        const formData = getFWCMFormData();
+                    updateFWCMButtonState();
 
-        if (!formData) {
-            return;
-        }
-
-        const selectedRows = getSelectedFWCMRows();
-
-        if (selectedRows.length === 0) {
-
-            Swal.fire(
-                'Warning',
-                'សូមជ្រើសរើសយ៉ាងហោចណាស់មួយជួរដើម្បីនាំចូល។',
-                'warning'
+                }
             );
 
-            return;
-        }
+            // =====================================================
+            // 12. GET SELECTED EXCEL ROWS
+            // =====================================================
 
-        // Append selected rows.
-        formData.append(
-            'selected_rows',
-            JSON.stringify(selectedRows)
-        );
+            function getSelectedFWCMRows() {
 
-        console.log('[FWCM IMPORT] Selected rows:', selectedRows);
+                const selectedRows = [];
 
-        console.log(
-            '[FWCM IMPORT] Service mapping:',
-            currentMapping
-        );
+                const availableRows = new Set(
+                    fwcmPreviewRows.map(function(row) {
+                        return Number(row.excel_row);
+                    })
+                );
 
-        // =================================================
-        // CONFIRM IMPORT
-        // =================================================
+                $('#tableFWCM .fwcm-row-check:checked').each(function() {
 
-        const bankCode = formData.get('bank_code');
-        const reportName = formData.get('report_name');
-        const reportDate = formData.get('report_date');
-        const sourceFile = formData.get('source_file');
+                    const rowNumber = Number($(this).val());
 
-        let mappingHtml = '';
+                    if (
+                        availableRows.has(rowNumber) &&
+                        Number.isInteger(rowNumber) &&
+                        (
+                            rowNumber === 12 ||
+                            rowNumber === 13 ||
+                            rowNumber >= 15
+                        )
+                    ) {
+                        selectedRows.push(rowNumber);
+                    }
 
-        fwcmServiceColumns.forEach(function(column) {
+                });
 
-            const selectedCode = currentMapping[column];
+                return [...new Set(selectedRows)];
+            }
 
-            const selectedText = $(
-                `#fwcmService${column} option:selected`
-            ).text();
+            // =====================================================
+            // 13. IMPORT BUTTON
+            // =====================================================
 
-            mappingHtml += `
+            $('#btnSaveFWCM').on('click', function(e) {
+
+                e.preventDefault();
+
+                if (fwcmIsProcessing) {
+                    return;
+                }
+
+                if (fwcmPreviewRows.length === 0 || !fwcmPreviewMapping) {
+
+                    Swal.fire(
+                        'Warning',
+                        'សូម Preview ឯកសារជាមុនសិន។',
+                        'warning'
+                    );
+
+                    return;
+                }
+
+                const currentMapping = getFWCMServiceMapping();
+
+                if (!currentMapping) {
+                    return;
+                }
+
+                // Verify that mapping is unchanged.
+                const normalizedCurrentMapping =
+                    normalizeFWCMMapping(currentMapping);
+
+                if (
+                    JSON.stringify(normalizedCurrentMapping) !==
+                    JSON.stringify(fwcmPreviewMapping)
+                ) {
+
+                    invalidateFWCMPreview();
+
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'Service Mapping Changed',
+                        text: 'Please preview the Excel file again before importing.'
+                    });
+
+                    return;
+                }
+
+                // Verify report information and file are unchanged.
+                if (
+                    getFWCMFingerprint(currentMapping) !==
+                    fwcmPreviewFingerprint
+                ) {
+
+                    invalidateFWCMPreview();
+
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'Information Changed',
+                        text: 'The report information or Excel file has changed. Please preview again.'
+                    });
+
+                    return;
+                }
+
+                const formData = getFWCMFormData();
+
+                if (!formData) {
+                    return;
+                }
+
+                const selectedRows = getSelectedFWCMRows();
+
+                if (selectedRows.length === 0) {
+
+                    Swal.fire(
+                        'Warning',
+                        'សូមជ្រើសរើសយ៉ាងហោចណាស់មួយជួរដើម្បីនាំចូល។',
+                        'warning'
+                    );
+
+                    return;
+                }
+
+                // Append selected rows.
+                formData.append(
+                    'selected_rows',
+                    JSON.stringify(selectedRows)
+                );
+
+                console.log('[FWCM IMPORT] Selected rows:', selectedRows);
+
+                console.log(
+                    '[FWCM IMPORT] Service mapping:',
+                    currentMapping
+                );
+
+                // =================================================
+                // CONFIRM IMPORT
+                // =================================================
+
+                const bankCode = formData.get('bank_code');
+                const reportName = formData.get('report_name');
+                const reportDate = formData.get('report_date');
+                const sourceFile = formData.get('source_file');
+
+                let mappingHtml = '';
+
+                fwcmServiceColumns.forEach(function(column) {
+
+                    const selectedCode = currentMapping[column];
+
+                    const selectedText = $(
+                        `#fwcmService${column} option:selected`
+                    ).text();
+
+                    mappingHtml += `
                 <tr>
                     <td>${column}</td>
                     <td>${$('<div>').text(selectedCode).html()}</td>
                     <td>${$('<div>').text(selectedText).html()}</td>
                 </tr>
             `;
-        });
+                });
 
-        Swal.fire({
+                Swal.fire({
 
-            title: 'Confirm Import FWCM',
+                    title: 'Confirm Import FWCM',
 
-            html: `
+                    html: `
                 <div class="text-start">
 
                     <p>
@@ -4733,76 +4714,76 @@ $(document).ready(function() {
                 </p>
             `,
 
-            icon: 'question',
+                    icon: 'question',
 
-            showCancelButton: true,
+                    showCancelButton: true,
 
-            confirmButtonText: 'Yes, Import',
+                    confirmButtonText: 'Yes, Import',
 
-            cancelButtonText: 'Cancel',
+                    cancelButtonText: 'Cancel',
 
-            width: '750px'
+                    width: '750px'
 
-        }).then(function(result) {
+                }).then(function(result) {
 
-            if (!result.isConfirmed || fwcmIsProcessing) {
-                return;
-            }
-
-            // =============================================
-            // SEND IMPORT REQUEST
-            // =============================================
-
-            $.ajax({
-
-                url: importUrl,
-
-                type: 'POST',
-
-                data: formData,
-
-                processData: false,
-
-                contentType: false,
-
-                beforeSend: function() {
-
-                    $('#btnSaveFWCM').prop('disabled', true);
-                    $('#btnPreviewFWCM').prop('disabled', true);
-
-                    showFWCMLoading(
-                        'Importing FWCM Data',
-                        'Please wait while the system saves the selected records to the database...'
-                    );
-
-                    console.log('[FWCM IMPORT] Sending request...');
-                },
-
-                success: function(response) {
-
-                    hideFWCMLoading();
-
-                    console.log(
-                        '[FWCM IMPORT SUCCESS]',
-                        response
-                    );
-
-                    if (response.success === false) {
-
-                        Swal.fire(
-                            'Import Error',
-                            response.message || 'Import failed.',
-                            'error'
-                        );
-
+                    if (!result.isConfirmed || fwcmIsProcessing) {
                         return;
                     }
 
-                    Swal.fire({
+                    // =============================================
+                    // SEND IMPORT REQUEST
+                    // =============================================
 
-                        title: 'Import Successful',
+                    $.ajax({
 
-                        html: `
+                        url: importUrl,
+
+                        type: 'POST',
+
+                        data: formData,
+
+                        processData: false,
+
+                        contentType: false,
+
+                        beforeSend: function() {
+
+                            $('#btnSaveFWCM').prop('disabled', true);
+                            $('#btnPreviewFWCM').prop('disabled', true);
+
+                            showFWCMLoading(
+                                'Importing FWCM Data',
+                                'Please wait while the system saves the selected records to the database...'
+                            );
+
+                            console.log('[FWCM IMPORT] Sending request...');
+                        },
+
+                        success: function(response) {
+
+                            hideFWCMLoading();
+
+                            console.log(
+                                '[FWCM IMPORT SUCCESS]',
+                                response
+                            );
+
+                            if (response.success === false) {
+
+                                Swal.fire(
+                                    'Import Error',
+                                    response.message || 'Import failed.',
+                                    'error'
+                                );
+
+                                return;
+                            }
+
+                            Swal.fire({
+
+                                title: 'Import Successful',
+
+                                html: `
                             <p>
                                 ${$('<div>').text(
                                     response.message || 'Import completed.'
@@ -4815,130 +4796,130 @@ $(document).ready(function() {
                             </p>
                         `,
 
-                        icon: 'success',
+                                icon: 'success',
 
-                        confirmButtonText: 'OK'
+                                confirmButtonText: 'OK'
 
-                    }).then(function() {
+                            }).then(function() {
 
-                        $('#modalImportFWCM').modal('hide');
+                                $('#modalImportFWCMS').modal('hide');
 
-                        location.reload();
+                                location.reload();
 
-                    });
-                },
+                            });
+                        },
 
-                error: function(xhr) {
+                        error: function(xhr) {
 
-                    hideFWCMLoading();
+                            hideFWCMLoading();
 
-                    console.error(
-                        '[FWCM IMPORT ERROR]',
-                        xhr.responseJSON || xhr.responseText
-                    );
+                            console.error(
+                                '[FWCM IMPORT ERROR]',
+                                xhr.responseJSON || xhr.responseText
+                            );
 
-                    let message = 'Import failed.';
-                    let title = 'Import Failed';
-                    let icon = 'error';
+                            let message = 'Import failed.';
+                            let title = 'Import Failed';
+                            let icon = 'error';
 
-                    if (xhr.status === 422) {
+                            if (xhr.status === 422) {
 
-                        title = 'Validation Warning';
-                        icon = 'warning';
+                                title = 'Validation Warning';
+                                icon = 'warning';
 
-                        message =
-                            xhr.responseJSON?.message ||
-                            'Please check the submitted information.';
+                                message =
+                                    xhr.responseJSON?.message ||
+                                    'Please check the submitted information.';
 
-                        const errors = xhr.responseJSON?.errors;
+                                const errors = xhr.responseJSON?.errors;
 
-                        if (errors) {
+                                if (errors) {
 
-                            message += '\n\n' +
-                                Object.values(errors)
-                                    .flat()
-                                    .join('\n');
+                                    message += '\n\n' +
+                                        Object.values(errors)
+                                        .flat()
+                                        .join('\n');
+                                }
+
+                                if (xhr.responseJSON?.missing_codes) {
+
+                                    message +=
+                                        '\nMissing service codes: ' +
+                                        xhr.responseJSON.missing_codes.join(', ');
+                                }
+
+                            } else if (xhr.status === 404) {
+
+                                message =
+                                    xhr.responseJSON?.message ||
+                                    'Ministry not found.';
+
+                            } else if (xhr.status === 413) {
+
+                                message = 'The uploaded file is too large.';
+
+                            } else if (xhr.status === 419) {
+
+                                message =
+                                    'Your session has expired. Please refresh the page and try again.';
+
+                            } else if (xhr.status === 500) {
+
+                                message =
+                                    xhr.responseJSON?.message ||
+                                    'Server error. Please contact the administrator.';
+
+                            } else if (xhr.status === 0) {
+
+                                message =
+                                    'Network error. Please check your connection and try again.';
+                            }
+
+                            Swal.fire({
+                                title: title,
+                                text: message,
+                                icon: icon
+                            });
+                        },
+
+                        complete: function() {
+
+                            hideFWCMLoading();
+
+                            $('#btnPreviewFWCM').prop('disabled', false);
+
+                            updateFWCMButtonState();
+
+                            console.log('[FWCM IMPORT] Request completed.');
                         }
 
-                        if (xhr.responseJSON?.missing_codes) {
-
-                            message +=
-                                '\nMissing service codes: ' +
-                                xhr.responseJSON.missing_codes.join(', ');
-                        }
-
-                    } else if (xhr.status === 404) {
-
-                        message =
-                            xhr.responseJSON?.message ||
-                            'Ministry not found.';
-
-                    } else if (xhr.status === 413) {
-
-                        message = 'The uploaded file is too large.';
-
-                    } else if (xhr.status === 419) {
-
-                        message =
-                            'Your session has expired. Please refresh the page and try again.';
-
-                    } else if (xhr.status === 500) {
-
-                        message =
-                            xhr.responseJSON?.message ||
-                            'Server error. Please contact the administrator.';
-
-                    } else if (xhr.status === 0) {
-
-                        message =
-                            'Network error. Please check your connection and try again.';
-                    }
-
-                    Swal.fire({
-                        title: title,
-                        text: message,
-                        icon: icon
                     });
-                },
 
-                complete: function() {
-
-                    hideFWCMLoading();
-
-                    $('#btnPreviewFWCM').prop('disabled', false);
-
-                    updateFWCMButtonState();
-
-                    console.log('[FWCM IMPORT] Request completed.');
-                }
+                });
 
             });
 
-        });
+            // =====================================================
+            // 14. MODAL EVENTS
+            // =====================================================
 
-    });
+            $('#modalImportFWCMS').on('shown.bs.modal', function() {
 
-    // =====================================================
-    // 14. MODAL EVENTS
-    // =====================================================
+                console.log('[FWCM] Modal opened.');
 
-    $('#modalImportFWCM').on('shown.bs.modal', function() {
+            });
 
-        console.log('[FWCM] Modal opened.');
+            $('#modalImportFWCMS').on('hidden.bs.modal', function() {
 
-    });
+                console.log('[FWCM] Modal closed.');
 
-    $('#modalImportFWCM').on('hidden.bs.modal', function() {
+                fwcmPreviewRows = [];
 
-        console.log('[FWCM] Modal closed.');
+                fwcmPreviewMapping = null;
 
-        fwcmPreviewRows = [];
+                fwcmPreviewFingerprint = null;
 
-        fwcmPreviewMapping = null;
-
-        fwcmPreviewFingerprint = null;
-
-        $('#tableFWCM').html(`
+                $('#tableFWCM').html(`
             <tr>
                 <td colspan="${fwcmColspan}"
                     class="text-center text-muted py-4">
@@ -4947,29 +4928,28 @@ $(document).ready(function() {
             </tr>
         `);
 
-        $('#fwcmPreviewCount').text('0 Rows');
+                $('#fwcmPreviewCount').text('0 Rows');
 
-        $('#fwcmServiceSummary').remove();
+                $('#fwcmServiceSummary').remove();
 
-        $('#checkAllFWCM').prop('checked', false);
+                $('#checkAllFWCM').prop('checked', false);
 
-        $('#btnPreviewFWCM').prop('disabled', false);
+                $('#btnPreviewFWCM').prop('disabled', false);
 
-        $('#btnSaveFWCM').prop('disabled', true);
+                $('#btnSaveFWCM').prop('disabled', true);
 
-    });
+            });
 
-    // =====================================================
-    // 15. INITIAL BUTTON STATE
-    // =====================================================
+            // =====================================================
+            // 15. INITIAL BUTTON STATE
+            // =====================================================
 
-    $('#btnSaveFWCM').prop('disabled', true);
+            $('#btnSaveFWCM').prop('disabled', true);
 
-    updateFWCMButtonState();
+            updateFWCMButtonState();
 
-    console.log('========== FWCM SCRIPT READY ==========');
+            console.log('========== FWCM SCRIPT READY ==========');
 
-});
-</script>
-
+        });
+    </script>
 @endsection
