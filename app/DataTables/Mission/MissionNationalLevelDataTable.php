@@ -85,25 +85,25 @@ class MissionNationalLevelDataTable extends DataTable
             //     ->width(120)
             //     ->addClass('align-middle'),
 
-            Column::make('employee_name')
-                ->title(__('tables.th.name.kh'))
-                ->width(120)
-                ->addClass('align-middle'),
+            // Column::make('employee_name')
+            //     ->title(__('tables.th.name.kh'))
+            //     ->width(120)
+            //     ->addClass('align-middle'),
 
-            Column::make('province_name')
-                ->title(__('tables.th.province'))
-                ->width(120)
-                ->addClass('align-middle'),
+            // Column::make('province_name')
+            //     ->title(__('tables.th.province'))
+            //     ->width(120)
+            //     ->addClass('align-middle'),
 
-            Column::make('employee_count')
-                ->title(__('tables.th.quantity'))
-                ->width(120)
-                ->addClass('align-middle text-center'),
+            // Column::make('employee_count')
+            //     ->title(__('tables.th.quantity'))
+            //     ->width(120)
+            //     ->addClass('align-middle text-center'),
 
-            Column::make('total_amount')
-                ->title(__('tables.th.cost.total'))
-                ->width(150)
-                ->addClass('align-middle text-end'),
+            // Column::make('total_amount')
+            //     ->title(__('tables.th.cost.total'))
+            //     ->width(150)
+            //     ->addClass('align-middle text-end'),
         ];
     }
 

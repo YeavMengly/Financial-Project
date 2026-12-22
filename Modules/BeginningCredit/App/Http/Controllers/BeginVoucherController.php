@@ -1110,9 +1110,9 @@ class BeginVoucherController extends Controller
                 ->select(
                     'begin_vouchers.*',
                     'types.name as type_name',
-                    'chapters.no as chapter_no',
-                    'accounts.no as account_no',
-                    'account_subs.no as account_sub_no'
+                    DB::raw('COALESCE(chapters.no, begin_vouchers.chapter_id) as chapter_no'),
+                    DB::raw('COALESCE(accounts.no, begin_vouchers.account_id) as account_no'),
+                    DB::raw('COALESCE(account_subs.no, begin_vouchers.account_sub_id) as account_sub_no')
                 )
                 ->selectSub($idOneAllocation, 'allocation_id')
                 ->selectSub($idOneRounds, 'allocation_rounds')
@@ -1193,15 +1193,14 @@ class BeginVoucherController extends Controller
                 ->select(
                     'begin_vouchers.*',
                     'types.name as type_name',
-                    'chapters.no as chapter_no',
-                    'accounts.no as account_no',
-                    'account_subs.no as account_sub_no',
+                    DB::raw('COALESCE(chapters.no, begin_vouchers.chapter_id) as chapter_no'),
+                    DB::raw('COALESCE(accounts.no, begin_vouchers.account_id) as account_no'),
+                    DB::raw('COALESCE(account_subs.no, begin_vouchers.account_sub_id) as account_sub_no'),
                     'budget_allocations.id as allocation_id',
                     'budget_allocations.amount as allocation_amount',
                     'budget_allocations.rounds as allocation_rounds',
                     'header_expenses_type.name_kh as header_expense_name'
                 );
-
 
             if ($request->filled('agency')) {
                 $query->where('agency_assignments.agency_id', $request->agency);
@@ -1271,6 +1270,8 @@ class BeginVoucherController extends Controller
                 'begin_vouchers.account_id',
                 'begin_vouchers.account_sub_id',
                 'begin_vouchers.no',
+                'begin_vouchers.fin_law',
+                'begin_vouchers.txtDescription',
             ];
 
             $query = BudgetAllocation::query()
@@ -1286,16 +1287,16 @@ class BeginVoucherController extends Controller
                 ->whereNull('budget_allocations.deleted_at')
                 ->select(array_merge($groupColumns, [
                     DB::raw('MAX(types.name) as type_name'),
-                    DB::raw('MAX(chapters.no) as chapter_no'),
-                    DB::raw('MAX(accounts.no) as account_no'),
-                    DB::raw('MAX(account_subs.no) as account_sub_no'),
+                    DB::raw('COALESCE(MAX(chapters.no), begin_vouchers.chapter_id) as chapter_no'),
+                    DB::raw('COALESCE(MAX(accounts.no), begin_vouchers.account_id) as account_no'),
+                    DB::raw('COALESCE(MAX(account_subs.no), begin_vouchers.account_sub_id) as account_sub_no'),
                     DB::raw('MIN(budget_allocations.id) as allocation_id'),
                     DB::raw('SUM(COALESCE(budget_allocations.amount, 0)) as allocation_amount'),
                     DB::raw('COUNT(budget_allocations.id) as allocation_count'),
                     DB::raw('GROUP_CONCAT(DISTINCT budget_allocations.rounds ORDER BY budget_allocations.rounds SEPARATOR ", ") as allocation_rounds'),
                     DB::raw('MAX(header_expenses_type.name_kh) as header_expense_name'),
                 ]));
-
+            // $query->where('budget_allocations.rounds', 1);
             if ($request->filled('agency')) {
                 $query->where('agency_assignments.agency_id', $request->agency);
             }
@@ -1347,7 +1348,7 @@ class BeginVoucherController extends Controller
             return redirect()->route('beginVoucher.index', $params);
         }
     }
-    
+
     public function exportCashAdvance(Request $request, $params)
     {
         loadRunUnlimitedTime();
@@ -1366,6 +1367,8 @@ class BeginVoucherController extends Controller
                 'begin_vouchers.account_id',
                 'begin_vouchers.account_sub_id',
                 'begin_vouchers.no',
+                'begin_vouchers.fin_law',
+                'begin_vouchers.txtDescription',
             ];
 
             $query = BudgetAllocation::query()
@@ -1381,15 +1384,16 @@ class BeginVoucherController extends Controller
                 ->whereNull('budget_allocations.deleted_at')
                 ->select(array_merge($groupColumns, [
                     DB::raw('MAX(types.name) as type_name'),
-                    DB::raw('MAX(chapters.no) as chapter_no'),
-                    DB::raw('MAX(accounts.no) as account_no'),
-                    DB::raw('MAX(account_subs.no) as account_sub_no'),
+                    DB::raw('COALESCE(MAX(chapters.no), begin_vouchers.chapter_id) as chapter_no'),
+                    DB::raw('COALESCE(MAX(accounts.no), begin_vouchers.account_id) as account_no'),
+                    DB::raw('COALESCE(MAX(account_subs.no), begin_vouchers.account_sub_id) as account_sub_no'),
                     DB::raw('MIN(budget_allocations.id) as allocation_id'),
                     DB::raw('SUM(COALESCE(budget_allocations.amount, 0)) as allocation_amount'),
                     DB::raw('COUNT(budget_allocations.id) as allocation_count'),
                     DB::raw('GROUP_CONCAT(DISTINCT budget_allocations.rounds ORDER BY budget_allocations.rounds SEPARATOR ", ") as allocation_rounds'),
                     DB::raw('MAX(header_expenses_type.name_kh) as header_expense_name'),
                 ]));
+            // $query->where('budget_allocations.rounds', 1);
 
             if ($request->filled('agency')) {
                 $query->where('agency_assignments.agency_id', $request->agency);
@@ -1425,7 +1429,7 @@ class BeginVoucherController extends Controller
                 return redirect()->route('beginVoucher.index', $params);
             }
 
-            $export = new HeaderExpenseTypeCashAdvance($data, $ministryId);
+            $export = new HeaderExpenseTypeImprestFund($data, $ministryId);
 
             return $export->export($request);
         } catch (\Throwable $e) {

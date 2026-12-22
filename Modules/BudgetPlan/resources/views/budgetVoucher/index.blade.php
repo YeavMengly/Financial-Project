@@ -140,7 +140,7 @@
                                     tabindex="13" data-pristine-required-message="{{ __('messages.required') }}">
                                     <option value="">{{ __('forms.search...') }}</option>
                                     @foreach ($HeaderExpenseTypes as $item)
-                                        <option value="{{ $item->id  }}">
+                                        <option value="{{ $item->id }}">
                                             {{ $item->id }}-{{ $item->name_kh }}
                                         </option>
                                     @endforeach
@@ -198,90 +198,46 @@
                                         'budgetVoucher.export',
                                         array_merge(
                                             ['params' => $params],
-                                            request()->only([
-                                                'cboTodo',
-                                                'cboStatus',
-                                                'cboExpenseType',
-                                                'cboAccountSub',
-                                                'start_date',
-                                                'end_date',
-                                            ]),
+                                            request()->only(['cboTodo', 'cboStatus', 'cboExpenseType', 'cboAccountSub', 'start_date', 'end_date']),
                                         ),
                                     ) }}"
                                     class="btn btn-success d-flex align-items-center px-3">
                                     <i class="bx bx-download me-1"></i> {{ __('buttons.download') }}
                                 </a>
-                                 <a id="btnExportGeneral"
-                                    href="{{ route(
-                                        'budgetVoucher.exportGeneral',
-                                        array_merge(
-                                            ['params' => $params],
-                                            request()->only([
-                                                'cboTodo',
-                                                'cboStatus',
-                                                'cboExpenseType',
-                                                'cboAccountSub',
-                                                'start_date',
-                                                'end_date',
-                                            ]),
-                                        ),
-                                    ) }}"
+                                <a id="btnExportGeneral"
+                                    href="{{ route('budgetVoucher.exportGeneral', ['params' => $params]) }}"
+                                    data-export-url="{{ route('budgetVoucher.exportGeneral', ['params' => $params]) }}"
                                     class="btn btn-dark d-flex align-items-center px-3">
-                                    <i class="bx bx-download me-1"></i> ទូទាត់ត្រង់<span class="badge bg-white text-primary ms-2">{{ $headerExpenseCounts[1] ?? 0 }}</span>
+                                    <i class="bx bx-download me-1"></i> ទូទាត់ត្រង់
+                                    <span
+                                        class="badge bg-white text-primary ms-2">{{ $headerExpenseCounts[1] ?? 0 }}</span>
                                 </a>
-                                 <a id="btnExportProcurement"
-                                    href="{{ route(
-                                        'budgetVoucher.exportProcurement',
-                                        array_merge(
-                                            ['params' => $params],
-                                            request()->only([
-                                                'cboTodo',
-                                                'cboStatus',
-                                                'cboExpenseType',
-                                                'cboAccountSub',
-                                                'start_date',
-                                                'end_date',
-                                            ]),
-                                        ),
-                                    ) }}"
+
+                                <a id="btnExportProcurement"
+                                    href="{{ route('budgetVoucher.exportProcurement', ['params' => $params]) }}"
+                                    data-export-url="{{ route('budgetVoucher.exportProcurement', ['params' => $params]) }}"
                                     class="btn btn-info d-flex align-items-center px-3">
-                                    <i class="bx bx-download me-1"></i> លទ្ធកម្មសាធារណៈ<span class="badge bg-white text-primary ms-2">{{ $headerExpenseCounts[2] ?? 0 }}</span>
+                                    <i class="bx bx-download me-1"></i> លទ្ធកម្មសាធារណៈ
+                                    <span
+                                        class="badge bg-white text-primary ms-2">{{ $headerExpenseCounts[2] ?? 0 }}</span>
                                 </a>
-                                 <a id="btnExportImprestFund"
-                                    href="{{ route(
-                                        'budgetVoucher.exportImprestFund',
-                                        array_merge(
-                                            ['params' => $params],
-                                            request()->only([
-                                                'cboTodo',
-                                                'cboStatus',
-                                                'cboExpenseType',
-                                                'cboAccountSub',
-                                                'start_date',
-                                                'end_date',
-                                            ]),
-                                        ),
-                                    ) }}"
+
+                                <a id="btnExportImprestFund"
+                                    href="{{ route('budgetVoucher.exportImprestFund', ['params' => $params]) }}"
+                                    data-export-url="{{ route('budgetVoucher.exportImprestFund', ['params' => $params]) }}"
                                     class="btn btn-warning d-flex align-items-center px-3">
-                                    <i class="bx bx-download me-1"></i> រជ្ជទេយ្យបុរេប្រទាន<span class="badge bg-white text-primary ms-2">{{ $headerExpenseCounts[3] ?? 0 }}</span>
+                                    <i class="bx bx-download me-1"></i> រជ្ជទេយ្យបុរេប្រទាន
+                                    <span
+                                        class="badge bg-white text-primary ms-2">{{ $headerExpenseCounts[3] ?? 0 }}</span>
                                 </a>
-                                 <a id="btnExportADVPC"
-                                    href="{{ route(
-                                        'budgetVoucher.exportADVPC',
-                                        array_merge(
-                                            ['params' => $params],
-                                            request()->only([
-                                                'cboTodo',
-                                                'cboStatus',
-                                                'cboExpenseType',
-                                                'cboAccountSub',
-                                                'start_date',
-                                                'end_date',
-                                            ]),
-                                        ),
-                                    ) }}"
+
+                                <a id="btnExportADVPC"
+                                    href="{{ route('budgetVoucher.exportADVPC', ['params' => $params]) }}"
+                                    data-export-url="{{ route('budgetVoucher.exportADVPC', ['params' => $params]) }}"
                                     class="btn btn-secondary d-flex align-items-center px-3">
-                                    <i class="bx bx-download me-1"></i> បើកផ្តល់សាច់ប្រាក់មុន<span class="badge bg-white text-primary ms-2">{{ $headerExpenseCounts[4] ?? 0 }}</span>
+                                    <i class="bx bx-download me-1"></i> បើកផ្តល់សាច់ប្រាក់មុន
+                                    <span
+                                        class="badge bg-white text-primary ms-2">{{ $headerExpenseCounts[4] ?? 0 }}</span>
                                 </a>
                             </div>
                         </div>
@@ -482,12 +438,8 @@
         });
     </script>
     <script>
-        $('#btnExport').on('click', function(e) {
-            e.preventDefault();
-
-            let baseUrl = "{{ route('budgetVoucher.export', ['params' => $params]) }}";
-
-            let params = new URLSearchParams({
+        function buildExportUrl(baseUrl, extraParams = {}) {
+            const raw = {
                 cboExpenseType: $('#cboExpenseType').val(),
                 cboAccountSub: $('#cboAccountSub').val(),
                 CboPaymentVoucherNumber: $('#CboPaymentVoucherNumber').val(),
@@ -498,10 +450,47 @@
                 cboStatus: $('#cboStatus').val(),
                 start_date: $('#start_date').val(),
                 end_date: $('#end_date').val(),
+                ...extraParams,
+            };
+
+            const searchParams = new URLSearchParams();
+            Object.entries(raw).forEach(([key, value]) => {
+                if (value !== undefined && value !== null && value !== '') {
+                    searchParams.append(key, value);
+                }
             });
 
-            // ✅ Redirect with correct query string
-            window.location.href = baseUrl + '?' + params.toString();
+            const separator = baseUrl.includes('?') ? '&' : '?';
+            const query = searchParams.toString();
+            return query ? `${baseUrl}${separator}${query}` : baseUrl;
+        }
+
+        // Main export button
+        $('#btnExport').on('click', function(e) {
+            e.preventDefault();
+            const baseUrl = "{{ route('budgetVoucher.export', ['params' => $params]) }}";
+            window.location.href = buildExportUrl(baseUrl);
+        });
+
+        // Category export buttons (General, Procurement, ImprestFund, ADVPC)
+        $('#btnExportGeneral, #btnExportProcurement, #btnExportImprestFund, #btnExportADVPC').on('click', function(e) {
+            e.preventDefault();
+            const baseUrl = $(this).data('export-url') || $(this).attr('href');
+
+            // Only send the filter fields those routes expect (matches your original request()->only(...))
+            const searchParams = new URLSearchParams();
+            const fields = ['cboTodo', 'cboStatus', 'cboExpenseType', 'cboAccountSub', 'start_date', 'end_date'];
+
+            fields.forEach((id) => {
+                const val = $(`#${id}`).val();
+                if (val !== undefined && val !== null && val !== '') {
+                    searchParams.append(id, val);
+                }
+            });
+
+            const separator = baseUrl.includes('?') ? '&' : '?';
+            const query = searchParams.toString();
+            window.location.href = query ? `${baseUrl}${separator}${query}` : baseUrl;
         });
     </script>
     <script>
