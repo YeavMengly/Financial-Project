@@ -93,14 +93,14 @@
                                     <button type="button" class="btn btn-primary" data-bs-toggle="modal"
                                         data-bs-target="#modalImportLACMS">
                                         <i class="bx bx-data me-1"></i>
-                                        {{__('buttons.lacms')}}
+                                        {{ __('buttons.lacms') }}
                                     </button>
 
                                     {{-- Import FWCM --}}
                                     <button type="button" class="btn btn-success" data-bs-toggle="modal"
                                         data-bs-target="#modalImportFWCMS">
                                         <i class="bx bx-cloud-download me-1"></i>
-                                               {{__('buttons.fwcms')}}
+                                        {{ __('buttons.fwcms') }}
                                     </button>
 
                                     {{-- Import CamDX --}}
@@ -145,7 +145,7 @@
                                         <div class="card-header bg-light">
                                             <strong>
                                                 <i class="fas fa-info-circle me-1"></i>
-                                                ព័ត៌មានរបាយការណ៍
+                                                ព័ត៌មានរបាយការណ៍ប្រចាំថ្ងៃ
                                             </strong>
                                         </div>
 
@@ -154,7 +154,7 @@
                                             <div class="row g-3">
 
                                                 {{-- Bank Code --}}
-                                                <div class="col-md-4">
+                                                <div class="col-md-6">
 
                                                     <label for="lacmsBankCode" class="form-label">
                                                         ធនាគារ <span class="text-danger">*</span>
@@ -176,35 +176,8 @@
 
                                                 </div>
 
-                                                {{-- Report Name --}}
-                                                <div class="col-md-4">
-
-                                                    <label for="lacmsReportName" class="form-label">
-                                                        ឈ្មោះរបាយការណ៍
-                                                        <span class="text-danger">*</span>
-                                                    </label>
-
-                                                    <input type="text" class="form-control" id="lacmsReportName"
-                                                        name="report_name" placeholder="បញ្ចូលឈ្មោះរបាយការណ៍"
-                                                        maxlength="5000" required>
-
-                                                </div>
-
-                                                {{-- Report Date --}}
-                                                <div class="col-md-4">
-
-                                                    <label for="lacmsReportDate" class="form-label">
-                                                        កាលបរិច្ឆេទរបាយការណ៍
-                                                        <span class="text-danger">*</span>
-                                                    </label>
-
-                                                    <input type="date" class="form-control" id="lacmsReportDate"
-                                                        name="report_date" required>
-
-                                                </div>
-
                                                 {{-- Excel File --}}
-                                                <div class="col-md-12">
+                                                <div class="col-md-6">
 
                                                     <label for="lacmsFile" class="form-label">
                                                         ឯកសារ Excel
@@ -219,6 +192,19 @@
                                                         ទំហំអតិបរមា 10 MB។
                                                     </small>
 
+                                                </div>
+
+                                                <div class="col-md-6">
+                                                    <label for="lacmsReportName" class="form-label">ឈ្មោះរបាយការណ៍</label>
+                                                    <input type="text" class="form-control" id="lacmsReportName"
+                                                        readonly>
+                                                </div>
+
+                                                <div class="col-md-6">
+                                                    <label for="lacmsReportDate"
+                                                        class="form-label">កាលបរិច្ឆេទរបាយការណ៍</label>
+                                                    <input type="text" class="form-control" id="lacmsReportDate"
+                                                        readonly>
                                                 </div>
 
                                             </div>
@@ -258,6 +244,8 @@
                                                             <th style="min-width:250px;">រាយនាមសេវាសាធារណៈ</th>
                                                             <th style="min-width:130px;">តម្លៃសេវា</th>
                                                             <th style="min-width:130px;">ឯកតាអនុវត្ត</th>
+                                                            <th>ស្ថានភាព</th>
+                                                            <th>សារបញ្ជាក់</th>
                                                             <th style="min-width:60px;">
                                                                 <input type="checkbox" class="form-check-input"
                                                                     id="checkAllLACMS">
@@ -269,7 +257,7 @@
                                                     <tbody id="tableLACMS">
 
                                                         <tr>
-                                                            <td colspan="6" class="text-center text-muted py-4">
+                                                            <td colspan="8" class="text-center text-muted py-4">
 
                                                                 <i class="fas fa-file-excel fa-2x mb-2"></i>
 
@@ -1211,7 +1199,8 @@
         });
     </script> --}}
 
-    <script>
+    {{-- Close Version --}}
+    {{-- <script>
         $(document).ready(function() {
 
             console.log('========== LACMS SCRIPT LOADED ==========');
@@ -2033,9 +2022,750 @@
             console.log('========== LACMS SCRIPT READY ==========');
 
         });
+    </script> --}}
+
+
+    <script>
+        $(document).ready(function() {
+
+            console.log('========== LACMS SCRIPT LOADED ==========');
+
+            const previewUrl = "{{ route('revenue.preview.lacams', $params) }}";
+            const importUrl = "{{ route('revenue.import.lacams', $params) }}";
+
+            const LACMS_START_ROW = 13;
+
+            let lacmsPreviewRows = [];
+            let lacmsIsDuplicate = false;
+            let lacmsCanImport = false;
+
+            let lacmsLoadingTimer = null;
+            let lacmsLoadingStarted = 0;
+            let lacmsIsProcessing = false;
+
+            const lacmsFieldLabels = {
+                bank_code: 'ធនាគារ',
+                source_file: 'ឯកសារ Excel',
+                selected_rows: 'ជួរដែលបានជ្រើសរើស',
+                report_date: 'កាលបរិច្ឆេទរបាយការណ៍'
+            };
+
+            // =====================================================
+            // 1. HELPERS
+            // =====================================================
+
+            function esc(text) {
+                return $('<div>').text(text ?? '').html();
+            }
+
+            // =====================================================
+            // 2. RESET
+            // =====================================================
+
+            function resetLACMSPreview() {
+                lacmsPreviewRows = [];
+                lacmsIsDuplicate = false;
+                lacmsCanImport = false;
+
+                $('#tableLACMS').empty();
+                $('#checkAllLACMS').prop('checked', false);
+                $('#btnSaveLACMS').prop('disabled', true);
+                $('#lacmsReportName').val('');
+                $('#lacmsReportDate').val('');
+                $('#lacmsErrorSummary').addClass('d-none').empty();
+            }
+
+            // =====================================================
+            // 3. LOADING
+            // =====================================================
+
+            function showLACMSLoading(title, message) {
+                hideLACMSLoading();
+
+                lacmsIsProcessing = true;
+                lacmsLoadingStarted = Date.now();
+
+                Swal.fire({
+                    title: title,
+                    html: `
+                <div class="text-center">
+                    <div class="mb-3">
+                        <div class="spinner-border text-primary" role="status"
+                             style="width:3rem;height:3rem;"></div>
+                    </div>
+                    <p>${message}</p>
+                    <div class="progress mb-3" style="height:8px;">
+                        <div class="progress-bar progress-bar-striped progress-bar-animated"
+                             style="width:100%;"></div>
+                    </div>
+                    <div class="text-muted">
+                        ពេលវេលាកន្លងផុត:
+                        <strong><span id="lacmsElapsedTime">0</span> វិនាទី</strong>
+                    </div>
+                </div>
+            `,
+                    allowOutsideClick: false,
+                    allowEscapeKey: false,
+                    showConfirmButton: false,
+                    didOpen: function() {
+                        Swal.showLoading();
+                        lacmsLoadingTimer = setInterval(function() {
+                            if (!lacmsIsProcessing) return;
+                            $('#lacmsElapsedTime').text(
+                                Math.floor((Date.now() - lacmsLoadingStarted) / 1000)
+                            );
+                        }, 1000);
+                    }
+                });
+            }
+
+            function hideLACMSLoading() {
+                if (lacmsLoadingTimer) {
+                    clearInterval(lacmsLoadingTimer);
+                    lacmsLoadingTimer = null;
+                }
+                if (lacmsIsProcessing) {
+                    lacmsIsProcessing = false;
+                    Swal.close();
+                }
+            }
+
+            // =====================================================
+            // 4. BUTTON STATE
+            // =====================================================
+
+            function updateLACMSButtonState() {
+                const selectedCount = $('#tableLACMS .lacms-row-check:checked').length;
+                const hasRows = $('#tableLACMS .lacms-row-check').length > 0;
+
+                $('#btnSaveLACMS').prop(
+                    'disabled',
+                    lacmsIsProcessing || lacmsIsDuplicate || !lacmsCanImport ||
+                    !hasRows || selectedCount === 0
+                );
+
+                $('#checkAllLACMS').prop('disabled', lacmsIsProcessing || !lacmsCanImport);
+            }
+
+
+            // =====================================================
+            // 5. FORM DATA
+            // =====================================================
+
+            function getLACMSFormData() {
+                const formData = new FormData();
+                const bankCode = $('#lacmsBankCode').val();
+                const file = $('#lacmsFile')[0]?.files[0];
+
+                if (!bankCode) {
+                    Swal.fire('ការព្រមាន', 'សូមជ្រើសរើសធនាគារ។', 'warning');
+                    return null;
+                }
+
+                if (!file) {
+                    Swal.fire('ការព្រមាន', 'សូមជ្រើសរើសឯកសារ Excel។', 'warning');
+                    return null;
+                }
+
+                if (!(file instanceof File) || file.size === 0) {
+                    Swal.fire('ឯកសារមិនត្រឹមត្រូវ', 'ឯកសារដែលបានជ្រើសរើសមិនមានទិន្នន័យ។', 'warning');
+                    return null;
+                }
+
+                const ext = file.name.split('.').pop().toLowerCase();
+
+                if (!['xlsx', 'xls', 'csv'].includes(ext)) {
+                    Swal.fire('ឯកសារមិនត្រឹមត្រូវ', 'អនុញ្ញាតតែឯកសារ XLSX, XLS និង CSV ប៉ុណ្ណោះ។', 'warning');
+                    return null;
+                }
+
+                if (file.size > 10 * 1024 * 1024) {
+                    Swal.fire('ឯកសារធំពេក', 'ទំហំឯកសារមិនត្រូវលើស 10MB ទេ។', 'warning');
+                    return null;
+                }
+
+                formData.append('_token', $('meta[name="csrf-token"]').attr('content'));
+                formData.append('bank_code', bankCode);
+                formData.append('source_file', file);
+
+                return formData;
+            }
+
+            // =====================================================
+            // 6. ERROR DISPLAY
+            // =====================================================
+
+            function getLACMSHttpMessage(xhr) {
+                switch (xhr.status) {
+                    case 0:
+                        return 'មិនអាចភ្ជាប់ទៅម៉ាស៊ីនបម្រើបានទេ។ សូមពិនិត្យអ៊ីនធឺណិត។';
+                    case 401:
+                        return 'សម័យប្រើប្រាស់បានផុតកំណត់។ សូមចូលប្រើប្រព័ន្ធម្តងទៀត។';
+                    case 403:
+                        return 'អ្នកមិនមានសិទ្ធិអនុវត្តសកម្មភាពនេះទេ។';
+                    case 404:
+                        return 'រកមិនឃើញទិន្នន័យ ឬទំព័រដែលស្នើសុំ។';
+                    case 413:
+                        return 'ឯកសារធំពេក។ សូមប្រើឯកសារតូចជាងនេះ។';
+                    case 419:
+                        return 'សម័យប្រើប្រាស់ (CSRF) បានផុតកំណត់។ សូមផ្ទុកទំព័រឡើងវិញ។';
+                    case 422:
+                        return 'ទិន្នន័យដែលបានបញ្ជូនមិនត្រឹមត្រូវ។';
+                    case 429:
+                        return 'ការស្នើសុំច្រើនពេក។ សូមរង់ចាំបន្តិច រួចព្យាយាមម្តងទៀត។';
+                    case 500:
+                        return 'មានបញ្ហាក្នុងម៉ាស៊ីនបម្រើ។ សូមព្យាយាមម្តងទៀត។';
+                    case 503:
+                        return 'ប្រព័ន្ធកំពុងថែទាំ។ សូមព្យាយាមម្តងទៀតពេលក្រោយ។';
+                    default:
+                        return 'មានកំហុសមិនរំពឹងទុក (កូដ ' + xhr.status + ')។';
+                }
+            }
+
+            function showLACMSColumnErrors(errors, title) {
+                let html = '<div class="text-start">';
+
+                (errors || []).forEach(function(error) {
+                    html += `
+                <div class="alert alert-danger py-2 mb-2">
+                    <strong>${esc(error.type || 'កំហុសជួរឈរ')}</strong>
+                    <div>${esc(error.message)}</div>
+                </div>`;
+                });
+
+                html += '</div>';
+
+                Swal.fire({
+                    icon: 'error',
+                    title: title || 'ជួរឈរ Excel មិនត្រឹមត្រូវ',
+                    html: html,
+                    confirmButtonText: 'ពិនិត្យឯកសារ Excel',
+                    width: 650
+                });
+            }
+
+            function showLACMSInvalidRows(invalidRows, title) {
+                let html = '<div class="text-start">';
+
+                (invalidRows || []).forEach(function(row) {
+                    html += `
+                <div class="border rounded p-2 mb-2">
+                    <strong>ជួរ Excel ទី ${esc(row.excel_row)}</strong>
+                    <div class="text-danger small">
+                        ${esc(row.reason || (row.errors || []).join(' '))}
+                    </div>
+                </div>`;
+                });
+
+                html += '</div>';
+
+                Swal.fire({
+                    icon: 'warning',
+                    title: title || 'ជួរ Excel មិនត្រឹមត្រូវ',
+                    html: html,
+                    confirmButtonText: 'យល់ព្រម',
+                    width: 650
+                });
+            }
+
+            function showLACMSValidationErrors(errors, message) {
+                let html = '<div class="text-start">';
+
+                if (message) {
+                    html += `<p class="mb-2">${esc(message)}</p>`;
+                }
+
+                html += '<ul class="list-group">';
+
+                Object.keys(errors).forEach(function(field) {
+                    const label = lacmsFieldLabels[field] || field;
+                    const list = Array.isArray(errors[field]) ? errors[field] : [errors[field]];
+
+                    list.forEach(function(msg) {
+                        html += `
+                    <li class="list-group-item list-group-item-danger">
+                        <strong>${esc(label)}:</strong> ${esc(msg)}
+                    </li>`;
+                    });
+                });
+
+                html += '</ul></div>';
+
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'ការផ្ទៀងផ្ទាត់មិនជាប់',
+                    html: html,
+                    confirmButtonText: 'យល់ព្រម',
+                    width: 600
+                });
+            }
+
+            function showLACMSError(xhr, context) {
+                hideLACMSLoading();
+
+                const response = xhr.responseJSON || {};
+                const isImport = context === 'import';
+
+                console.error('[LACMS ' + (context || 'ERROR') + ']', xhr.status, response);
+
+                if (response.column_errors && response.column_errors.length) {
+                    showLACMSColumnErrors(
+                        response.column_errors,
+                        isImport ?
+                        'ការនាំចូលត្រូវបានរារាំង៖ ជួរឈរ Excel មិនត្រឹមត្រូវ' :
+                        'ជួរឈរ Excel មិនត្រឹមត្រូវ'
+                    );
+                    return;
+                }
+
+                if (response.invalid_rows && response.invalid_rows.length) {
+                    showLACMSInvalidRows(
+                        response.invalid_rows,
+                        'ការនាំចូលត្រូវបានរារាំង៖ ជួរមិនត្រឹមត្រូវ'
+                    );
+                    return;
+                }
+
+                if (response.errors && typeof response.errors === 'object') {
+                    showLACMSValidationErrors(response.errors, response.message);
+                    return;
+                }
+
+                const detail = response.message || getLACMSHttpMessage(xhr);
+                const debug = response.error ?
+                    `<hr><div class="text-start small text-muted">
+                   <strong>ព័ត៌មានបច្ចេកទេស:</strong><br>${esc(response.error)}
+               </div>` :
+                    '';
+
+                Swal.fire({
+                    icon: xhr.status === 422 ? 'warning' : 'error',
+                    title: isImport ? 'ការនាំចូលបរាជ័យ' : 'ការមើលជាមុនបរាជ័យ',
+                    html: `<p>${esc(detail)}</p>${debug}`,
+                    confirmButtonText: 'យល់ព្រម'
+                }).then(function() {
+                    if (xhr.status === 419 || xhr.status === 401) {
+                        location.reload();
+                    }
+                });
+            }
+
+            function renderLACMSErrorSummary(rows) {
+                const box = $('#lacmsErrorSummary');
+                const invalid = (rows || []).filter(r => r.is_valid !== true);
+
+                if (invalid.length === 0) {
+                    box.addClass('d-none').empty();
+                    return;
+                }
+
+                const counts = {};
+
+                invalid.forEach(function(r) {
+                    (r.errors || []).forEach(function(e) {
+                        counts[e] = (counts[e] || 0) + 1;
+                    });
+                });
+
+                let html = `<strong>រកឃើញជួរមិនត្រឹមត្រូវ ${invalid.length} ជួរ៖</strong>
+                    <ul class="mb-0 mt-2">`;
+
+                Object.keys(counts).forEach(function(msg) {
+                    html += `<li>${esc(msg)}
+                     <span class="badge bg-danger">${counts[msg]}</span></li>`;
+                });
+
+                html += '</ul>';
+
+                const rowNums = invalid.map(r => r.excel_row);
+                const shown = rowNums.slice(0, 10).join(', ');
+                const more = rowNums.length > 10 ?
+                    ` និង ${rowNums.length - 10} ជួរទៀត` :
+                    '';
+
+                html += `<div class="mt-2 small">ជួរ Excel ទី៖ ${esc(shown)}${more}</div>`;
+
+                box.html(html).removeClass('d-none');
+            }
+
+            // =====================================================
+            // 7. PREVIEW (AJAX)
+            // =====================================================
+
+            $('#btnPreviewLACMS').on('click', function(e) {
+                e.preventDefault();
+
+                if (lacmsIsProcessing) return;
+
+                resetLACMSPreview();
+
+                const formData = getLACMSFormData();
+                if (!formData) return;
+
+                $.ajax({
+                    url: previewUrl,
+                    type: 'POST',
+                    data: formData,
+                    processData: false,
+                    contentType: false,
+                    dataType: 'json',
+
+                    beforeSend: function() {
+                        $('#btnPreviewLACMS').prop('disabled', true);
+                        $('#btnSaveLACMS').prop('disabled', true);
+
+                        showLACMSLoading(
+                            'កំពុងអានឯកសារ Excel',
+                            'សូមរង់ចាំ ខណៈប្រព័ន្ធកំពុងពិនិត្យឯកសារ Excel របស់អ្នក...'
+                        );
+                    },
+
+                    success: function(response) {
+                        hideLACMSLoading();
+                        console.log('[PREVIEW SUCCESS]', response);
+
+                        if (!response.success) {
+                            Swal.fire(
+                                'កំហុសក្នុងការមើលជាមុន',
+                                response.message || 'ការមើលជាមុនបរាជ័យ។',
+                                'error'
+                            );
+                            return;
+                        }
+
+                        lacmsPreviewRows = response.rows || [];
+                        lacmsIsDuplicate = response.is_duplicate === true;
+                        lacmsCanImport = response.can_import === true;
+
+                        $('#lacmsReportName').val(response.report_name || '');
+                        $('#lacmsReportDate').val(response.report_date || '');
+
+                        renderLACMSPreview(lacmsPreviewRows);
+
+                        if (lacmsIsDuplicate) {
+                            updateLACMSButtonState();
+
+                            Swal.fire({
+                                icon: 'warning',
+                                title: 'របាយការណ៍ LACMS ស្ទួន',
+                                html: `
+                            <div class="text-start">
+                                <p><strong>របាយការណ៍:</strong> ${esc(response.report_name)}</p>
+                                <p><strong>កាលបរិច្ឆេទ:</strong> ${esc(response.report_date)}</p>
+                                <p class="text-danger">
+                                    របាយការណ៍នេះមានរួចហើយ។ មិនអនុញ្ញាតឱ្យនាំចូលទេ។
+                                </p>
+                            </div>`
+                            });
+                            return;
+                        }
+
+                        const validCount = response.valid_rows || 0;
+                        const invalidCount = response.invalid_rows || 0;
+
+                        updateLACMSButtonState();
+
+                        if (invalidCount > 0) {
+                            Swal.fire({
+                                icon: 'warning',
+                                title: 'ការមើលជាមុនបានបញ្ចប់ ប៉ុន្តែមានកំហុស',
+                                html: `
+                            <p>ចំនួនជួរសរុប: <strong>${response.total_rows}</strong></p>
+                            <p class="text-success">ជួរត្រឹមត្រូវ: <strong>${validCount}</strong></p>
+                            <p class="text-danger">ជួរមិនត្រឹមត្រូវ: <strong>${invalidCount}</strong></p>
+                            <hr>
+                            <p>ជួរដែលមិនត្រឹមត្រូវមិនអាចជ្រើសរើសដើម្បីនាំចូលបានទេ។</p>`
+                            });
+                        } else {
+                            Swal.fire({
+                                icon: 'success',
+                                title: 'ការមើលជាមុនបានបញ្ចប់',
+                                html: `
+                            <p>ចំនួនជួរសរុប: <strong>${response.total_rows}</strong></p>
+                            <p>ជួរត្រឹមត្រូវ: <strong>${validCount}</strong></p>
+                            <p>គ្រប់ជួរបានឆ្លងការផ្ទៀងផ្ទាត់។</p>`
+                            });
+                        }
+                    },
+
+                    error: function(xhr) {
+                        lacmsCanImport = false;
+                        showLACMSError(xhr, 'preview');
+                    },
+
+                    complete: function() {
+                        hideLACMSLoading();
+                        $('#btnPreviewLACMS').prop('disabled', false);
+                        updateLACMSButtonState();
+                    }
+                });
+            });
+
+            // =====================================================
+            // 8. RENDER TABLE
+            // =====================================================
+
+            function renderLACMSPreview(rows) {
+                const tbody = $('#tableLACMS');
+                tbody.empty();
+
+                renderLACMSErrorSummary(rows);
+
+                if (!rows || rows.length === 0) {
+                    tbody.html(`
+                <tr>
+                    <td colspan="8" class="text-center text-muted">មិនមានទិន្នន័យ</td>
+                </tr>`);
+
+                    $('#checkAllLACMS').prop('checked', false);
+                    updateLACMSButtonState();
+                    return;
+                }
+
+                rows.forEach(function(row) {
+                    const tr = $('<tr>');
+
+                    if (!row.is_valid) tr.addClass('table-danger');
+
+                    tr.append($('<td>').text(row.seq_no ?? ''));
+                    tr.append($('<td>').text(row.service_code ?? ''));
+                    tr.append($('<td>').text(row.service_name ?? ''));
+                    tr.append($('<td>').text(row.service_fee ?? ''));
+                    tr.append($('<td>').text(row.unit_qty ?? ''));
+
+                    const badge = row.is_valid ?
+                        '<span class="badge bg-success">ត្រឹមត្រូវ</span>' :
+                        '<span class="badge bg-danger">មិនត្រឹមត្រូវ</span>';
+
+                    tr.append($('<td>').html(badge));
+                    tr.append($('<td>').text(row.reason || 'សម្រាប់នាំចូល។'));
+
+                    const checkbox = $('<input>', {
+                        type: 'checkbox',
+                        class: 'form-check-input lacms-row-check',
+                        value: row.excel_row,
+                        checked: row.is_valid === true,
+                        disabled: row.is_valid !== true || lacmsIsDuplicate
+                    });
+
+                    tr.append($('<td>', {
+                        class: 'text-center'
+                    }).append(checkbox));
+                    tbody.append(tr);
+                });
+
+                const allValid = rows.every(row => row.is_valid === true);
+
+                $('#checkAllLACMS')
+                    .prop('checked', allValid && !lacmsIsDuplicate)
+                    .prop('disabled', !allValid || lacmsIsDuplicate);
+
+                updateLACMSButtonState();
+
+                console.log('[PREVIEW] Rendered:', rows.length);
+            }
+
+            // =====================================================
+            // 9. CHECKBOXES
+            // =====================================================
+
+            $(document).on('change', '#checkAllLACMS', function() {
+                $('#tableLACMS .lacms-row-check:not(:disabled)')
+                    .prop('checked', $(this).is(':checked'));
+
+                updateLACMSButtonState();
+            });
+
+            $(document).on('change', '#tableLACMS .lacms-row-check', function() {
+                const total = $('#tableLACMS .lacms-row-check:not(:disabled)').length;
+                const checked = $('#tableLACMS .lacms-row-check:not(:disabled):checked').length;
+
+                $('#checkAllLACMS').prop('checked', total > 0 && total === checked);
+                updateLACMSButtonState();
+            });
+
+            // =====================================================
+            // 10. IMPORT (AJAX)
+            // =====================================================
+
+            $(document).on('click', '#btnSaveLACMS', function(e) {
+                e.preventDefault();
+
+                if (lacmsIsProcessing) return;
+
+                if (lacmsIsDuplicate || !lacmsCanImport) {
+                    Swal.fire(
+                        'មិនអនុញ្ញាតឱ្យនាំចូល',
+                        'សូមមើលជាមុនឱ្យបានជោគជ័យ មុននឹងនាំចូល។',
+                        'warning'
+                    );
+                    return;
+                }
+
+                const formData = getLACMSFormData();
+                if (!formData) return;
+
+                const selectedRows = [];
+
+                $('#tableLACMS .lacms-row-check:checked').each(function() {
+                    const n = parseInt($(this).val(), 10);
+
+                    if (Number.isInteger(n) && n >= LACMS_START_ROW) {
+                        selectedRows.push(n);
+                    }
+                });
+
+                if (selectedRows.length === 0) {
+                    Swal.fire(
+                        'ការព្រមាន',
+                        'សូមជ្រើសរើសជួរត្រឹមត្រូវយ៉ាងហោចណាស់មួយដើម្បីនាំចូល។',
+                        'warning'
+                    );
+                    return;
+                }
+
+                const invalidSelected = selectedRows.filter(function(n) {
+                    const row = lacmsPreviewRows.find(i => Number(i.excel_row) === n);
+                    return !row || row.is_valid !== true;
+                });
+
+                if (invalidSelected.length > 0) {
+                    Swal.fire(
+                        'ការជ្រើសរើសមិនត្រឹមត្រូវ',
+                        'ជួរដែលបានជ្រើសរើសមួយចំនួនមិនត្រឹមត្រូវ។ សូមមើលជាមុនម្តងទៀត។',
+                        'error'
+                    );
+                    return;
+                }
+
+                const uniqueRows = [...new Set(selectedRows)];
+
+                if (uniqueRows.length !== selectedRows.length) {
+                    Swal.fire('ការព្រមាន', 'បានជ្រើសរើសជួរ Excel ស្ទួន។', 'warning');
+                    return;
+                }
+
+                formData.append('selected_rows', JSON.stringify(uniqueRows));
+
+                const bankCode = formData.get('bank_code');
+                const sourceFile = formData.get('source_file');
+                const reportName = $('#lacmsReportName').val();
+                const reportDate = $('#lacmsReportDate').val();
+
+                Swal.fire({
+                    title: 'បញ្ជាក់ការនាំចូល',
+                    html: `
+                <div class="text-start">
+                    <p><strong>ធនាគារ:</strong> ${esc(bankCode)}</p>
+                    <p><strong>ឈ្មោះរបាយការណ៍:</strong> ${esc(reportName)}</p>
+                    <p><strong>កាលបរិច្ឆេទរបាយការណ៍:</strong> ${esc(reportDate)}</p>
+                    <p><strong>ឯកសារ:</strong> ${esc(sourceFile.name)}</p>
+                    <p><strong>ជួរត្រឹមត្រូវដែលបានជ្រើសរើស:</strong> ${uniqueRows.length}</p>
+                </div>
+                <p>តើអ្នកចង់នាំចូលកំណត់ត្រាទាំងនេះដែរទេ?</p>`,
+                    icon: 'question',
+                    showCancelButton: true,
+                    confirmButtonText: 'បាទ/ចាស នាំចូល',
+                    cancelButtonText: 'បោះបង់'
+                }).then(function(result) {
+
+                    if (!result.isConfirmed || lacmsIsProcessing) return;
+
+                    $.ajax({
+                        url: importUrl,
+                        type: 'POST',
+                        data: formData,
+                        processData: false,
+                        contentType: false,
+                        dataType: 'json',
+
+                        beforeSend: function() {
+                            $('#btnSaveLACMS').prop('disabled', true);
+                            $('#btnPreviewLACMS').prop('disabled', true);
+
+                            showLACMSLoading(
+                                'កំពុងនាំចូលទិន្នន័យ LACMS',
+                                'សូមរង់ចាំ ខណៈប្រព័ន្ធកំពុងរក្សាទុកកំណត់ត្រារបស់អ្នក...'
+                            );
+                        },
+
+                        success: function(response) {
+                            hideLACMSLoading();
+                            console.log('[IMPORT SUCCESS]', response);
+
+                            if (!response.success) {
+                                Swal.fire(
+                                    'កំហុសក្នុងការនាំចូល',
+                                    response.message || 'ការនាំចូលបរាជ័យ។',
+                                    'error'
+                                );
+                                return;
+                            }
+
+                            Swal.fire({
+                                title: 'នាំចូលបានជោគជ័យ',
+                                html: `
+                            <p>${esc(response.message || 'នាំចូលទិន្នន័យបានជោគជ័យ។')}</p>
+                            <p><strong>កំណត់ត្រាដែលបាននាំចូល:</strong> ${response.imported_count ?? 0}</p>
+                            <p><strong>លេខសម្គាល់ហាង (Store ID):</strong> ${esc(response.store_id)}</p>`,
+                                icon: 'success',
+                                confirmButtonText: 'យល់ព្រម'
+                            }).then(function() {
+                                $('#modalImportLACMS').modal('hide');
+                                location.reload();
+                            });
+                        },
+
+                        error: function(xhr) {
+                            showLACMSError(xhr, 'import');
+                        },
+
+                        complete: function() {
+                            hideLACMSLoading();
+                            $('#btnPreviewLACMS').prop('disabled', false);
+                            updateLACMSButtonState();
+                        }
+                    });
+                });
+            });
+
+            // =====================================================
+            // 11. EVENTS
+            // =====================================================
+
+            $('#lacmsFile, #lacmsBankCode').on('change', resetLACMSPreview);
+
+            $('#modalImportLACMS').on('shown.bs.modal', function() {
+                console.log('[LACMS] Modal opened.');
+            });
+
+            $('#modalImportLACMS').on('hidden.bs.modal', function() {
+                resetLACMSPreview();
+                console.log('[LACMS] Modal closed.');
+            });
+
+            window.addEventListener('error', function(e) {
+                console.error('[LACMS JS ERROR]', e.message);
+            });
+
+            $(document).ajaxError(function(event, xhr, settings) {
+                if (settings.url === previewUrl || settings.url === importUrl) return;
+
+                if (xhr.status === 419) {
+                    Swal.fire('សម័យផុតកំណត់', getLACMSHttpMessage(xhr), 'warning')
+                        .then(() => location.reload());
+                }
+            });
+
+            // =====================================================
+            // 12. INITIAL STATE
+            // =====================================================
+
+            $('#btnSaveLACMS').prop('disabled', true);
+
+            console.log('========== LACMS SCRIPT READY ==========');
+        });
     </script>
-
-
 
     {{-- FWCMS --}}
     {{-- <script>

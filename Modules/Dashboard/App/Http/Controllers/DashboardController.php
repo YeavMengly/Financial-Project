@@ -987,7 +987,31 @@ class DashboardController extends Controller
 
             // Total Status
             'unpaidTotalAmount'     => $unpaidTotalAmount,
-            'pendingTotalAmount'    => $pendingTotalAmount
+            'pendingTotalAmount'    => $pendingTotalAmount,
+
+
+            'stats' => [
+                ['Total Revenue', '$2,850,000', '+8.5%', 'coins', '#1d7ff0'],
+                ['Ministry Revenue', '$1,720,000', '+7.2%', 'building-bank', '#2f9e6e'],
+                ['Province Revenue', '$1,130,000', '+9.8%', 'map-pin', '#f7931e'],
+                ['Total Banks', '8', '+0', 'building-bank', '#7656c9'],
+            ],
+            'banks' => ['ABA' => 950000, 'ACLEDA' => 720000, 'CANADIA' => 520000, 'SATHAPANA' => 380000, 'Other' => 300000],
+            'allocation' => ['National' => 1282500, 'MLVT' => 570000, 'PFM' => 427500, 'Interior' => 342000, 'MEF' => 228000],
+            'ministry' => [
+                'Ministry of Economy and Finance' => 620000, 'Ministry of Interior' => 540000,
+                'Ministry of Public Works' => 480000, 'Ministry of Education' => 410000, 'Other Ministries' => 800000,
+            ],
+            'provinces' => [
+                'Phnom Penh' => 520000, 'Kandal' => 380000, 'Siem Reap' => 340000,
+                'Battambang' => 290000, 'Other Provinces' => 1320000,
+            ],
+            'trend' => [
+                'labels' => ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
+                'Total Revenue' => [1.55, 1.75, 2.08, 2.47, 2.67, 3.0],
+                'Ministry' => [0.92, 1.02, 1.12, 1.26, 1.37, 1.5],
+                'Province' => [0.43, 0.48, 0.53, 0.6, 0.68, 0.79],
+            ],
         ]);
     }
     // Modal Program

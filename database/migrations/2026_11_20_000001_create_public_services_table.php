@@ -13,6 +13,7 @@ return new class extends Migration
     {
         Schema::create('public_services', function (Blueprint $table) {
             $table->id();
+            $table->integer('system_name', 2)->nullable()->index();
             $table->string('service_code');
             $table->string('service_name');
             $table->unsignedBigInteger('categories_id');

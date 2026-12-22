@@ -125,6 +125,46 @@
             opacity: 1;
             visibility: visible;
         }
+
+        /* Revenue */
+
+        .stat {
+            border: none;
+            border-radius: 12px;
+            background: #fff;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+        }
+
+        .stat .card-body {
+            gap: 15px;
+        }
+
+        .stat i {
+            font-size: 35px;
+            color: var(--c);
+            background: color-mix(in srgb, var(--c) 12%, white);
+            padding: 12px;
+            border-radius: 50%;
+        }
+
+        .stat b,
+        .stat strong {
+            display: block;
+        }
+
+        .stat strong {
+            font-size: 24px;
+            margin: 5px 0;
+        }
+
+        .stat .up {
+            color: #16a36a;
+            font-size: 12px;
+        }
+
+        .stat small {
+            color: #888;
+        }
     </style>
 @endsection
 
@@ -1742,51 +1782,136 @@
         </div>
     @endif
 
+    {{-- Revenue --}}
 
-{{-- <main>
-    @foreach ($stats as [$label, $value, $change, $icon, $color])
-        <section class="card stat" style="--c:{{ $color }}">
-            <i class="ti ti-{{ $icon }}"></i>
-            <div><b>{{ $label }}</b><strong>{{ $value }}</strong><span class="up">▲ {{ $change }}</span> vs last period</div>
-        </section>
-    @endforeach
+    <div class="row">
+        @foreach ($stats as [$label, $value, $change, $icon, $color])
+            <div class="col-xl-3 col-lg-3 col-md-6 col-sm-6 mb-3">
+                <section class="card stat h-100" style="--c:{{ $color }}">
+                    <div class="card-body d-flex align-items-center">
+                        <i class="ti ti-{{ $icon }}"></i>
 
-    <section class="card wide">
-        <h2><i class="ti ti-building-bank"></i> Revenue by Bank <span>Total: ${{ number_format(array_sum($banks)) }}</span></h2>
-        <div class="chart"><canvas id="bankChart"></canvas></div>
-    </section>
-    <section class="card narrow">
-        <h2><i class="ti ti-chart-donut"></i> Allocation Distribution (Illustrative)</h2>
-        <div class="chart"><canvas id="allocationChart"></canvas></div>
-    </section>
-
-    @foreach (['Ministry' => ['Top Ministries', $ministries], 'Province' => ['Top Provinces', $provinces]] as $column => [$title, $rows])
-        <section class="card third">
-            <h2>{{ $title }}</h2>
-            <div class="table-wrap">
-                <table>
-                    <thead><tr><th>{{ $column }}</th><th>Revenue</th><th>Share</th></tr></thead>
-                    <tbody>
-                    @forelse ($rows as $name => $amount)
-                        <tr>
-                            <td>{{ $name }}</td>
-                            <td>${{ number_format($amount) }}</td>
-                            <td>{{ number_format($amount / max(array_sum($rows), 1) * 100, 1) }}%</td>
-                        </tr>
-                    @empty
-                        <tr><td colspan="3">No revenue for these filters.</td></tr>
-                    @endforelse
-                    </tbody>
-                </table>
+                        <div>
+                            <b>{{ $label }}</b>
+                            <strong>{{ $value }}</strong>
+                            <span class="up">
+                                ▲ {{ $change }}
+                            </span>
+                            <small>vs last period</small>
+                        </div>
+                    </div>
+                </section>
             </div>
-        </section>
-    @endforeach
+        @endforeach
+    </div>
 
-    <section class="card third">
-        <h2><i class="ti ti-trending-up"></i> Revenue Trend</h2>
-        <div class="chart"><canvas id="trendChart"></canvas></div>
-    </section>
-</main> --}}
+    <div class="row">
+        <div class="col-xl-12 col-md-12">
+            <div class="row">
+                <!-- Revenue by Bank -->
+                <div class="col-xl-6 col-lg-6 col-md-12 mb-3">
+                    <section class="card h-100">
+                        <div class="card-body">
+                            <h2>
+                                <i class="ti ti-building-bank"></i>
+                                Revenue by Bank
+                                <span class="float-end">
+                                    Total: ${{ number_format(array_sum($banks)) }}
+                                </span>
+                            </h2>
+
+                            <div class="chart">
+                                <canvas id="bankChart"></canvas>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+
+                <!-- Allocation Distribution -->
+                <div class="col-xl-6 col-lg-6 col-md-12 mb-3">
+                    <section class="card h-100">
+                        <div class="card-body">
+                            <h2>
+                                <i class="ti ti-chart-donut"></i>
+                                Allocation Distribution
+                                <small>(Illustrative)</small>
+                            </h2>
+
+                            <div class="chart">
+                                <canvas id="allocationChart"></canvas>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <div class="row">
+
+        @foreach ([
+            'Ministry' => ['Top Ministries', $ministry],
+            'Province' => ['Top Provinces', $provinces],
+        ] as $column => [$title, $rows])
+            <div class="col-xl-4 col-lg-4 col-md-12 mb-3">
+                <section class="card h-100">
+                    <div class="card-body">
+                        <h2>{{ $title }}</h2>
+
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle">
+                                <thead>
+                                    <tr>
+                                        <th>{{ $column }}</th>
+                                        <th class="text-end">Revenue</th>
+                                        <th class="text-end">Share</th>
+                                    </tr>
+                                </thead>
+
+                                <tbody>
+                                    @forelse ($rows as $name => $amount)
+                                        <tr>
+                                            <td>{{ $name }}</td>
+                                            <td class="text-end">
+                                                ${{ number_format($amount) }}
+                                            </td>
+                                            <td class="text-end">
+                                                {{ number_format(($amount / max(array_sum($rows), 1)) * 100, 1) }}%
+                                            </td>
+                                        </tr>
+                                    @empty
+                                        <tr>
+                                            <td colspan="3" class="text-center text-muted">
+                                                No revenue for these filters.
+                                            </td>
+                                        </tr>
+                                    @endforelse
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        @endforeach
+
+        {{-- Revenue Trend --}}
+        <div class="col-xl-4 col-lg-4 col-md-12 mb-3">
+            <section class="card h-100">
+                <div class="card-body">
+                    <h2>
+                        <i class="ti ti-trending-up"></i>
+                        Revenue Trend
+                    </h2>
+
+                    <div class="chart">
+                        <canvas id="trendChart"></canvas>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+    </div>
 
 
 @endsection
@@ -3614,6 +3739,87 @@
                     $button.prop('disabled', false);
                 }
             });
+        });
+    </script>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script>
+        const banks = @json($banks);
+        const allocation = @json($allocation);
+        const trend = @json($trend);
+        const colors = ['#1d7ff0', '#2f9e6e', '#f7931e', '#7656c9', '#18bcd4'];
+        const money = v => '$' + v.toLocaleString('en-US');
+        const draw = (id, type, data, options = {}) => new Chart(document.getElementById(id), {
+            type,
+            data,
+            options: {
+                maintainAspectRatio: false,
+                ...options
+            }
+        });
+
+        draw('bankChart', 'bar', {
+            labels: Object.keys(banks),
+            datasets: [{
+                data: Object.values(banks),
+                backgroundColor: ['#0664c4', '#1d7ff0', '#2f9e6e', '#f7931e', '#7656c9'],
+                borderRadius: 4
+            }]
+        }, {
+            plugins: {
+                legend: {
+                    display: false
+                },
+                tooltip: {
+                    callbacks: {
+                        label: c => money(c.raw)
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        callback: v => '$' + v / 1000 + 'K'
+                    }
+                }
+            }
+        });
+
+        draw('allocationChart', 'doughnut', {
+            labels: Object.entries(allocation).map(([k, v]) => `${k}  ${money(v)}`),
+            datasets: [{
+                data: Object.values(allocation),
+                backgroundColor: colors
+            }]
+        }, {
+            cutout: '55%',
+            plugins: {
+                legend: {
+                    position: 'right'
+                }
+            }
+        });
+
+        draw('trendChart', 'line', {
+            labels: trend.labels,
+            datasets: ['Total Revenue', 'Ministry', 'Province'].map((name, i) => ({
+                label: name,
+                data: trend[name],
+                borderColor: colors[i],
+                backgroundColor: colors[i],
+                tension: 0.3,
+                pointRadius: 5
+            }))
+        }, {
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        callback: v => '$' + v + 'M'
+                    }
+                }
+            }
         });
     </script>
 @endsection

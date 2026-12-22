@@ -14,7 +14,7 @@ return new class extends Migration
     {
         Schema::create('agency_allocations', function (Blueprint $table) {
             $table->id();
-            $table->string('agency_code');k
+            $table->string('agency_code');
             $table->string('department_name')->nullable();
             $table->string('agency_name');
             $table->integer('service_is_minstry_id');
