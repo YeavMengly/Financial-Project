@@ -22,7 +22,7 @@
             </div>
         </div>
     </div>
-    
+
     <div class="row">
         <div class="col-12">
             <div class="card">
@@ -108,13 +108,14 @@
                         <div class="d-flex align-items-center gap-2">
 
                             <!-- Filter Year -->
-                            {{-- <select id="ministryFilter" class="form-select">
+                            <select id="ministryFilter" class="form-select">
                                 @foreach ($ministries as $ministry)
-                                    <option value="{{ $ministry->id }}">
+                                    <option value="{{ $ministry->year }}"
+                                        {{ $ministry->year == $selectedYear ? 'selected' : '' }}>
                                         {{ __('menus.annual.data') }} {{ $ministry->year }}
                                     </option>
                                 @endforeach
-                            </select> --}}
+                            </select>
                             <!-- SEARCH -->
                             {{-- <div class="position-relative">
 
@@ -154,7 +155,7 @@
     <script src="{{ asset('assets/libs/datatables.net-responsive-bs4/js/responsive.bootstrap4.min.js') }}"></script>
     {!! $dataTable->scripts() !!}
     <script>
-         document.addEventListener('DOMContentLoaded', function() {
+        document.addEventListener('DOMContentLoaded', function() {
             const cboTodoSelect = document.getElementById('cboTodo');
             const cboTodoChoices = new Choices(cboTodoSelect, {
                 searchEnabled: true,
