@@ -4,6 +4,7 @@ namespace App\Models\Settlement;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Jenssegers\Agent\Agent;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
@@ -11,7 +12,7 @@ use Spatie\Activitylog\Models\Activity;
 
 class Store extends Model
 {
-    use HasFactory;
+    use HasFactory, LogsActivity;
 
     protected $fillable = [
         'ministry_id',
@@ -38,7 +39,7 @@ class Store extends Model
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
-            ->useLogName(trans(''))
+            ->useLogName(trans('menus.revenue'))
             ->logOnly(['system_name'])
             ->logOnlyDirty()
             ->dontSubmitEmptyLogs()
@@ -48,8 +49,21 @@ class Store extends Model
     public function tapActivity(Activity $activity)
     {
         $agent = new Agent();
+        $user = auth()->user();
+
         $activity->default_field    = "{$this->system_name} ";
-        $activity->log_name         = trans('');
+        $activity->log_name = trans('menus.revenue');
+
+        // Authenticated user information
+        $activity->causer_id = $user?->id;
+        $activity->causer_type = $user ? get_class($user) : null;
+
+        // Store the user's name as a custom activity property
+        $activity->properties = $activity->properties->put(
+            'fullname',
+            $user?->fullname
+        );
+
         $platform = $agent->platform();
         $browser = $agent->browser();
         $activity->ip_address = request()->ip();

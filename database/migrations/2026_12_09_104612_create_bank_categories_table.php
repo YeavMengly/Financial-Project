@@ -64,7 +64,7 @@ return new class extends Migration
             ['bank_code' => '0007', 'bank_name_kh' => 'ធនាគារ ជីប ម៉ុង', 'bank_name_en' => 'Chipmong', 'description' => '',  'created_at' => now(), 'updated_at' => now()],
             ['bank_code' => '0008', 'bank_name_kh' => 'ធនាគារ កាណាឌីយ៉ា', 'bank_name_en' => 'Canadia', 'description' => '',  'created_at' => now(), 'updated_at' => now()],
             ['bank_code' => '0009', 'bank_name_kh' => 'ធនាគារ ភ្នំពេញ ពាណិជ្ជ', 'bank_name_en' => 'PPCBank (ABA)', 'description' => '',  'created_at' => now(), 'updated_at' => now()],
-            ['bank_code' => '0010', 'bank_name_kh' => 'ប្រមូលផ្ទាល់', 'bank_name_en' => 'ប្រមូលផ្ទាល់', 'description' => '',  'created_at' => now(), 'updated_at' => now()],
+            // ['bank_code' => '0010', 'bank_name_kh' => 'ប្រមូលផ្ទាល់', 'bank_name_en' => 'ប្រមូលផ្ទាល់', 'description' => '',  'created_at' => now(), 'updated_at' => now()],
 
         ]);
     }

@@ -1464,6 +1464,14 @@ class RevenueSettlementController extends Controller
             $reportName = $metadata['report_name'];
             $reportDate = $metadata['report_date'];
 
+            // Get selected year from your decoded params structure.
+            $selectedYear = $ministry->year;
+
+            $this->validateLACMSReportYear(
+                $metadata['report_date'],
+                $selectedYear
+            );
+
             // Duplicate report
             $duplicate = $this->lacmsReportExists(
                 $ministry->id,
@@ -1856,7 +1864,17 @@ class RevenueSettlementController extends Controller
 
         try {
             $range      = $this->extractKhmerDateRange($allText);
-            $reportDate = $range['to'] ?? $this->extractDateFromText($allText);
+            // $reportDate = $range['to'] ?? $this->extractDateFromText($allText);
+            if (!empty($range['from'])) {
+                // Only use Report From
+                $reportDate = $range['from'];
+            } else {
+                $reportDate = $this->extractDateFromText($allText);
+            }
+
+            if (empty($reportDate)) {
+                throw new \InvalidArgumentException('Report From date not found.');
+            }
         } catch (\InvalidArgumentException $e) {
             throw new \RuntimeException(__('lacms.report_date_invalid'));
         }
@@ -2276,5 +2294,20 @@ class RevenueSettlementController extends Controller
         }
 
         return $data;
+    }
+
+    private function validateLACMSReportYear(
+        string $dateFrom,
+        int $selectedYear
+    ): void {
+        $reportYear = (int) \Carbon\Carbon::parse($dateFrom)->format('Y');
+
+        if ($reportYear !== $selectedYear) {
+            $message = "ឆ្នាំចាប់ផ្តើមរបាយការណ៍មិនត្រូវគ្នាទេ! ឆ្នាំដែលបានជ្រើសរើសគឺ {$selectedYear} ប៉ុន្តែឆ្នាំចាប់ផ្តើមក្នុងឯកសារ Excel គឺ {$reportYear}។ សូមជ្រើសរើសឯកសារដែលត្រឹមត្រូវតាមឆ្នាំ។";
+
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'source_file' => [$message],
+            ]);
+        }
     }
 }

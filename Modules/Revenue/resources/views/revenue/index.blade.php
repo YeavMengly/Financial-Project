@@ -97,11 +97,11 @@
                                     </button>
 
                                     {{-- Import FWCM --}}
-                                    {{-- <button type="button" class="btn btn-success" data-bs-toggle="modal"
+                                    <button type="button" class="btn btn-success" data-bs-toggle="modal"
                                         data-bs-target="#modalImportFWCMS">
                                         <i class="bx bx-cloud-download me-1"></i>
                                         {{ __('buttons.fwcms') }}
-                                    </button> --}}
+                                    </button>
 
                                     {{-- Import CamDX --}}
                                     {{-- <button type="button" class="btn btn-info" data-bs-toggle="modal"
@@ -228,9 +228,9 @@
                                                 ពិនិត្យទិន្នន័យ LACMS
                                             </strong>
 
-                                            {{-- <span class="badge bg-secondary" id="lacmsPreviewCount">
+                                            <span class="badge bg-secondary" id="lacmsPreviewCount">
                                                 0 Rows
-                                            </span> --}}
+                                            </span>
 
                                         </div>
 
@@ -326,9 +326,6 @@
                             </div>
                         </div>
                     </div>
-
-                    {{-- Import Modal FWCMS --}}
-
 
                     {{-- FWCM IMPORT MODAL --}}
 
