@@ -1784,135 +1784,135 @@
 
     {{-- Revenue --}}
 
-    <div class="row">
-        @foreach ($stats as [$label, $value, $change, $icon, $color])
-            <div class="col-xl-3 col-lg-3 col-md-6 col-sm-6 mb-3">
-                <section class="card stat h-100" style="--c:{{ $color }}">
-                    <div class="card-body d-flex align-items-center">
-                        <i class="ti ti-{{ $icon }}"></i>
+    @if (hasPermission('revenueSettlement.index'))
+        <div class="row">
+            @foreach ($stats as [$label, $value, $change, $icon, $color])
+                <div class="col-xl-3 col-lg-3 col-md-6 col-sm-6 mb-3">
+                    <section class="card stat h-100" style="--c:{{ $color }}">
+                        <div class="card-body d-flex align-items-center">
+                            <i class="ti ti-{{ $icon }}"></i>
 
-                        <div>
-                            <b>{{ $label }}</b>
-                            <strong>{{ $value }}</strong>
-                            <span class="up">
-                                ▲ {{ $change }}
-                            </span>
-                            <small>vs last period</small>
-                        </div>
-                    </div>
-                </section>
-            </div>
-        @endforeach
-    </div>
-
-    <div class="row">
-        <div class="col-xl-12 col-md-12">
-            <div class="row">
-                <!-- Revenue by Bank -->
-                <div class="col-xl-6 col-lg-6 col-md-12 mb-3">
-                    <section class="card h-100">
-                        <div class="card-body">
-                            <h2>
-                                <i class="ti ti-building-bank"></i>
-                                Revenue by Bank
-                                <span class="float-end">
-                                    Total: ${{ number_format(array_sum($banks)) }}
+                            <div>
+                                <b>{{ $label }}</b>
+                                <strong>{{ $value }}</strong>
+                                <span class="up">
+                                    ▲ {{ $change }}
                                 </span>
-                            </h2>
-
-                            <div class="chart">
-                                <canvas id="bankChart"></canvas>
+                                <small>vs last period</small>
                             </div>
                         </div>
                     </section>
                 </div>
+            @endforeach
+        </div>
 
-                <!-- Allocation Distribution -->
-                <div class="col-xl-6 col-lg-6 col-md-12 mb-3">
-                    <section class="card h-100">
-                        <div class="card-body">
-                            <h2>
-                                <i class="ti ti-chart-donut"></i>
-                                Allocation Distribution
-                                <small>(Illustrative)</small>
-                            </h2>
+        <div class="row">
+            <div class="col-xl-12 col-md-12">
+                <div class="row">
+                    <!-- Revenue by Bank -->
+                    <div class="col-xl-6 col-lg-6 col-md-12 mb-3">
+                        <section class="card h-100">
+                            <div class="card-body">
+                                <h2>
+                                    <i class="ti ti-building-bank"></i>
+                                    Revenue by Bank
+                                    <span class="float-end">
+                                        Total: ${{ number_format(array_sum($banks)) }}
+                                    </span>
+                                </h2>
 
-                            <div class="chart">
-                                <canvas id="allocationChart"></canvas>
+                                <div class="chart">
+                                    <canvas id="bankChart"></canvas>
+                                </div>
                             </div>
-                        </div>
-                    </section>
+                        </section>
+                    </div>
+
+                    <!-- Allocation Distribution -->
+                    <div class="col-xl-6 col-lg-6 col-md-12 mb-3">
+                        <section class="card h-100">
+                            <div class="card-body">
+                                <h2>
+                                    <i class="ti ti-chart-donut"></i>
+                                    Allocation Distribution
+                                    <small>(Illustrative)</small>
+                                </h2>
+
+                                <div class="chart">
+                                    <canvas id="allocationChart"></canvas>
+                                </div>
+                            </div>
+                        </section>
+                    </div>
                 </div>
             </div>
         </div>
-    </div>
 
+        <div class="row">
 
-    <div class="row">
-
-        @foreach ([
+            @foreach ([
             'Ministry' => ['Top Ministries', $ministry],
             'Province' => ['Top Provinces', $provinces],
         ] as $column => [$title, $rows])
+                <div class="col-xl-4 col-lg-4 col-md-12 mb-3">
+                    <section class="card h-100">
+                        <div class="card-body">
+                            <h2>{{ $title }}</h2>
+
+                            <div class="table-responsive">
+                                <table class="table table-hover align-middle">
+                                    <thead>
+                                        <tr>
+                                            <th>{{ $column }}</th>
+                                            <th class="text-end">Revenue</th>
+                                            <th class="text-end">Share</th>
+                                        </tr>
+                                    </thead>
+
+                                    <tbody>
+                                        @forelse ($rows as $name => $amount)
+                                            <tr>
+                                                <td>{{ $name }}</td>
+                                                <td class="text-end">
+                                                    ${{ number_format($amount) }}
+                                                </td>
+                                                <td class="text-end">
+                                                    {{ number_format(($amount / max(array_sum($rows), 1)) * 100, 1) }}%
+                                                </td>
+                                            </tr>
+                                        @empty
+                                            <tr>
+                                                <td colspan="3" class="text-center text-muted">
+                                                    No revenue for these filters.
+                                                </td>
+                                            </tr>
+                                        @endforelse
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+            @endforeach
+
+            {{-- Revenue Trend --}}
             <div class="col-xl-4 col-lg-4 col-md-12 mb-3">
                 <section class="card h-100">
                     <div class="card-body">
-                        <h2>{{ $title }}</h2>
+                        <h2>
+                            <i class="ti ti-trending-up"></i>
+                            Revenue Trend
+                        </h2>
 
-                        <div class="table-responsive">
-                            <table class="table table-hover align-middle">
-                                <thead>
-                                    <tr>
-                                        <th>{{ $column }}</th>
-                                        <th class="text-end">Revenue</th>
-                                        <th class="text-end">Share</th>
-                                    </tr>
-                                </thead>
-
-                                <tbody>
-                                    @forelse ($rows as $name => $amount)
-                                        <tr>
-                                            <td>{{ $name }}</td>
-                                            <td class="text-end">
-                                                ${{ number_format($amount) }}
-                                            </td>
-                                            <td class="text-end">
-                                                {{ number_format(($amount / max(array_sum($rows), 1)) * 100, 1) }}%
-                                            </td>
-                                        </tr>
-                                    @empty
-                                        <tr>
-                                            <td colspan="3" class="text-center text-muted">
-                                                No revenue for these filters.
-                                            </td>
-                                        </tr>
-                                    @endforelse
-                                </tbody>
-                            </table>
+                        <div class="chart">
+                            <canvas id="trendChart"></canvas>
                         </div>
                     </div>
                 </section>
             </div>
-        @endforeach
 
-        {{-- Revenue Trend --}}
-        <div class="col-xl-4 col-lg-4 col-md-12 mb-3">
-            <section class="card h-100">
-                <div class="card-body">
-                    <h2>
-                        <i class="ti ti-trending-up"></i>
-                        Revenue Trend
-                    </h2>
-
-                    <div class="chart">
-                        <canvas id="trendChart"></canvas>
-                    </div>
-                </div>
-            </section>
         </div>
-
-    </div>
-
+    @endif
 
 @endsection
 @section('script')

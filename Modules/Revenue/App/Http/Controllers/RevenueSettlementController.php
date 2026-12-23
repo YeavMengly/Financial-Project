@@ -468,20 +468,1184 @@ class RevenueSettlementController extends Controller
     //     }
     // }
 
+    private function getFWCMSServiceMapping($worksheet): array
+    {
+        $cellMapping = [
+            'G'  => 'D7',
+            'L'  => 'I7',
+            'Q'  => 'N7',
+            'V'  => 'S7',
+            'X'  => 'X7',
+            'AC' => 'Z7',
+            'AE' => 'AE7',
+        ];
+
+        $mapping = [];
+
+        foreach ($cellMapping as $quantityColumn => $serviceCodeCell) {
+
+            $value = $worksheet
+                ->getCell($serviceCodeCell)
+                ->getFormattedValue();
+
+            $serviceCode = trim(str_replace(
+                "\xc2\xa0",
+                ' ',
+                (string) ($value ?? '')
+            ));
+
+            $mapping[$quantityColumn] = $serviceCode;
+        }
+
+        return $mapping;
+    }
+
+    private function getFWCMSReportMetadata($worksheet): array
+    {
+        // =====================================================
+        // 1. CONFIGURATION
+        // =====================================================
+
+        $nameRow = 5;
+        $dateRow = 6;
+
+        $highestColumn = $worksheet->getHighestDataColumn();
+
+        $highestColumnIndex =
+            \PhpOffice\PhpSpreadsheet\Cell\Coordinate::columnIndexFromString(
+                $highestColumn
+            );
+
+        // =====================================================
+        // 2. REPORT NAME: ROW 5
+        // =====================================================
+
+        $reportName = '';
+
+        for ($col = 1; $col <= $highestColumnIndex; $col++) {
+
+            $value = trim((string) $worksheet
+                ->getCellByColumnAndRow($col, $nameRow)
+                ->getFormattedValue());
+
+            $value = preg_replace('/\s+/u', ' ', $value);
+
+            if ($value !== '') {
+                $reportName = $value;
+                break;
+            }
+        }
+
+        if ($reportName === '') {
+            throw new \RuntimeException(
+                'មិនមានឈ្មោះរបាយការណ៍ FWCMS ទេ។ សូមពិនិត្យជួរទី ៥ ក្នុងឯកសារ Excel។'
+            );
+        }
+
+        // =====================================================
+        // 3. REPORT DATE: ROW 6 (REPORT FROM / LEFT DATE)
+        // =====================================================
+
+        $reportDate = '';
+
+        // Convert Khmer numbers into English numbers.
+        $khmerDigits = [
+            '០' => '0',
+            '១' => '1',
+            '២' => '2',
+            '៣' => '3',
+            '៤' => '4',
+            '៥' => '5',
+            '៦' => '6',
+            '៧' => '7',
+            '៨' => '8',
+            '៩' => '9',
+        ];
+
+        // Read Excel row 6 from left to right.
+        for ($col = 1; $col <= $highestColumnIndex; $col++) {
+
+            $cell = $worksheet->getCellByColumnAndRow($col, $dateRow);
+
+            $value = trim((string) $cell->getFormattedValue());
+
+            if ($value === '') {
+                continue;
+            }
+
+            // Convert Khmer digits.
+            $value = strtr($value, $khmerDigits);
+
+            // Normalize whitespace.
+            $value = preg_replace('/\s+/u', ' ', $value);
+
+            // -------------------------------------------------
+            // A. Khmer date format
+            // Extract only the first / left date.
+            // -------------------------------------------------
+
+            if (preg_match(
+                '/(?:ចាប់ពី\s*)?ថ្ងៃទី\s*(\d{1,2})\s*ខែ\s*(\d{1,2})\s*ឆ្នាំ\s*(\d{4})/u',
+                $value,
+                $matches
+            )) {
+
+                $day   = (int) $matches[1];
+                $month = (int) $matches[2];
+                $year  = (int) $matches[3];
+
+                if (checkdate($month, $day, $year)) {
+
+                    $reportDate = sprintf(
+                        '%04d-%02d-%02d',
+                        $year,
+                        $month,
+                        $day
+                    );
+
+                    break;
+                }
+            }
+
+            // -------------------------------------------------
+            // B. Standard date format
+            // Supports:
+            // 24/10/2026
+            // 24-10-2026
+            // 24.10.2026
+            // 2026/10/24
+            // -------------------------------------------------
+
+            $value = str_replace(['-', '.'], '/', $value);
+
+            // dd/mm/yyyy
+            if (preg_match(
+                '/(?<!\d)(\d{1,2})\/(\d{1,2})\/(\d{4})(?!\d)/',
+                $value,
+                $matches
+            )) {
+
+                $day   = (int) $matches[1];
+                $month = (int) $matches[2];
+                $year  = (int) $matches[3];
+
+                if (checkdate($month, $day, $year)) {
+
+                    $reportDate = sprintf(
+                        '%04d-%02d-%02d',
+                        $year,
+                        $month,
+                        $day
+                    );
+
+                    break;
+                }
+            }
+
+            // yyyy/mm/dd
+            if (preg_match(
+                '/(?<!\d)(\d{4})\/(\d{1,2})\/(\d{1,2})(?!\d)/',
+                $value,
+                $matches
+            )) {
+
+                $year  = (int) $matches[1];
+                $month = (int) $matches[2];
+                $day   = (int) $matches[3];
+
+                if (checkdate($month, $day, $year)) {
+
+                    $reportDate = sprintf(
+                        '%04d-%02d-%02d',
+                        $year,
+                        $month,
+                        $day
+                    );
+
+                    break;
+                }
+            }
+        }
+
+        // =====================================================
+        // 4. VALIDATE REPORT DATE
+        // =====================================================
+
+        if ($reportDate === '') {
+
+            Log::warning('រកមិនឃើញកាលបរិច្ឆេទចាប់ផ្តើមរបាយការណ៍ FWCMS', [
+                'row' => $dateRow,
+                'cells' => $worksheet->rangeToArray(
+                    'A' . $dateRow . ':' . $highestColumn . $dateRow,
+                    null,
+                    true,
+                    true,
+                    true
+                ),
+            ]);
+
+            throw new \RuntimeException(
+                'មិនអាចរកឃើញកាលបរិច្ឆេទចាប់ផ្តើមរបាយការណ៍ FWCMS បានទេ។ '
+                    . 'សូមពិនិត្យជួរទី ៦ ក្នុងឯកសារ Excel។ '
+                    . 'ទម្រង់កាលបរិច្ឆេទត្រូវជា ថ្ងៃ/ខែ/ឆ្នាំ ឬទម្រង់កាលបរិច្ឆេទខ្មែរ។'
+            );
+        }
+
+        // =====================================================
+        // 5. REPORT YEAR FROM REPORT DATE
+        // =====================================================
+
+        $reportYear = (int) substr($reportDate, 0, 4);
+
+        // =====================================================
+        // 6. RETURN METADATA
+        // =====================================================
+
+        return [
+            'report_name' => mb_substr($reportName, 0, 255),
+            'report_date' => $reportDate,
+            'report_year' => $reportYear,
+        ];
+    }
+
+
+    // public function previewFWCMS(Request $request, $params)
+    // {
+    //     $validator = Validator::make($request->all(), [
+    //         'bank_code'   => 'required|string',
+    //         'source_file' => 'required|file|mimes:xlsx,xls,csv|max:10240',
+    //     ]);
+
+    //     if ($validator->fails()) {
+    //         return response()->json([
+    //             'success' => false,
+    //             'message' => 'Please check the submitted information.',
+    //             'errors'  => $validator->errors(),
+    //         ], 422);
+    //     }
+
+    //     try {
+
+    //         // =====================================================
+    //         // 1. FIND MINISTRY
+    //         // =====================================================
+
+    //         $id = decode_params($params);
+
+    //         $ministry = Ministry::query()
+    //             ->where('id', $id)
+    //             ->first();
+
+    //         if (!$ministry) {
+    //             return response()->json([
+    //                 'success' => false,
+    //                 'message' => 'Ministry not found.',
+    //             ], 404);
+    //         }
+
+    //         // =====================================================
+    //         // 2. FIND BANK CATEGORY
+    //         // =====================================================
+
+    //         $bankCategory = BankCategory::find($request->bank_code);
+
+    //         if (!$bankCategory) {
+    //             return response()->json([
+    //                 'success' => false,
+    //                 'message' => 'Selected bank code does not exist.',
+    //             ], 422);
+    //         }
+
+    //         // =====================================================
+    //         // 3. LOAD EXCEL FILE
+    //         // =====================================================
+
+    //         $spreadsheet = IOFactory::load(
+    //             $request->file('source_file')->getRealPath()
+    //         );
+
+    //         $worksheet = $spreadsheet->getActiveSheet();
+
+    //         $lastRow = $worksheet->getHighestDataRow();
+
+    //         // =====================================================
+    //         // 4. READ REPORT METADATA
+    //         // =====================================================
+
+    //         // Report name: row 5
+    //         // Report From date: row 6 (first/left date)
+
+    //         $metadata = $this->getFWCMSReportMetadata($worksheet);
+
+    //         $reportName = trim((string) ($metadata['report_name'] ?? ''));
+
+    //         $reportDate = trim((string) ($metadata['report_date'] ?? ''));
+
+    //         $reportYear = (int) ($metadata['report_year'] ?? 0);
+
+    //         if ($reportName === '') {
+    //             return response()->json([
+    //                 'success' => false,
+    //                 'message' => 'Report name is missing from Excel row 5.',
+    //             ], 422);
+    //         }
+
+    //         if (
+    //             $reportDate === '' ||
+    //             $reportYear < 1
+    //         ) {
+    //             return response()->json([
+    //                 'success' => false,
+    //                 'message' => 'Report From date is missing or invalid in Excel row 6.',
+    //             ], 422);
+    //         }
+
+    //         // =====================================================
+    //         // 5. VALIDATE REPORT YEAR
+    //         // =====================================================
+
+    //         // The selected ministry year must match the Excel Report From year.
+    //         $selectedYear = (int) $ministry->year;
+
+    //         // if ($reportYear !== $selectedYear) {
+
+    //         //     return response()->json([
+    //         //         'success' => false,
+
+    //         //         'message' => 'ឆ្នាំរបាយការណ៍ក្នុងឯកសារ Excel មិនត្រូវគ្នានឹងឆ្នាំរបស់ក្រសួងទេ។',
+
+    //         //         'selected_year' => $selectedYear,
+
+    //         //         'report_year' => $reportYear,
+
+    //         //     ], 422);
+    //         // }
+    //         // Validate again before importing.
+    //         $this->validateFWCMSReportYear(
+    //             $reportDate,
+    //             $selectedYear
+    //         );
+
+    //         // =====================================================
+    //         // 6. READ SERVICE CODE MAPPING
+    //         // =====================================================
+
+    //         /*
+    //      * Excel service-code cells:
+    //      *
+    //      * D7  -> G
+    //      * I7  -> L
+    //      * N7  -> Q
+    //      * S7  -> V
+    //      * X7  -> X
+    //      * Z7  -> AC
+    //      * AE7 -> AE
+    //      */
+
+    //         $serviceMapping = $this->getFWCMSServiceMapping($worksheet);
+
+    //         $serviceColumns = [
+    //             'G',
+    //             'L',
+    //             'Q',
+    //             'V',
+    //             'X',
+    //             'AC',
+    //             'AE',
+    //         ];
+
+    //         // =====================================================
+    //         // 7. CHECK MISSING SERVICE CODES
+    //         // =====================================================
+
+    //         $missingColumns = [];
+
+    //         foreach ($serviceColumns as $column) {
+
+    //             $serviceCode = trim(
+    //                 (string) ($serviceMapping[$column] ?? '')
+    //             );
+
+    //             if ($serviceCode === '') {
+    //                 $missingColumns[] = $column;
+    //             }
+    //         }
+
+    //         if (!empty($missingColumns)) {
+    //             return response()->json([
+    //                 'success' => false,
+    //                 'message' => 'Some service codes are missing from the FWCMS Excel file.',
+    //                 'missing_columns' => $missingColumns,
+    //             ], 422);
+    //         }
+
+    //         // =====================================================
+    //         // 8. FIND MATCHING PUBLIC SERVICES
+    //         // =====================================================
+
+    //         $serviceCodes = array_values(array_unique(
+    //             array_map(
+    //                 fn($code) => trim((string) $code),
+    //                 array_intersect_key(
+    //                     $serviceMapping,
+    //                     array_flip($serviceColumns)
+    //                 )
+    //             )
+    //         ));
+
+    //         $publicServices = PublicService::query()
+    //             ->whereIn('service_code', $serviceCodes)
+    //             ->get()
+    //             ->keyBy(function ($service) {
+    //                 return trim((string) $service->service_code);
+    //             });
+
+    //         $missingCodes = [];
+
+    //         foreach ($serviceColumns as $column) {
+
+    //             $serviceCode = trim(
+    //                 (string) $serviceMapping[$column]
+    //             );
+
+    //             if (!$publicServices->has($serviceCode)) {
+    //                 $missingCodes[] = $serviceCode;
+    //             }
+    //         }
+
+    //         if (!empty($missingCodes)) {
+    //             return response()->json([
+    //                 'success' => false,
+    //                 'message' => 'Some FWCMS service codes do not exist in Public Services.',
+    //                 'missing_codes' => array_values(array_unique($missingCodes)),
+    //             ], 422);
+    //         }
+
+    //         // =====================================================
+    //         // 9. BUILD SERVICE DETAILS
+    //         // =====================================================
+
+    //         $serviceDetails = [];
+
+    //         foreach ($serviceColumns as $column) {
+
+    //             $serviceCode = trim(
+    //                 (string) $serviceMapping[$column]
+    //             );
+
+    //             $service = $publicServices->get($serviceCode);
+
+    //             $serviceDetails[$column] = [
+    //                 'service_code'  => $service->service_code,
+    //                 'service_name'  => $service->service_name,
+    //                 'service_price' => $service->service_price,
+    //             ];
+    //         }
+
+    //         // =====================================================
+    //         // 10. CHECK DUPLICATE BY REPORT YEAR
+    //         // =====================================================
+
+    //         // Only one FWCMS report per ministry, bank and year.
+    //         // If another report exists in the same year, it is duplicate.
+
+    //         $duplicate = Store::query()
+    //             ->where('ministry_id', $ministry->id)
+    //             ->where('system_name', 'FWCMS')
+    //             ->where('bank_categorie_id', $bankCategory->id)
+    //             ->whereYear('report_date', $reportYear)
+    //             ->exists();
+
+    //         // =====================================================
+    //         // 11. DEFINE EXCEL ROW RANGES
+    //         // =====================================================
+
+    //         // Rows 12 and 13.
+    //         // Skip row 14.
+    //         // Continue from row 15.
+
+    //         $rowRanges = [];
+
+    //         if ($lastRow >= 12) {
+    //             $rowRanges[] = [12, min(13, $lastRow)];
+    //         }
+
+    //         if ($lastRow >= 15) {
+    //             $rowRanges[] = [15, $lastRow];
+    //         }
+
+    //         // =====================================================
+    //         // 12. HELPER FUNCTIONS
+    //         // =====================================================
+
+    //         $numeric = function ($value): float {
+
+    //             if ($value === null) {
+    //                 return 0;
+    //             }
+
+    //             $value = trim((string) $value);
+
+    //             if ($value === '') {
+    //                 return 0;
+    //             }
+
+    //             $khmerDigits = [
+    //                 '០' => '0',
+    //                 '១' => '1',
+    //                 '២' => '2',
+    //                 '៣' => '3',
+    //                 '៤' => '4',
+    //                 '៥' => '5',
+    //                 '៦' => '6',
+    //                 '៧' => '7',
+    //                 '៨' => '8',
+    //                 '៩' => '9',
+    //             ];
+
+    //             $value = strtr($value, $khmerDigits);
+
+    //             $value = str_replace(
+    //                 [',', ' ', "\xc2\xa0"],
+    //                 '',
+    //                 $value
+    //             );
+
+    //             return is_numeric($value)
+    //                 ? (float) $value
+    //                 : 0;
+    //         };
+
+    //         $isBlank = function ($value): bool {
+
+    //             if ($value === null) {
+    //                 return true;
+    //             }
+
+    //             $value = str_replace(
+    //                 "\xc2\xa0",
+    //                 ' ',
+    //                 (string) $value
+    //             );
+
+    //             return trim($value) === '';
+    //         };
+
+    //         // =====================================================
+    //         // 13. READ EXCEL DATA
+    //         // =====================================================
+
+    //         $rows = [];
+
+    //         foreach ($rowRanges as [$startRow, $endRow]) {
+
+    //             if ($startRow > $endRow) {
+    //                 continue;
+    //             }
+
+    //             for (
+    //                 $rowNumber = $startRow;
+    //                 $rowNumber <= $endRow;
+    //                 $rowNumber++
+    //             ) {
+
+    //                 // Sequence number - Column A
+    //                 $seqNo = $worksheet
+    //                     ->getCell("A{$rowNumber}")
+    //                     ->getFormattedValue();
+
+    //                 // Department - Column B
+    //                 $serviceDepartment = $worksheet
+    //                     ->getCell("B{$rowNumber}")
+    //                     ->getFormattedValue();
+
+    //                 $serviceValues = [];
+
+    //                 $allQuantitiesBlank = true;
+
+    //                 foreach ($serviceColumns as $column) {
+
+    //                     $cellValue = $worksheet
+    //                         ->getCell("{$column}{$rowNumber}")
+    //                         ->getCalculatedValue();
+
+    //                     if (!$isBlank($cellValue)) {
+    //                         $allQuantitiesBlank = false;
+    //                     }
+
+    //                     $serviceValues[$column] = $numeric($cellValue);
+    //                 }
+
+    //                 // Skip completely empty rows.
+    //                 if (
+    //                     $isBlank($seqNo) &&
+    //                     $isBlank($serviceDepartment) &&
+    //                     $allQuantitiesBlank
+    //                 ) {
+    //                     continue;
+    //                 }
+
+    //                 $rows[] = [
+    //                     'excel_row' => $rowNumber,
+    //                     'seq_no' => $seqNo,
+    //                     'service_department' => trim(
+    //                         (string) ($serviceDepartment ?? '')
+    //                     ),
+    //                     'service_values' => $serviceValues,
+    //                 ];
+    //             }
+    //         }
+
+    //         // =====================================================
+    //         // 14. RETURN PREVIEW RESPONSE
+    //         // =====================================================
+
+    //         return response()->json([
+
+    //             'success' => true,
+
+    //             'message' => $duplicate
+    //                 ? 'An FWCMS report already exists for this ministry, bank and year.'
+    //                 : 'Preview loaded successfully.',
+
+    //             'ministry_id' => $ministry->id,
+
+    //             'ministry_name' => $ministry->name ?? null,
+
+    //             'selected_year' => $selectedYear,
+
+    //             'report_year' => $reportYear,
+
+    //             'bank_code' => $bankCategory->bank_code,
+
+    //             'bank_category_id' => $bankCategory->id,
+
+    //             'report_name' => $reportName,
+
+    //             'report_date' => $reportDate,
+
+    //             'service_mapping' => $serviceMapping,
+
+    //             'service_details' => $serviceDetails,
+
+    //             'is_duplicate' => $duplicate,
+
+    //             'can_import' => !$duplicate && count($rows) > 0,
+
+    //             'total_rows' => count($rows),
+
+    //             'rows' => $rows,
+
+    //         ]);
+    //     } catch (\Throwable $e) {
+
+    //         Log::error('FWCMS PREVIEW ERROR', [
+    //             'message' => $e->getMessage(),
+    //             'file' => $e->getFile(),
+    //             'line' => $e->getLine(),
+    //             'ministry_params' => $params,
+    //         ]);
+
+    //         return response()->json([
+
+    //             'success' => false,
+
+    //             'message' => 'Preview failed.',
+
+    //             'error' => config('app.debug')
+    //                 ? $e->getMessage()
+    //                 : null,
+
+    //         ], 500);
+    //     }
+    // }
+
+    // public function previewFWCMS(Request $request, $params)
+    // {
+    //     // =====================================================
+    //     // 1. VALIDATE REQUEST
+    //     // =====================================================
+
+    //     $validator = Validator::make($request->all(), [
+    //         'bank_code'   => 'required|string',
+    //         'source_file' => 'required|file|mimes:xlsx,xls,csv|max:10240',
+    //     ]);
+
+    //     if ($validator->fails()) {
+    //         return response()->json([
+    //             'success' => false,
+    //             'message' => 'Please check the submitted information.',
+    //             'errors'  => $validator->errors(),
+    //         ], 422);
+    //     }
+
+    //     try {
+
+    //         // =====================================================
+    //         // 2. FIND MINISTRY
+    //         // =====================================================
+
+    //         $id = decode_params($params);
+
+    //         $ministry = Ministry::query()
+    //             ->where('id', $id)
+    //             ->first();
+
+    //         if (!$ministry) {
+    //             return response()->json([
+    //                 'success' => false,
+    //                 'message' => 'រកមិនឃើញក្រសួងទេ។',
+    //             ], 404);
+    //         }
+
+    //         // =====================================================
+    //         // 3. FIND BANK CATEGORY
+    //         // =====================================================
+
+    //         // Support either bank category ID or bank_code.
+    //         $bankValue = trim((string) $request->input('bank_code'));
+
+    //         $bankCategory = BankCategory::query()
+    //             ->where(function ($query) use ($bankValue) {
+    //                 $query->where('id', $bankValue)
+    //                     ->orWhere('bank_code', $bankValue);
+    //             })
+    //             ->first();
+
+    //         if (!$bankCategory) {
+    //             return response()->json([
+    //                 'success' => false,
+    //                 'message' => 'Selected bank code does not exist.',
+    //             ], 422);
+    //         }
+
+    //         // =====================================================
+    //         // 4. LOAD EXCEL FILE
+    //         // =====================================================
+
+    //         $spreadsheet = IOFactory::load(
+    //             $request->file('source_file')->getRealPath()
+    //         );
+
+    //         $worksheet = $spreadsheet->getActiveSheet();
+
+    //         $lastRow = $worksheet->getHighestDataRow();
+
+    //         // =====================================================
+    //         // 5. READ REPORT METADATA
+    //         // =====================================================
+
+    //         // Report name: row 5
+    //         // Report From date: row 6 (first/left date)
+
+    //         $metadata = $this->getFWCMSReportMetadata($worksheet);
+
+    //         $reportName = trim(
+    //             (string) ($metadata['report_name'] ?? '')
+    //         );
+
+    //         $reportDate = trim(
+    //             (string) ($metadata['report_date'] ?? '')
+    //         );
+
+    //         $reportYear = (int) ($metadata['report_year'] ?? 0);
+
+    //         if ($reportName === '') {
+    //             return response()->json([
+    //                 'success' => false,
+    //                 'message' => 'Report name is missing from Excel row 5.',
+    //             ], 422);
+    //         }
+
+    //         if ($reportDate === '' || $reportYear < 1) {
+    //             return response()->json([
+    //                 'success' => false,
+    //                 'message' => 'Report From date is missing or invalid in Excel row 6.',
+    //             ], 422);
+    //         }
+
+    //         // =====================================================
+    //         // 6. VALIDATE REPORT YEAR
+    //         // =====================================================
+
+    //         $selectedYear = (int) $ministry->year;
+
+    //         // IMPORTANT:
+    //         // Return HTTP 422 directly.
+    //         // Do not call validateFWCMSReportYear() here because
+    //         // its ValidationException would be caught by catch(Throwable).
+
+    //         if ($reportYear !== $selectedYear) {
+
+    //             $message = "ឆ្នាំចាប់ផ្តើមរបាយការណ៍ FWCMS មិនត្រូវគ្នាទេ! "
+    //                 . "ឆ្នាំដែលបានជ្រើសរើសគឺ {$selectedYear} "
+    //                 . "ប៉ុន្តែឆ្នាំចាប់ផ្តើមក្នុងឯកសារ Excel គឺ {$reportYear}។ "
+    //                 . "សូមជ្រើសរើសឯកសារដែលត្រឹមត្រូវតាមឆ្នាំ។";
+
+    //             return response()->json([
+    //                 'success'       => false,
+    //                 'type'          => 'YEAR_MISMATCH',
+    //                 'message'       => $message,
+    //                 'selected_year' => $selectedYear,
+    //                 'report_year'   => $reportYear,
+    //                 'report_date'   => $reportDate,
+    //             ], 422);
+    //         }
+
+    //         // =====================================================
+    //         // 7. READ SERVICE CODE MAPPING
+    //         // =====================================================
+
+    //         /*
+    //      * Excel service-code cells:
+    //      *
+    //      * D7  -> G
+    //      * I7  -> L
+    //      * N7  -> Q
+    //      * S7  -> V
+    //      * X7  -> X
+    //      * Z7  -> AC
+    //      * AE7 -> AE
+    //      */
+
+    //         $serviceMapping = $this->getFWCMSServiceMapping($worksheet);
+
+    //         $serviceColumns = [
+    //             'G',
+    //             'L',
+    //             'Q',
+    //             'V',
+    //             'X',
+    //             'AC',
+    //             'AE',
+    //         ];
+
+    //         // =====================================================
+    //         // 8. CHECK MISSING SERVICE CODES
+    //         // =====================================================
+
+    //         $missingColumns = [];
+
+    //         foreach ($serviceColumns as $column) {
+
+    //             $serviceCode = trim(
+    //                 (string) ($serviceMapping[$column] ?? '')
+    //             );
+
+    //             if ($serviceCode === '') {
+    //                 $missingColumns[] = $column;
+    //             }
+    //         }
+
+    //         if (!empty($missingColumns)) {
+    //             return response()->json([
+    //                 'success' => false,
+    //                 'message' => 'Some service codes are missing from the FWCMS Excel file.',
+    //                 'missing_columns' => $missingColumns,
+    //             ], 422);
+    //         }
+
+    //         // =====================================================
+    //         // 9. FIND MATCHING PUBLIC SERVICES
+    //         // =====================================================
+
+    //         $serviceCodes = array_values(array_unique(
+    //             array_map(
+    //                 fn($code) => trim((string) $code),
+    //                 array_intersect_key(
+    //                     $serviceMapping,
+    //                     array_flip($serviceColumns)
+    //                 )
+    //             )
+    //         ));
+
+    //         $publicServices = PublicService::query()
+    //             ->whereIn('service_code', $serviceCodes)
+    //             ->get()
+    //             ->keyBy(function ($service) {
+    //                 return trim((string) $service->service_code);
+    //             });
+
+    //         $missingCodes = [];
+
+    //         foreach ($serviceColumns as $column) {
+
+    //             $serviceCode = trim(
+    //                 (string) $serviceMapping[$column]
+    //             );
+
+    //             if (!$publicServices->has($serviceCode)) {
+    //                 $missingCodes[] = $serviceCode;
+    //             }
+    //         }
+
+    //         if (!empty($missingCodes)) {
+    //             return response()->json([
+    //                 'success' => false,
+    //                 'message' => 'Some FWCMS service codes do not exist in Public Services.',
+    //                 'missing_codes' => array_values(
+    //                     array_unique($missingCodes)
+    //                 ),
+    //             ], 422);
+    //         }
+
+    //         // =====================================================
+    //         // 10. BUILD SERVICE DETAILS
+    //         // =====================================================
+
+    //         $serviceDetails = [];
+
+    //         foreach ($serviceColumns as $column) {
+
+    //             $serviceCode = trim(
+    //                 (string) $serviceMapping[$column]
+    //             );
+
+    //             $service = $publicServices->get($serviceCode);
+
+    //             $serviceDetails[$column] = [
+    //                 'service_code'  => $service->service_code,
+    //                 'service_name'  => $service->service_name,
+    //                 'service_price' => $service->service_price,
+    //             ];
+    //         }
+
+    //         // =====================================================
+    //         // 11. CHECK DUPLICATE BY REPORT YEAR
+    //         // =====================================================
+
+    //         // Only one FWCMS report per ministry, bank and year.
+
+    //         $duplicate = Store::query()
+    //             ->where('ministry_id', $ministry->id)
+    //             ->where('system_name', 'FWCMS')
+    //             ->where('bank_categorie_id', $bankCategory->id)
+    //             ->whereYear('report_date', $reportYear)
+    //             ->exists();
+
+    //         // =====================================================
+    //         // 12. DEFINE EXCEL ROW RANGES
+    //         // =====================================================
+
+    //         // Rows 12 and 13.
+    //         // Skip row 14.
+    //         // Continue from row 15.
+
+    //         $rowRanges = [];
+
+    //         if ($lastRow >= 12) {
+    //             $rowRanges[] = [12, min(13, $lastRow)];
+    //         }
+
+    //         if ($lastRow >= 15) {
+    //             $rowRanges[] = [15, $lastRow];
+    //         }
+
+    //         // =====================================================
+    //         // 13. HELPER FUNCTIONS
+    //         // =====================================================
+
+    //         $numeric = function ($value): float {
+
+    //             if ($value === null) {
+    //                 return 0;
+    //             }
+
+    //             $value = trim((string) $value);
+
+    //             if ($value === '') {
+    //                 return 0;
+    //             }
+
+    //             $khmerDigits = [
+    //                 '០' => '0',
+    //                 '១' => '1',
+    //                 '២' => '2',
+    //                 '៣' => '3',
+    //                 '៤' => '4',
+    //                 '៥' => '5',
+    //                 '៦' => '6',
+    //                 '៧' => '7',
+    //                 '៨' => '8',
+    //                 '៩' => '9',
+    //             ];
+
+    //             $value = strtr($value, $khmerDigits);
+
+    //             $value = str_replace(
+    //                 [',', ' ', "\xc2\xa0"],
+    //                 '',
+    //                 $value
+    //             );
+
+    //             return is_numeric($value)
+    //                 ? (float) $value
+    //                 : 0;
+    //         };
+
+    //         $isBlank = function ($value): bool {
+
+    //             if ($value === null) {
+    //                 return true;
+    //             }
+
+    //             $value = str_replace(
+    //                 "\xc2\xa0",
+    //                 ' ',
+    //                 (string) $value
+    //             );
+
+    //             return trim($value) === '';
+    //         };
+
+    //         // =====================================================
+    //         // 14. READ EXCEL DATA
+    //         // =====================================================
+
+    //         $rows = [];
+
+    //         foreach ($rowRanges as [$startRow, $endRow]) {
+
+    //             if ($startRow > $endRow) {
+    //                 continue;
+    //             }
+
+    //             for (
+    //                 $rowNumber = $startRow;
+    //                 $rowNumber <= $endRow;
+    //                 $rowNumber++
+    //             ) {
+
+    //                 // Sequence number - Column A
+    //                 $seqNo = $worksheet
+    //                     ->getCell("A{$rowNumber}")
+    //                     ->getFormattedValue();
+
+    //                 // Department - Column B
+    //                 $serviceDepartment = $worksheet
+    //                     ->getCell("B{$rowNumber}")
+    //                     ->getFormattedValue();
+
+    //                 $serviceValues = [];
+
+    //                 $allQuantitiesBlank = true;
+
+    //                 foreach ($serviceColumns as $column) {
+
+    //                     $cellValue = $worksheet
+    //                         ->getCell("{$column}{$rowNumber}")
+    //                         ->getCalculatedValue();
+
+    //                     if (!$isBlank($cellValue)) {
+    //                         $allQuantitiesBlank = false;
+    //                     }
+
+    //                     $serviceValues[$column] = $numeric($cellValue);
+    //                 }
+
+    //                 // Skip completely empty rows.
+    //                 if (
+    //                     $isBlank($seqNo) &&
+    //                     $isBlank($serviceDepartment) &&
+    //                     $allQuantitiesBlank
+    //                 ) {
+    //                     continue;
+    //                 }
+
+    //                 $rows[] = [
+    //                     'excel_row' => $rowNumber,
+    //                     'seq_no' => $seqNo,
+    //                     'service_department' => trim(
+    //                         (string) ($serviceDepartment ?? '')
+    //                     ),
+    //                     'service_values' => $serviceValues,
+    //                 ];
+    //             }
+    //         }
+
+    //         // =====================================================
+    //         // 15. RETURN PREVIEW RESPONSE
+    //         // =====================================================
+
+    //         return response()->json([
+
+    //             'success' => true,
+
+    //             'message' => $duplicate
+    //                 ? 'An FWCMS report already exists for this ministry, bank and year.'
+    //                 : 'Preview loaded successfully.',
+
+    //             'ministry_id' => $ministry->id,
+
+    //             'ministry_name' => $ministry->name ?? null,
+
+    //             'selected_year' => $selectedYear,
+
+    //             'report_year' => $reportYear,
+
+    //             'bank_code' => $bankCategory->bank_code,
+
+    //             'bank_category_id' => $bankCategory->id,
+
+    //             'report_name' => $reportName,
+
+    //             'report_date' => $reportDate,
+
+    //             'service_mapping' => $serviceMapping,
+
+    //             'service_details' => $serviceDetails,
+
+    //             'is_duplicate' => $duplicate,
+
+    //             'can_import' => !$duplicate && count($rows) > 0,
+
+    //             'total_rows' => count($rows),
+
+    //             'rows' => $rows,
+
+    //         ]);
+    //     } catch (\Throwable $e) {
+
+    //         Log::error('FWCMS PREVIEW ERROR', [
+    //             'message' => $e->getMessage(),
+    //             'file' => $e->getFile(),
+    //             'line' => $e->getLine(),
+    //             'ministry_params' => $params,
+    //         ]);
+
+    //         return response()->json([
+    //             'success' => false,
+    //             'message' => 'Preview failed.',
+    //             'error' => config('app.debug')
+    //                 ? $e->getMessage()
+    //                 : null,
+    //         ], 500);
+    //     }
+    // }
 
     public function previewFWCMS(Request $request, $params)
     {
+        // =====================================================
+        // 1. VALIDATE REQUEST
+        // =====================================================
+
         $validator = Validator::make($request->all(), [
-            'bank_code'   => 'required',
-            'report_name' => 'required|string|max:5000',
-            'report_date' => 'required|date',
+            'bank_code'   => 'required|string',
             'source_file' => 'required|file|mimes:xlsx,xls,csv|max:10240',
+        ], [
+            'bank_code.required' => 'សូមជ្រើសរើសធនាគារ។',
+            'bank_code.string'   => 'ទិន្នន័យធនាគារមិនត្រឹមត្រូវទេ។',
+
+            'source_file.required' => 'សូមជ្រើសរើសឯកសារ Excel សម្រាប់បង្ហាញទិន្នន័យជាមុន។',
+            'source_file.file'     => 'ឯកសារដែលបានជ្រើសរើសមិនត្រឹមត្រូវទេ។',
+            'source_file.mimes'    => 'ប្រភេទឯកសារមិនត្រឹមត្រូវទេ។ សូមជ្រើសរើសឯកសារ XLSX, XLS ឬ CSV។',
+            'source_file.max'      => 'ទំហំឯកសារមិនអាចលើសពី ១០ MB បានទេ។',
         ]);
 
         if ($validator->fails()) {
             return response()->json([
                 'success' => false,
-                'message' => 'Please check the submitted information.',
+                'message' => 'សូមពិនិត្យព័ត៌មានដែលបានបញ្ចូល។',
                 'errors'  => $validator->errors(),
             ], 422);
         }
@@ -489,13 +1653,11 @@ class RevenueSettlementController extends Controller
         try {
 
             // =====================================================
-            // 1. DECODE PARAMS AND FIND MINISTRY
+            // 2. FIND MINISTRY
             // =====================================================
 
-            // Decode ministry ID
             $id = decode_params($params);
 
-            // Find one ministry record
             $ministry = Ministry::query()
                 ->where('id', $id)
                 ->first();
@@ -503,12 +1665,34 @@ class RevenueSettlementController extends Controller
             if (!$ministry) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Ministry not found.',
+                    'message' => 'រកមិនឃើញក្រសួងដែលបានជ្រើសរើសទេ។ សូមពិនិត្យ និងសាកល្បងម្តងទៀត។',
                 ], 404);
             }
 
             // =====================================================
-            // 2. LOAD EXCEL FILE
+            // 3. FIND BANK CATEGORY
+            // =====================================================
+
+            // Support either bank category ID or bank_code.
+
+            $bankValue = trim((string) $request->input('bank_code'));
+
+            $bankCategory = BankCategory::query()
+                ->where(function ($query) use ($bankValue) {
+                    $query->where('id', $bankValue)
+                        ->orWhere('bank_code', $bankValue);
+                })
+                ->first();
+
+            if (!$bankCategory) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'រកមិនឃើញធនាគារដែលបានជ្រើសរើសទេ។ សូមជ្រើសរើសធនាគារឡើងវិញ។',
+                ], 422);
+            }
+
+            // =====================================================
+            // 4. LOAD EXCEL FILE
             // =====================================================
 
             $spreadsheet = IOFactory::load(
@@ -520,11 +1704,80 @@ class RevenueSettlementController extends Controller
             $lastRow = $worksheet->getHighestDataRow();
 
             // =====================================================
-            // 3. DEFINE SERVICE QUANTITY COLUMNS
+            // 5. READ REPORT METADATA
             // =====================================================
 
-            // Read quantities directly from these Excel columns.
-            // Do not compare with service names.
+            // Report name: row 5
+            // Report From date: row 6 (first/left date)
+
+            $metadata = $this->getFWCMSReportMetadata($worksheet);
+
+            $reportName = trim(
+                (string) ($metadata['report_name'] ?? '')
+            );
+
+            $reportDate = trim(
+                (string) ($metadata['report_date'] ?? '')
+            );
+
+            $reportYear = (int) ($metadata['report_year'] ?? 0);
+
+            if ($reportName === '') {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'មិនមានឈ្មោះរបាយការណ៍ទេ។ សូមពិនិត្យជួរទី ៥ ក្នុងឯកសារ Excel។',
+                ], 422);
+            }
+
+            if ($reportDate === '' || $reportYear < 1) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'កាលបរិច្ឆេទចាប់ផ្តើមរបាយការណ៍មិនត្រឹមត្រូវ ឬមិនមានទេ។ សូមពិនិត្យជួរទី ៦ ក្នុងឯកសារ Excel។',
+                ], 422);
+            }
+
+            // =====================================================
+            // 6. VALIDATE REPORT YEAR
+            // =====================================================
+
+            $selectedYear = (int) $ministry->year;
+
+            // Return HTTP 422 directly for year mismatch.
+
+            if ($reportYear !== $selectedYear) {
+
+                $message = "ឆ្នាំចាប់ផ្តើមរបាយការណ៍ FWCMS មិនត្រូវគ្នានឹងឆ្នាំរបស់ក្រសួងទេ! "
+                    . "ឆ្នាំដែលបានជ្រើសរើសសម្រាប់ក្រសួងគឺ {$selectedYear} "
+                    . "ប៉ុន្តែឆ្នាំចាប់ផ្តើមក្នុងឯកសារ Excel គឺ {$reportYear}។ "
+                    . "សូមជ្រើសរើសឯកសារដែលមានឆ្នាំត្រឹមត្រូវ រួចសាកល្បងម្តងទៀត។";
+
+                return response()->json([
+                    'success'       => false,
+                    'type'          => 'YEAR_MISMATCH',
+                    'message'       => $message,
+                    'selected_year' => $selectedYear,
+                    'report_year'   => $reportYear,
+                    'report_date'   => $reportDate,
+                ], 422);
+            }
+
+            // =====================================================
+            // 7. READ SERVICE CODE MAPPING
+            // =====================================================
+
+            /*
+         * Excel service-code cells:
+         *
+         * D7  -> G
+         * I7  -> L
+         * N7  -> Q
+         * S7  -> V
+         * X7  -> X
+         * Z7  -> AC
+         * AE7 -> AE
+         */
+
+            $serviceMapping = $this->getFWCMSServiceMapping($worksheet);
 
             $serviceColumns = [
                 'G',
@@ -537,54 +1790,194 @@ class RevenueSettlementController extends Controller
             ];
 
             // =====================================================
-            // 4. DEFINE ROW RANGES
+            // 8. CHECK MISSING SERVICE CODES
             // =====================================================
 
-            // Read rows 12 and 13.
-            // Skip row 14.
-            // Continue from row 15 to the last data row.
+            $missingColumns = [];
 
-            $rowRanges = [
-                [12, 13],
-            ];
+            foreach ($serviceColumns as $column) {
+
+                $serviceCode = trim(
+                    (string) ($serviceMapping[$column] ?? '')
+                );
+
+                if ($serviceCode === '') {
+                    $missingColumns[] = $column;
+                }
+            }
+
+            if (!empty($missingColumns)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'រកមិនឃើញលេខកូដសេវាសាធារណៈមួយចំនួនក្នុងឯកសារ Excel ទេ។ សូមពិនិត្យព័ត៌មាននៅក្នុងឯកសារ។',
+                    'missing_columns' => $missingColumns,
+                ], 422);
+            }
+
+            // =====================================================
+            // 9. FIND MATCHING PUBLIC SERVICES
+            // =====================================================
+
+            $serviceCodes = array_values(array_unique(
+                array_map(
+                    fn($code) => trim((string) $code),
+                    array_intersect_key(
+                        $serviceMapping,
+                        array_flip($serviceColumns)
+                    )
+                )
+            ));
+
+            $publicServices = PublicService::query()
+                ->whereIn('service_code', $serviceCodes)
+                ->get()
+                ->keyBy(function ($service) {
+                    return trim((string) $service->service_code);
+                });
+
+            $missingCodes = [];
+
+            foreach ($serviceColumns as $column) {
+
+                $serviceCode = trim(
+                    (string) $serviceMapping[$column]
+                );
+
+                if (!$publicServices->has($serviceCode)) {
+                    $missingCodes[] = $serviceCode;
+                }
+            }
+
+            if (!empty($missingCodes)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'លេខកូដសេវាសាធារណៈមួយចំនួនក្នុងឯកសារ Excel មិនមានក្នុងប្រព័ន្ធទេ។ សូមពិនិត្យលេខកូដសេវាឡើងវិញ។',
+                    'missing_codes' => array_values(
+                        array_unique($missingCodes)
+                    ),
+                ], 422);
+            }
+
+            // =====================================================
+            // 10. BUILD SERVICE DETAILS
+            // =====================================================
+
+            $serviceDetails = [];
+
+            foreach ($serviceColumns as $column) {
+
+                $serviceCode = trim(
+                    (string) $serviceMapping[$column]
+                );
+
+                $service = $publicServices->get($serviceCode);
+
+                $serviceDetails[$column] = [
+                    'service_code'  => $service->service_code,
+                    'service_name'  => $service->service_name,
+                    'service_price' => $service->service_price,
+                ];
+            }
+
+            // =====================================================
+            // 11. CHECK DUPLICATE BY REPORT YEAR
+            // =====================================================
+
+            // Only one FWCMS report per ministry, bank and year.
+
+            $duplicate = Store::query()
+                ->where('ministry_id', $ministry->id)
+                ->where('system_name', 'FWCMS')
+                ->where('bank_categorie_id', $bankCategory->id)
+                ->whereYear('report_date', $reportYear)
+                ->exists();
+
+            // =====================================================
+            // 12. DEFINE EXCEL ROW RANGES
+            // =====================================================
+
+            // Rows 12 and 13.
+            // Skip row 14.
+            // Continue from row 15.
+
+            $rowRanges = [];
+
+            if ($lastRow >= 12) {
+                $rowRanges[] = [12, min(13, $lastRow)];
+            }
 
             if ($lastRow >= 15) {
                 $rowRanges[] = [15, $lastRow];
             }
 
             // =====================================================
-            // 5. HELPER FUNCTIONS
+            // 13. HELPER FUNCTIONS
             // =====================================================
 
-            // Convert Excel numeric values.
-            $numeric = function ($value) {
+            $numeric = function ($value): float {
 
-                if ($value === null || trim((string) $value) === '') {
+                if ($value === null) {
                     return 0;
                 }
 
-                return (float) str_replace(
-                    ',',
+                $value = trim((string) $value);
+
+                if ($value === '') {
+                    return 0;
+                }
+
+                $khmerDigits = [
+                    '០' => '0',
+                    '១' => '1',
+                    '២' => '2',
+                    '៣' => '3',
+                    '៤' => '4',
+                    '៥' => '5',
+                    '៦' => '6',
+                    '៧' => '7',
+                    '៨' => '8',
+                    '៩' => '9',
+                ];
+
+                $value = strtr($value, $khmerDigits);
+
+                $value = str_replace(
+                    [',', ' ', "\xc2\xa0"],
                     '',
-                    trim((string) $value)
+                    $value
                 );
+
+                return is_numeric($value)
+                    ? (float) $value
+                    : 0;
             };
 
-            // Check whether a value is actually blank.
-            // Numeric zero is considered a valid value.
-            $isBlank = function ($value) {
+            $isBlank = function ($value): bool {
 
-                return $value === null ||
-                    trim((string) $value) === '';
+                if ($value === null) {
+                    return true;
+                }
+
+                $value = str_replace(
+                    "\xc2\xa0",
+                    ' ',
+                    (string) $value
+                );
+
+                return trim($value) === '';
             };
 
             // =====================================================
-            // 6. READ EXCEL DATA
+            // 14. READ EXCEL DATA
             // =====================================================
 
             $rows = [];
 
             foreach ($rowRanges as [$startRow, $endRow]) {
+
+                if ($startRow > $endRow) {
+                    continue;
+                }
 
                 for (
                     $rowNumber = $startRow;
@@ -592,40 +1985,17 @@ class RevenueSettlementController extends Controller
                     $rowNumber++
                 ) {
 
-                    // ---------------------------------------------
-                    // A. Sequence number - Column A
-                    // ---------------------------------------------
-
+                    // Sequence number - Column A
                     $seqNo = $worksheet
                         ->getCell("A{$rowNumber}")
-                        ->getCalculatedValue();
+                        ->getFormattedValue();
 
-                    // ---------------------------------------------
-                    // B. Organization / Department - Column B
-                    // ---------------------------------------------
-
+                    // Department - Column B
                     $serviceDepartment = $worksheet
                         ->getCell("B{$rowNumber}")
-                        ->getCalculatedValue();
-
-                    // ---------------------------------------------
-                    // C. Read service quantities directly
-                    // ---------------------------------------------
+                        ->getFormattedValue();
 
                     $serviceValues = [];
-
-                    foreach ($serviceColumns as $column) {
-
-                        $value = $worksheet
-                            ->getCell("{$column}{$rowNumber}")
-                            ->getCalculatedValue();
-
-                        $serviceValues[$column] = $numeric($value);
-                    }
-
-                    // ---------------------------------------------
-                    // D. Skip completely empty rows
-                    // ---------------------------------------------
 
                     $allQuantitiesBlank = true;
 
@@ -637,10 +2007,12 @@ class RevenueSettlementController extends Controller
 
                         if (!$isBlank($cellValue)) {
                             $allQuantitiesBlank = false;
-                            break;
                         }
+
+                        $serviceValues[$column] = $numeric($cellValue);
                     }
 
+                    // Skip completely empty rows.
                     if (
                         $isBlank($seqNo) &&
                         $isBlank($serviceDepartment) &&
@@ -649,46 +2021,52 @@ class RevenueSettlementController extends Controller
                         continue;
                     }
 
-                    // ---------------------------------------------
-                    // E. Add preview row
-                    // ---------------------------------------------
-
                     $rows[] = [
                         'excel_row' => $rowNumber,
-
                         'seq_no' => $seqNo,
-
                         'service_department' => trim(
                             (string) ($serviceDepartment ?? '')
                         ),
-
-                        // Direct Excel column mapping
-                        'service_values' => [
-                            'G'  => $serviceValues['G'],
-                            'L'  => $serviceValues['L'],
-                            'Q'  => $serviceValues['Q'],
-                            'V'  => $serviceValues['V'],
-                            'X'  => $serviceValues['X'],
-                            'AC' => $serviceValues['AC'],
-                            'AE' => $serviceValues['AE'],
-                        ],
+                        'service_values' => $serviceValues,
                     ];
                 }
             }
 
             // =====================================================
-            // 7. RETURN PREVIEW RESPONSE
+            // 15. RETURN PREVIEW RESPONSE
             // =====================================================
 
             return response()->json([
 
                 'success' => true,
 
-                'message' => 'Preview loaded successfully.',
+                'message' => $duplicate
+                    ? 'របាយការណ៍ FWCMS សម្រាប់ក្រសួង ធនាគារ និងឆ្នាំនេះមានក្នុងប្រព័ន្ធរួចហើយ។'
+                    : 'ការបង្ហាញទិន្នន័យរបាយការណ៍ FWCMS ជាមុនបានជោគជ័យ។',
 
                 'ministry_id' => $ministry->id,
 
                 'ministry_name' => $ministry->name ?? null,
+
+                'selected_year' => $selectedYear,
+
+                'report_year' => $reportYear,
+
+                'bank_code' => $bankCategory->bank_code,
+
+                'bank_category_id' => $bankCategory->id,
+
+                'report_name' => $reportName,
+
+                'report_date' => $reportDate,
+
+                'service_mapping' => $serviceMapping,
+
+                'service_details' => $serviceDetails,
+
+                'is_duplicate' => $duplicate,
+
+                'can_import' => !$duplicate && count($rows) > 0,
 
                 'total_rows' => count($rows),
 
@@ -697,18 +2075,19 @@ class RevenueSettlementController extends Controller
             ]);
         } catch (\Throwable $e) {
 
-            report($e);
+            Log::error('FWCMS PREVIEW ERROR', [
+                'message' => $e->getMessage(),
+                'file' => $e->getFile(),
+                'line' => $e->getLine(),
+                'ministry_params' => $params,
+            ]);
 
             return response()->json([
-
                 'success' => false,
-
-                'message' => 'Preview failed.',
-
+                'message' => 'មានបញ្ហាក្នុងការបង្ហាញទិន្នន័យរបាយការណ៍ FWCMS ជាមុន។ សូមពិនិត្យឯកសារ Excel និងសាកល្បងម្តងទៀត។',
                 'error' => config('app.debug')
                     ? $e->getMessage()
                     : null,
-
             ], 500);
         }
     }
@@ -722,27 +2101,16 @@ class RevenueSettlementController extends Controller
             // =====================================================
 
             $validator = Validator::make($request->all(), [
-
-                'bank_code' => 'required',
-
-                'report_name' => 'required|string|max:5000',
-
-                'report_date' => 'required|date',
-
-                'source_file' => 'required|file|mimes:xlsx,xls,csv|max:10240',
-
-                'service_mapping' => 'required|json',
-
+                'bank_code'     => 'required',
+                'source_file'   => 'required|file|mimes:xlsx,xls,csv|max:10240',
                 'selected_rows' => 'required|json',
-
             ]);
 
             if ($validator->fails()) {
-
                 return response()->json([
                     'success' => false,
                     'message' => 'Validation failed.',
-                    'errors' => $validator->errors(),
+                    'errors'  => $validator->errors(),
                 ], 422);
             }
 
@@ -757,7 +2125,6 @@ class RevenueSettlementController extends Controller
                 ->first();
 
             if (!$ministry) {
-
                 return response()->json([
                     'success' => false,
                     'message' => 'Ministry not found.',
@@ -765,7 +2132,50 @@ class RevenueSettlementController extends Controller
             }
 
             // =====================================================
-            // 3. SERVICE COLUMN CONFIGURATION
+            // 3. FIND BANK CATEGORY
+            // =====================================================
+
+            $bankValue = trim((string) $request->input('bank_code'));
+
+            $bank = BankCategory::query()
+                ->where(function ($query) use ($bankValue) {
+                    $query->where('id', $bankValue)
+                        ->orWhere('bank_code', $bankValue);
+                })
+                ->first();
+
+            if (!$bank) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Selected bank does not exist.',
+                    'submitted_bank_value' => $bankValue,
+                ], 422);
+            }
+
+            // =====================================================
+            // 4. LOAD EXCEL FILE
+            // =====================================================
+
+            $file = $request->file('source_file');
+
+            $spreadsheet = IOFactory::load($file->getRealPath());
+
+            $worksheet = $spreadsheet->getActiveSheet();
+
+            $lastRow = $worksheet->getHighestDataRow();
+
+            // =====================================================
+            // 5. READ REPORT METADATA FROM EXCEL
+            // =====================================================
+
+            $metadata = $this->getFWCMSReportMetadata($worksheet);
+
+            $reportName = $metadata['report_name'];
+            $reportDate = $metadata['report_date'];
+            $reportYear = $metadata['report_year'];
+
+            // =====================================================
+            // 6. SERVICE COLUMN CONFIGURATION
             // =====================================================
 
             $serviceColumns = [
@@ -779,21 +2189,10 @@ class RevenueSettlementController extends Controller
             ];
 
             // =====================================================
-            // 4. DECODE SERVICE MAPPING
+            // 7. READ SERVICE MAPPING FROM EXCEL
             // =====================================================
 
-            $serviceMapping = json_decode(
-                $request->input('service_mapping'),
-                true
-            );
-
-            if (!is_array($serviceMapping)) {
-
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Invalid service mapping.',
-                ], 422);
-            }
+            $serviceMapping = $this->getFWCMSServiceMapping($worksheet);
 
             $normalizedMapping = [];
 
@@ -806,9 +2205,7 @@ class RevenueSettlementController extends Controller
                 );
 
                 if ($serviceCode === '') {
-
                     $missingColumns[] = $column;
-
                     continue;
                 }
 
@@ -816,16 +2213,16 @@ class RevenueSettlementController extends Controller
             }
 
             if (!empty($missingColumns)) {
-
                 return response()->json([
                     'success' => false,
-                    'message' => 'Please select a service code for every Excel quantity column.',
+                    'message' => 'Service codes are missing in the FWCMS Excel file.',
                     'missing_columns' => $missingColumns,
+                    'service_mapping' => $serviceMapping,
                 ], 422);
             }
 
             // =====================================================
-            // 5. LOOKUP PUBLIC SERVICES
+            // 8. LOOKUP PUBLIC SERVICES
             // =====================================================
 
             $selectedCodes = array_values(
@@ -844,22 +2241,20 @@ class RevenueSettlementController extends Controller
             foreach ($normalizedMapping as $column => $serviceCode) {
 
                 if (!$publicServices->has($serviceCode)) {
-
                     $missingCodes[] = $serviceCode;
                 }
             }
 
             if (!empty($missingCodes)) {
-
                 return response()->json([
                     'success' => false,
-                    'message' => 'Some selected service codes do not exist in Public Services.',
+                    'message' => 'Some FWCMS service codes do not exist in Public Services.',
                     'missing_codes' => array_values(array_unique($missingCodes)),
                 ], 422);
             }
 
             // =====================================================
-            // 6. DECODE SELECTED EXCEL ROWS
+            // 9. DECODE SELECTED EXCEL ROWS
             // =====================================================
 
             $selectedRows = json_decode(
@@ -867,35 +2262,40 @@ class RevenueSettlementController extends Controller
                 true
             );
 
-            if (
-                !is_array($selectedRows) ||
-                empty($selectedRows)
-            ) {
-
+            if (!is_array($selectedRows) || empty($selectedRows)) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Please select at least one Excel row.',
                 ], 422);
             }
 
+            // Normalize selected row numbers to integers.
+            $selectedRows = array_values(array_unique(array_filter(
+                array_map(function ($row) {
+                    $validated = filter_var($row, FILTER_VALIDATE_INT);
+
+                    return $validated === false ? null : (int) $validated;
+                }, $selectedRows),
+                function ($row) {
+                    return $row !== null;
+                }
+            )));
+
             // Only accept rows 12, 13 and 15 onwards.
             // Row 14 is excluded.
-            $selectedRows = array_values(array_unique(
-                array_filter($selectedRows, function ($row) {
-
-                    $row = filter_var($row, FILTER_VALIDATE_INT);
-
-                    return $row !== false &&
-                        (
-                            $row === 12 ||
-                            $row === 13 ||
-                            $row >= 15
-                        );
-                })
+            $selectedRows = array_values(array_filter(
+                $selectedRows,
+                function ($row) use ($lastRow) {
+                    return (
+                        ($row === 12 || $row === 13 || $row >= 15)
+                        && $row <= $lastRow
+                    );
+                }
             ));
 
-            if (empty($selectedRows)) {
+            sort($selectedRows);
 
+            if (empty($selectedRows)) {
                 return response()->json([
                     'success' => false,
                     'message' => 'No valid Excel rows were selected.',
@@ -903,76 +2303,72 @@ class RevenueSettlementController extends Controller
             }
 
             // =====================================================
-            // 7. DUPLICATE STORE VALIDATION
+            // 10. DUPLICATE STORE VALIDATION
             // =====================================================
 
             $duplicateStore = Store::query()
                 ->where('ministry_id', $ministry->id)
                 ->where('system_name', 'FWCMS')
-                ->where('bank_categorie_id', $request->bank_code)
-                ->where('report_name', $request->report_name)
-                ->whereDate('report_date', $request->report_date)
+                ->where('bank_categorie_id', $bank->id)
+                ->where('report_name', $reportName)
+                ->whereDate('report_date', $reportDate)
                 ->first();
 
             if ($duplicateStore) {
-
                 return response()->json([
                     'success' => false,
                     'message' => 'This FWCMS report has already been imported for the selected bank and report date.',
+                    'report_name' => $reportName,
+                    'report_date' => $reportDate,
                 ], 422);
             }
 
             // =====================================================
-            // 8. LOAD EXCEL FILE
-            // =====================================================
-
-            $file = $request->file('source_file');
-
-            $spreadsheet = IOFactory::load(
-                $file->getRealPath()
-            );
-
-            $worksheet = $spreadsheet->getActiveSheet();
-
-            $lastRow = $worksheet->getHighestDataRow();
-
-            // =====================================================
-            // 9. QUANTITY HELPER
+            // 11. QUANTITY HELPER
             // =====================================================
 
             $getQuantity = function ($value) {
 
-                if ($value === null || $value === '') {
+                if ($value === null || trim((string) $value) === '') {
                     return 0;
                 }
 
-                if (is_string($value)) {
+                $khmerDigits = [
+                    '០' => '0',
+                    '១' => '1',
+                    '២' => '2',
+                    '៣' => '3',
+                    '៤' => '4',
+                    '៥' => '5',
+                    '៦' => '6',
+                    '៧' => '7',
+                    '៨' => '8',
+                    '៩' => '9',
+                ];
 
-                    $value = str_replace(
-                        [',', ' '],
-                        '',
-                        trim($value)
-                    );
-                }
+                $value = strtr(
+                    trim((string) $value),
+                    $khmerDigits
+                );
 
-                if (!is_numeric($value)) {
-                    return 0;
-                }
+                $value = str_replace(
+                    [',', ' ', "\xc2\xa0"],
+                    '',
+                    $value
+                );
 
-                return (float) $value;
+                return is_numeric($value)
+                    ? (float) $value
+                    : 0;
             };
 
             // =====================================================
-            // 10. VALIDATE SELECTED ROWS AGAINST EXCEL
+            // 12. VALIDATE SELECTED ROWS AGAINST EXCEL
             // =====================================================
 
             $validRows = [];
 
             foreach ($selectedRows as $rowNumber) {
-
-                if ($rowNumber > $lastRow) {
-                    continue;
-                }
 
                 $seqNo = $worksheet
                     ->getCell('A' . $rowNumber)
@@ -980,7 +2376,7 @@ class RevenueSettlementController extends Controller
 
                 $department = $worksheet
                     ->getCell('B' . $rowNumber)
-                    ->getCalculatedValue();
+                    ->getFormattedValue();
 
                 $quantities = [];
 
@@ -1013,13 +2409,12 @@ class RevenueSettlementController extends Controller
                 $validRows[] = [
                     'excel_row' => $rowNumber,
                     'seq_no' => $seqNo,
-                    'department' => $department,
+                    'department' => trim((string) $department),
                     'quantities' => $quantities,
                 ];
             }
 
             if (empty($validRows)) {
-
                 return response()->json([
                     'success' => false,
                     'message' => 'No valid data was found in the selected Excel rows.',
@@ -1027,12 +2422,14 @@ class RevenueSettlementController extends Controller
             }
 
             // =====================================================
-            // 11. DATABASE TRANSACTION
+            // 13. DATABASE TRANSACTION
             // =====================================================
 
             $result = DB::transaction(function () use (
-                $request,
                 $ministry,
+                $bank,
+                $reportName,
+                $reportDate,
                 $publicServices,
                 $normalizedMapping,
                 $serviceColumns,
@@ -1040,31 +2437,41 @@ class RevenueSettlementController extends Controller
             ) {
 
                 // ---------------------------------------------
-                // 11.1 CREATE STORE
+                // 13.1 CHECK DUPLICATE AGAIN INSIDE TRANSACTION
+                // ---------------------------------------------
+
+                $duplicateStore = Store::query()
+                    ->where('ministry_id', $ministry->id)
+                    ->where('system_name', 'FWCMS')
+                    ->where('bank_categorie_id', $bank->id)
+                    ->where('report_name', $reportName)
+                    ->whereDate('report_date', $reportDate)
+                    ->exists();
+
+                if ($duplicateStore) {
+                    throw new \RuntimeException(
+                        'This FWCMS report has already been imported.'
+                    );
+                }
+
+                // ---------------------------------------------
+                // 13.2 CREATE STORE
                 // ---------------------------------------------
 
                 $store = Store::create([
-
                     'ministry_id' => $ministry->id,
-
                     'system_name' => 'FWCMS',
-
-                    'bank_categorie_id' => $request->bank_code,
-
-                    'report_name' => $request->report_name,
-
-                    'report_date' => $request->report_date,
-
+                    'bank_categorie_id' => $bank->id,
+                    'report_name' => $reportName,
+                    'report_date' => $reportDate,
                 ]);
 
                 $importedCount = 0;
-
                 $importedQuantity = 0;
-
                 $importedAmount = 0;
 
                 // ---------------------------------------------
-                // 11.2 IMPORT EACH SELECTED EXCEL ROW
+                // 13.3 IMPORT EACH SELECTED EXCEL ROW
                 // ---------------------------------------------
 
                 foreach ($validRows as $row) {
@@ -1075,10 +2482,8 @@ class RevenueSettlementController extends Controller
 
                     foreach ($serviceColumns as $column) {
 
-                        // Selected service code for this column.
                         $serviceCode = $normalizedMapping[$column];
 
-                        // Official PublicService record.
                         $publicService = $publicServices->get(
                             $serviceCode
                         );
@@ -1087,7 +2492,6 @@ class RevenueSettlementController extends Controller
                             continue;
                         }
 
-                        // Read quantity directly from Excel.
                         $unitQty = (float) (
                             $quantities[$column] ?? 0
                         );
@@ -1095,6 +2499,17 @@ class RevenueSettlementController extends Controller
                         // Skip zero or negative quantities.
                         if ($unitQty <= 0) {
                             continue;
+                        }
+
+                        // -------------------------------------
+                        // ACCOUNT SUB VALIDATION
+                        // -------------------------------------
+
+                        if (empty($publicService->account_sub_id)) {
+                            throw new \RuntimeException(
+                                'Missing account_sub_id for service code: '
+                                    . $publicService->service_code
+                            );
                         }
 
                         // -------------------------------------
@@ -1214,40 +2629,42 @@ class RevenueSettlementController extends Controller
                 }
 
                 // ---------------------------------------------
-                // 11.3 CHECK IMPORTED RECORDS
+                // 13.4 CHECK IMPORTED RECORDS
                 // ---------------------------------------------
 
                 if ($importedCount === 0) {
-
                     throw new \RuntimeException(
                         'No settlement items were created. Please check the selected Excel quantities.'
                     );
                 }
 
                 return [
-
                     'store_id' => $store->id,
-
                     'imported_count' => $importedCount,
-
                     'imported_quantity' => $importedQuantity,
-
                     'imported_amount' => $importedAmount,
-
                 ];
             });
 
             // =====================================================
-            // 12. SUCCESS RESPONSE
+            // 14. SUCCESS RESPONSE
             // =====================================================
 
             return response()->json([
-
                 'success' => true,
-
                 'message' => 'FWCMS revenue imported successfully.',
 
                 'store_id' => $result['store_id'],
+
+                'ministry_id' => $ministry->id,
+
+                'bank_category_id' => $bank->id,
+
+                'report_name' => $reportName,
+
+                'report_date' => $reportDate,
+
+                'report_year' => $reportYear,
 
                 'imported_count' => $result['imported_count'],
 
@@ -1257,33 +2674,29 @@ class RevenueSettlementController extends Controller
 
                 'service_mapping' => $normalizedMapping,
 
+                'selected_rows' => $selectedRows,
             ]);
         } catch (\Throwable $e) {
 
             // =====================================================
-            // 13. ERROR LOG
+            // 15. ERROR LOG
             // =====================================================
 
             Log::error('FWCMS IMPORT ERROR', [
-
                 'message' => $e->getMessage(),
-
                 'file' => $e->getFile(),
-
                 'line' => $e->getLine(),
-
                 'ministry_params' => $params,
-
+                'request_data' => $request->except([
+                    'source_file',
+                ]),
             ]);
 
             return response()->json([
-
                 'success' => false,
-
                 'message' => config('app.debug')
                     ? $e->getMessage()
                     : 'An error occurred while importing FWCMS data.',
-
             ], 500);
         }
     }
@@ -2304,6 +3717,23 @@ class RevenueSettlementController extends Controller
 
         if ($reportYear !== $selectedYear) {
             $message = "ឆ្នាំចាប់ផ្តើមរបាយការណ៍មិនត្រូវគ្នាទេ! ឆ្នាំដែលបានជ្រើសរើសគឺ {$selectedYear} ប៉ុន្តែឆ្នាំចាប់ផ្តើមក្នុងឯកសារ Excel គឺ {$reportYear}។ សូមជ្រើសរើសឯកសារដែលត្រឹមត្រូវតាមឆ្នាំ។";
+
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'source_file' => [$message],
+            ]);
+        }
+    }
+
+    private function validateFWCMSReportYear(
+        string $dateFrom,
+        int $selectedYear
+    ): void {
+
+        $reportYear = (int) \Carbon\Carbon::parse($dateFrom)->format('Y');
+
+        if ($reportYear !== $selectedYear) {
+
+            $message = "ឆ្នាំចាប់ផ្តើមរបាយការណ៍ FWCMS មិនត្រូវគ្នាទេ! ឆ្នាំដែលបានជ្រើសរើសគឺ {$selectedYear} ប៉ុន្តែឆ្នាំចាប់ផ្តើមក្នុងឯកសារ Excel គឺ {$reportYear}។ សូមជ្រើសរើសឯកសារដែលត្រឹមត្រូវតាមឆ្នាំ។";
 
             throw \Illuminate\Validation\ValidationException::withMessages([
                 'source_file' => [$message],
