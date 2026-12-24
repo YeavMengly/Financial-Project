@@ -1786,7 +1786,7 @@
 
     @if (hasPermission('revenueSettlement.index'))
         <div class="row">
-            @foreach ($stats as [$label, $value, $change, $icon, $color])
+            @foreach ($stats as [$label, $value, $icon, $color])
                 <div class="col-xl-3 col-lg-3 col-md-6 col-sm-6 mb-3">
                     <section class="card stat h-100" style="--c:{{ $color }}">
                         <div class="card-body d-flex align-items-center">
@@ -1794,11 +1794,12 @@
 
                             <div>
                                 <b>{{ $label }}</b>
-                                <strong>{{ $value }}</strong>
-                                <span class="up">
+                                <span class="text-muted lh-4 d-block text-truncate">
+                                    {{ $value }} </span>
+                                    {{-- <span class="up">
                                     ▲ {{ $change }}
-                                </span>
-                                <small>vs last period</small>
+                                </span> --}}
+                                    {{-- <small>vs last period</small> --}}
                             </div>
                         </div>
                     </section>
@@ -1813,17 +1814,19 @@
                     <div class="col-xl-6 col-lg-6 col-md-12 mb-3">
                         <section class="card h-100">
                             <div class="card-body">
-                                <h2>
-                                    <i class="ti ti-building-bank"></i>
-                                    Revenue by Bank
-                                    <span class="float-end">
-                                        Total: ${{ number_format(array_sum($banks)) }}
-                                    </span>
-                                </h2>
+                                <span class="text-muted lh-4 d-block text-truncate">
 
-                                <div class="chart">
-                                    <canvas id="bankChart"></canvas>
-                                </div>
+                                    <i class="ti ti-building-bank"></i>
+                                    ចំណូលពីធនាគារ
+                                    <span class="float-end">
+                                        សរុប: {{ number_format(array_sum($banks)) }} <span>​រៀល</span>
+                                    </span>
+                                    </h2>
+
+                                    <div class="chart">
+                                        <canvas id="bankChart"></canvas>
+                                    </div>
+                                </span>
                             </div>
                         </section>
                     </div>
@@ -1832,11 +1835,11 @@
                     <div class="col-xl-6 col-lg-6 col-md-12 mb-3">
                         <section class="card h-100">
                             <div class="card-body">
-                                <h2>
+                                <span class="text-muted lh-4 d-block text-truncate">
                                     <i class="ti ti-chart-donut"></i>
-                                    Allocation Distribution
-                                    <small>(Illustrative)</small>
-                                </h2>
+                                    អត្រាបែងចែក
+                                    <small>(ក្រាប)</small>
+                                </span>
 
                                 <div class="chart">
                                     <canvas id="allocationChart"></canvas>
@@ -1848,12 +1851,12 @@
             </div>
         </div>
 
-        <div class="row">
+        {{-- <div class="row">
 
             @foreach ([
-            'Ministry' => ['Top Ministries', $ministry],
-            'Province' => ['Top Provinces', $provinces],
-        ] as $column => [$title, $rows])
+        'Ministry' => ['Top Ministries', $ministry],
+        'Province' => ['Top Provinces', $provinces],
+    ] as $column => [$title, $rows])
                 <div class="col-xl-4 col-lg-4 col-md-12 mb-3">
                     <section class="card h-100">
                         <div class="card-body">
@@ -1895,7 +1898,6 @@
                 </div>
             @endforeach
 
-            {{-- Revenue Trend --}}
             <div class="col-xl-4 col-lg-4 col-md-12 mb-3">
                 <section class="card h-100">
                     <div class="card-body">
@@ -1911,7 +1913,7 @@
                 </section>
             </div>
 
-        </div>
+        </div> --}}
     @endif
 
 @endsection
@@ -3748,7 +3750,7 @@
         const allocation = @json($allocation);
         const trend = @json($trend);
         const colors = ['#1d7ff0', '#2f9e6e', '#f7931e', '#7656c9', '#18bcd4'];
-        const money = v => '$' + v.toLocaleString('en-US');
+        const money = v => 'រៀល ' + v.toLocaleString('en-US');
         const draw = (id, type, data, options = {}) => new Chart(document.getElementById(id), {
             type,
             data,
@@ -3761,26 +3763,42 @@
         draw('bankChart', 'bar', {
             labels: Object.keys(banks),
             datasets: [{
-                data: Object.values(banks),
-                backgroundColor: ['#0664c4', '#1d7ff0', '#2f9e6e', '#f7931e', '#7656c9'],
-                borderRadius: 4
+                label: 'Total Revenue',
+                data: Object.values(banks).map(Number),
+                backgroundColor: [
+                    '#0664c4',
+                    '#1d7ff0',
+                    '#2f9e6e',
+                    '#f7931e',
+                    '#7656c9',
+                    '#18bcd4'
+                ],
+                borderRadius: 5,
+                barThickness: 'flex',
+                maxBarThickness: 45
             }]
         }, {
+            responsive: true,
             plugins: {
                 legend: {
                     display: false
                 },
                 tooltip: {
                     callbacks: {
-                        label: c => money(c.raw)
+                        label: c => `សរុប: ${money(c.raw)}`
                     }
                 }
             },
             scales: {
+                x: {
+                    grid: {
+                        display: false
+                    }
+                },
                 y: {
                     beginAtZero: true,
                     ticks: {
-                        callback: v => '$' + v / 1000 + 'K'
+                        callback: v => '' + (v / 1000000).toLocaleString('en-US') + ' លានរៀល'
                     }
                 }
             }
