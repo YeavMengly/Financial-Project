@@ -2409,7 +2409,7 @@ class RevenueSettlementController extends Controller
                 $validRows[] = [
                     'excel_row' => $rowNumber,
                     'seq_no' => $seqNo,
-                    'department' => trim((string) $department),
+                    'service_department' => trim((string) $department),
                     'quantities' => $quantities,
                 ];
             }
@@ -2477,6 +2477,8 @@ class RevenueSettlementController extends Controller
                 foreach ($validRows as $row) {
 
                     $seqNo = $row['seq_no'];
+
+                    $serviceDepartment = $row['service_department'];
 
                     $quantities = $row['quantities'];
 
@@ -2585,6 +2587,8 @@ class RevenueSettlementController extends Controller
                             'store_id' => $store->id,
 
                             'seq_no' => $seqNo,
+
+                            'service_department' => $serviceDepartment,
 
                             'account_sub_id' => $publicService->account_sub_id,
 

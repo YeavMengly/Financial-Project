@@ -181,6 +181,7 @@ return [
     // Revenue 
     'bank.name' => 'ឈ្មោះធនាគារ',
     'revenue.report.details' => 'ព័ត៍មានលម្អិតចំណូល',
-    'report.information' => 'ព័ត៍មានលម្អិត'
+    'report.information' => 'ព័ត៍មានលម្អិត',
+    'revenue.public.service.report' => 'ចំណូលពីការផ្តល់សេវាសាធារណៈ',
 
 ];

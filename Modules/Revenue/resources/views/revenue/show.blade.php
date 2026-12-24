@@ -119,6 +119,7 @@
                             <tr>
                                 <th class="text-center" width="60"> {{ __('tables.th.no') }} </th>
                                 <th class="text-center" width="60"> {{ __('tables.th.no') }} FWCMS </th>
+                                <th>{{ __('tables.th.department') }}</th>
                                 <th>{{ __('tables.th.service.code') }}</th>
                                 <th width="300">{{ __('tables.th.service.name') }}</th>
                                 <th>{{ __('tables.th.service.fee') }}</th>
@@ -141,6 +142,9 @@
 
                                     <td class="text-center">
                                         {{ $item->seq_no }}
+                                    </td>
+                                    <td class="text-center">
+                                        {{ $item->service_department }}
                                     </td>
                                     <td>
                                         {{ $item->service_code }}

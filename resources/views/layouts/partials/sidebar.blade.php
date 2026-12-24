@@ -475,6 +475,16 @@
                     </li>
                 @endif
 
+                @if (hasPermission('revenueSettlement.index'))
+                    <li>
+                        <a href=""
+                            class="{{ Request::routeIs('revenueSettlement.reports.*') ? 'active' : '' }}">
+                            <i data-feather="folder"></i>
+                            {{ __('menus.revenue.public.service.report') }}
+                        </a>
+                    </li>
+                @endif
+
                 {{-- ========== Setting ========== --}}
                 <li class="menu-title" data-key="t-setting">{{ __('menus.setting') }}</li>
 
