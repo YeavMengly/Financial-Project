@@ -861,6 +861,12 @@ class DashboardController extends Controller
 
         $revenueByCategory = SettlementItems::query()
             ->join(
+                'ministries',
+                'settlement_items.ministry_id',
+                '=',
+                'ministries.id'
+            )
+            ->join(
                 'public_services',
                 'settlement_items.service_code',
                 '=',
@@ -871,7 +877,7 @@ class DashboardController extends Controller
                 'public_services.categories_id',
                 '=',
                 'public_service_categories.id'
-            )
+            )->where('ministries.year', $year)
             ->select(
                 'public_service_categories.service_cate_name',
                 'public_service_categories.service_is_ministry',
@@ -894,6 +900,12 @@ class DashboardController extends Controller
 
 
         $totalBanks = Store::distinct('bank_categorie_id')
+            ->join(
+                'ministries',
+                'stores.ministry_id',
+                '=',
+                'ministries.id'
+            )->where('ministries.year', $year)
             ->count('bank_categorie_id');
 
         $banks = SettlementItems::query()
@@ -904,10 +916,17 @@ class DashboardController extends Controller
                 '=',
                 'bank_categories.id'
             )
+            ->join(
+                'ministries',
+                'settlement_items.ministry_id',
+                '=',
+                'ministries.id'
+            )->where('ministries.year', $year)
             ->select(
                 'bank_categories.bank_name_en',
                 DB::raw('SUM(settlement_items.total_paid) as total_revenue')
             )
+
             ->groupBy(
                 'bank_categories.id',
                 'bank_categories.bank_name_en'
@@ -926,7 +945,7 @@ class DashboardController extends Controller
                 '=',
                 'ministries.id'
             )
-            // ->where('ministries.year', $year)
+            ->where('ministries.year', $year)
             ->selectRaw("
                 SUM(settlement_items.alloc_national) as National,
                 SUM(settlement_items.alloc_mlvt) as MLVT,
@@ -976,6 +995,56 @@ class DashboardController extends Controller
                 '#7656c9'
             ],
         ];
+
+        $systemStats = Store::query()
+            ->join('ministries', 'stores.ministry_id', '=', 'ministries.id')
+            ->leftJoin(
+                'settlement_items',
+                'stores.id',
+                '=',
+                'settlement_items.store_id'
+            )
+            ->whereIn('stores.system_name', ['LACMS', 'FWCMS', 'CamDX'])
+            ->where('ministries.year', $year)
+            ->selectRaw('
+                stores.system_name,
+                COUNT(DISTINCT stores.id) as total_reports,
+                MAX(stores.report_date) as latest_report_date,
+                COALESCE(SUM(settlement_items.total_paid), 0) as total_revenue
+            ')
+            ->groupBy('stores.system_name')
+            ->get()
+            ->keyBy('system_name');
+
+        $systemCards = collect([
+            [
+                'name' => 'LACMS',
+                'title' => 'LACMS',
+                'icon' => 'bx-buildings',
+                'color' => '#1d7ff0',
+            ],
+            [
+                'name' => 'FWCMS',
+                'title' => 'FWCMS',
+                'icon' => 'bx-globe',
+                'color' => '#2f9e6e',
+            ],
+            [
+                'name' => 'CamDX',
+                'title' => 'CamDX',
+                'icon' => 'bx-transfer',
+                'color' => '#7656c9',
+            ],
+        ])->map(function ($system) use ($systemStats) {
+            $data = $systemStats->get($system['name']);
+
+            return array_merge($system, [
+                'total_revenue' => (float) ($data->total_revenue ?? 0),
+                'total_reports' => (int) ($data->total_reports ?? 0),
+                'latest_report' => $data->latest_report_date ?? null,
+            ]);
+        });
+
         // dd($allocation);
         return view('dashboard::index', [
             'chartLabels' => $chartLabels,
@@ -1127,6 +1196,7 @@ class DashboardController extends Controller
             // 'allocation' => ['National' => 1282500, 'MLVT' => 570000, 'PFM' => 427500, 'Interior' => 342000, 'MEF' => 228000],
             'banks' => $banks,
             'allocation' => $allocation,
+            'systemCards' => $systemCards,
             'ministry' => [
                 'Ministry of Economy and Finance' => 620000,
                 'Ministry of Interior' => 540000,

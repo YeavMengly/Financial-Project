@@ -1796,13 +1796,69 @@
                                 <b>{{ $label }}</b>
                                 <span class="text-muted lh-4 d-block text-truncate">
                                     {{ $value }} </span>
-                                    {{-- <span class="up">
+                                {{-- <span class="up">
                                     ▲ {{ $change }}
                                 </span> --}}
-                                    {{-- <small>vs last period</small> --}}
+                                {{-- <small>vs last period</small> --}}
                             </div>
                         </div>
                     </section>
+                </div>
+            @endforeach
+        </div>
+
+        <div class="row g-3 mb-4">
+            @foreach ($systemCards as $card)
+                <div class="col-xl-4 col-md-6">
+                    <div class="card h-100 border-0 shadow-sm">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-start">
+
+                                <div>
+                                    <b>
+                                        {{ $card['title'] }}
+                                    </b>
+
+                                    <span class="text-muted lh-4 d-block text-truncate">
+                                        {{ number_format($card['total_revenue'], 2) }} រៀល
+                                    </span>
+
+                                    <small class="text-muted">
+                                        សរុបចំណូល
+                                    </small>
+                                </div>
+
+                                <div class="rounded-3 p-3" style="background: {{ $card['color'] }}15;">
+                                    <i class="bx {{ $card['icon'] }} fs-2" style="color: {{ $card['color'] }};">
+                                    </i>
+                                </div>
+
+                            </div>
+
+                            <hr>
+
+                            <div class="d-flex justify-content-between">
+                                <span class="text-muted">
+                                    <i class="bx bx-file"></i>
+                                    សរុបរបាយការណ៍
+                                </span>
+
+                                <strong>{{ number_format($card['total_reports']) }}</strong>
+                            </div>
+
+                            <div class="d-flex justify-content-between mt-2">
+                                <span class="text-muted">
+                                    <i class="bx bx-calendar"></i>
+                                    ថ្ងៃទី ខែ ឆ្នាំ ចុងក្រោយរបាយការណ៍
+                                </span>
+
+                                <strong>
+                                    {{ $card['latest_report'] ? \Carbon\Carbon::parse($card['latest_report'])->format('d-M-Y') : 'N/A' }}
+                                </strong>
+                            </div>
+
+                        </div>
+                    </div>
                 </div>
             @endforeach
         </div>

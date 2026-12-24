@@ -57,6 +57,20 @@ class RevenueSettlementDataTable extends DataTable
 
         $model = $model->newQuery();
 
+        // if ($request->cboTodo) {
+            if ($request->cboTodo == 2) {
+                $model->where('stores.system_name', 'LACMS');
+            } elseif ($request->cboTodo == 3) {
+                $model->where('stores.system_name', 'FWCMS');
+            } elseif ($request->cboTodo == 4) {
+                $model->where('stores.system_name', 'CamDX');
+            } elseif ($request->cboTodo == 5) {
+                $model->where('stores.system_name', 'ប្រមូលផ្ទាល់');
+            }
+        // } else {
+        //     $model->where('stores.system_name', 1);
+        // }
+
         return $model->newQuery()
             ->leftJoin(
                 'bank_categories',
@@ -89,6 +103,11 @@ class RevenueSettlementDataTable extends DataTable
                 'language' => [
                     'url' => asset('assets/lang/language.json'),
                 ],
+            ])
+               ->ajax([
+                'data' => 'function(d) {
+                d.cboTodo        = $("#cboTodo").val();
+            }',
             ])
             ->columns($this->getColumns());
         // ->minifiedAjax()
