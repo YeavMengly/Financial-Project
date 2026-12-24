@@ -33,6 +33,9 @@ Route::controller(RevenueSettlementController::class)->group(function () {
     Route::post('/settlement/{params}/import-fwcms', 'importFWCMS')
         ->name('revenue.import.fwcms');
 
+    Route::post('/revenue/{params}/camdx/store', 'storeCamDX')
+        ->name('revenue.camdx.store');
+
     // Info Details
     Route::get('revenue_settlement/{params}/show/{id}/details', 'show')->name('revenueSettlement.show');
 });

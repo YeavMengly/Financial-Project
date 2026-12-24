@@ -44,5 +44,5 @@ return [
     'national.level' => 'ថ្នាក់ក្រោមជាតិ',
     'lacms' => 'Import LACMS',
     'fwcms' => 'Import FWCMS',
-    'camdx' => 'Import CamDx'
+    'camdx' => 'បង្កើត CamDx'
 ];

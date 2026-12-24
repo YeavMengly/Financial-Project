@@ -46,6 +46,9 @@ class RevenueSettlementController extends Controller
             'publicServices' => $publicServices
         ]);
     }
+
+
+
     // Working with LACMS Excel data
 
     // public function previewLACMS(Request $request, $params)
@@ -2716,9 +2719,119 @@ class RevenueSettlementController extends Controller
     /**
      * Store a newly created resource in storage.
      */
-    public function store(Request $request)
+    public function storeCamDX(Request $request, $params)
     {
-        //
+        $id = decode_params($params);
+
+        $ministry = Ministry::where('id', $id)->first();
+
+
+        $validated = $request->validate([
+            'bank_code'    => 'required|exists:bank_categories,id',
+            'service_code' => 'required|exists:public_services,service_code',
+            'unit_qty'     => 'required|integer|min:1',
+            'report_name'  => 'required|string|max:255',
+            'report_date'  => 'required|date',
+        ]);
+
+        // Ensure report date belongs to selected ministry year
+        if ((int) date('Y', strtotime($validated['report_date'])) !== (int) $ministry->year) {
+
+            return back()->withInput()->with(
+                'error',
+                'កាលបរិច្ឆេទរបាយការណ៍មិនត្រូវនឹងឆ្នាំរបស់ប្រព័ន្ធ។'
+            );
+        }
+
+        $service = PublicService::where('service_code', $validated['service_code'])
+            ->firstOrFail();
+
+        $exists = Store::where('ministry_id', $ministry->id)
+            ->where('system_name', 'CamDX')
+            ->where('bank_categorie_id', $validated['bank_code'])
+            ->whereDate('report_date', $validated['report_date'])
+            ->exists();
+
+        if ($exists) {
+            flash()
+                ->translate('km')
+                ->option('timeout', 3000)
+                ->error(
+                    'របាយការណ៍ CamDX សម្រាប់ធនាគារនេះ និងកាលបរិច្ឆេទនេះ មានរួចហើយ។',
+                    'បញ្ហា'
+                )
+                ->flash();
+
+            return back()->withInput();
+        }
+
+        $unitQty = (int) $validated['unit_qty'];
+        $serviceFee = (float) $service->service_price;
+        $totalPaid = $serviceFee * $unitQty;
+
+        $percentages = [
+            'national' => (float) ($service->percentage_national ?? 0),
+            'mlvt'     => (float) ($service->percentage_mlvt ?? 0),
+            'pfm'      => (float) ($service->percentage_pfm ?? 0),
+            'interior' => (float) ($service->percentage_interior ?? 0),
+            'mef'      => (float) ($service->percentage_mef ?? 0),
+        ];
+
+        try {
+            DB::transaction(function () use (
+                $validated,
+                $ministry,
+                $service,
+                $unitQty,
+                $serviceFee,
+                $totalPaid,
+                $percentages
+            ) {
+                $store = Store::create([
+                    'ministry_id'       => $ministry->id,
+                    'system_name'       => 'CamDX',
+                    'bank_categorie_id' => $validated['bank_code'],
+                    'report_name'       => $validated['report_name'],
+                    'report_date'       => $validated['report_date'],
+                ]);
+
+                SettlementItems::create([
+                    'ministry_id' => $ministry->id,
+                    'store_id'    => $store->id,
+                    'seq_no'      => 1,
+
+                    'service_code' => $service->service_code,
+                    'service_name' => $service->service_name,
+                    'service_fee'  => $serviceFee,
+                    'unit_qty'     => $unitQty,
+                    'total_paid'   => $totalPaid,
+
+                    'alloc_national' => $totalPaid * $percentages['national'] / 100,
+                    'alloc_mlvt'     => $totalPaid * $percentages['mlvt'] / 100,
+                    'alloc_pfm'      => $totalPaid * $percentages['pfm'] / 100,
+                    'alloc_interior' => $totalPaid * $percentages['interior'] / 100,
+                    'alloc_mef'      => $totalPaid * $percentages['mef'] / 100,
+                ]);
+            });
+
+            flash()
+                ->translate('en')
+                ->option('timeout', 2000)
+                ->success('success_msg', 'successful')
+                ->flash();
+
+            return back();
+        } catch (\Throwable $e) {
+            report($e);
+
+            flash()
+                ->translate('en')
+                ->option('timeout', 2000)
+                ->error($e->getMessage(), 'បញ្ហា')
+                ->flash();
+
+            return back()->withInput();
+        }
     }
 
     /**

@@ -47,7 +47,7 @@
                                     <option value="1" selected>ជ្រើសរើស កំណត់ចំណាំ</option>
                                     <option value="2">1. LACMS</option>
                                     <option value="3">2. FWCMS</option>
-                                    {{-- <option value="4">3. Cam DX</option> --}}
+                                    <option value="4">3. CamDX</option>
                                     {{-- <option value="5">4. ប្រមូលផ្ទាល់</option> --}}
                                 </select>
                             </div>
@@ -57,7 +57,7 @@
                             <label for="button"
                                 class="form-label font-size-13 text-muted">{{ __('buttons.search') }}</label>
                             <div class="form-group mb-3 d-flex align-items-center gap-2">
-                                {{-- <button type="submit" class="btn btn-primary">{{ __('buttons.search') }}</button> --}}
+                                <button type="submit" class="btn btn-primary">{{ __('buttons.search') }}</button>
                                 <a href="{{ url()->current() }}" class="btn btn-danger" style="width: 80px;">
                                     <i class="bi bi-arrow-clockwise"></i> {{ __('buttons.delete') }}
                                 </a>
@@ -104,11 +104,11 @@
                                     </button>
 
                                     {{-- Import CamDX --}}
-                                    {{-- <button type="button" class="btn btn-info" data-bs-toggle="modal"
+                                    <button type="button" class="btn btn-info" data-bs-toggle="modal"
                                         data-bs-target="#modalImportCamDX">
                                         <i class="bx bx-transfer me-1"></i>
-                                        {{__('buttons.camdx')}}
-                                    </button> --}}
+                                        {{ __('buttons.camdx') }}
+                                    </button>
 
                                 </div>
                             </div>
@@ -642,76 +642,118 @@
 
                     </div>
 
-
                     {{-- Import Modal CamDX --}}
-                    {{-- <div class="modal fade" id="modalImportCamDX" tabindex="-1" aria-labelledby="modalImportCamDXLabel"
+                    <div class="modal fade" id="modalImportCamDX" tabindex="-1" aria-labelledby="modalImportCamDXLabel"
                         aria-hidden="true">
 
                         <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
                             <div class="modal-content">
 
-                                <div class="modal-header">
-                                    <h5 class="modal-title" id="modalImportCamDXLabel">
-                                        <i class="bx bx-transfer text-info me-1"></i>
-                                        Import Public Services - CamDX
-                                    </h5>
-                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                                </div>
+                                <form id="formImportCamDX" method="POST"
+                                    action="{{ route('revenue.camdx.store', ['params' => request()->params]) }}">
+                                    @csrf
 
-                                <div class="modal-body">
+                                    <div class="modal-header">
+                                        <h5 class="modal-title" id="modalImportCamDXLabel">
+                                            <i class="bx bx-transfer text-info me-1"></i>
+                                            ព័ត៌មានរបាយការណ៍ប្រចាំថ្ងៃ - CamDX
+                                        </h5>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                    </div>
 
-                                    <div class="row mb-3">
-                                        <div class="col-md-6">
-                                            <label class="form-label">ជ្រើសរើសឯកសារ CamDX</label>
-                                            <input type="file" class="form-control" id="camdxFile"
-                                                accept=".xlsx,.xls,.csv,.json">
-                                        </div>
-                                        <div class="col-md-6 d-flex align-items-end">
-                                            <button type="button" class="btn btn-primary" id="btnPreviewCamDX">
-                                                <i class="bx bx-search me-1"></i> Preview Data
-                                            </button>
+                                    <div class="modal-body">
+                                        <div class="row mb-3">
+
+                                            {{-- Bank --}}
+                                            <div class="col-md-6">
+                                                <label for="fwcmsBankCode" class="form-label">
+                                                    ធនាគារ <span class="text-danger">*</span>
+                                                </label>
+
+                                                <select class="form-select" id="fwcmsBankCode" name="bank_code" required>
+                                                    <option value="">-- ជ្រើសរើសធនាគារ --</option>
+                                                    @foreach ($banks->whereIn('bank_code', ['0001', '0002']) as $bank)
+                                                        <option value="{{ $bank->id }}">
+                                                            {{ $bank->bank_code }} - {{ $bank->bank_name_en }}
+                                                        </option>
+                                                    @endforeach
+                                                </select>
+                                            </div>
+
+                                            {{-- Service Code --}}
+                                            <div class="col-md-6">
+                                                <label for="cboService" class="form-label">
+                                                    លេខកូដសេវា <span class="text-danger">*</span>
+                                                </label>
+
+                                                <select class="form-select" id="cboService" name="service_code" required>
+                                                    <option value="">-- ជ្រើសរើសសេវា --</option>
+                                                    @foreach ($publicServices->whereIn('system_name', ['3']) as $service)
+                                                        <option value="{{ $service->service_code }}">
+                                                            {{ $service->service_code }} - {{ $service->service_name }}
+                                                        </option>
+                                                    @endforeach
+                                                </select>
+                                            </div>
+
+                                            {{-- Unit Qty --}}
+                                            <div class="col-md-6">
+                                                <label for="unit_qty" class="form-label">
+                                                    ឯកតាអនុវត្ត <span class="text-danger">*</span>
+                                                </label>
+
+                                                <input type="number" class="form-control" id="unit_qty"
+                                                    name="unit_qty" required>
+                                            </div>
+
+                                            <div class="col-md-6">
+                                                <label for="camdxReportName" class="form-label">
+                                                    ឈ្មោះរបាយការណ៍ CamDX
+                                                </label>
+
+                                                <input type="text" class="form-control" id="camdxReportName"
+                                                    name="report_name" placeholder="បញ្ចូលឈ្មោះរបាយការណ៍ CamDX" required>
+                                            </div>
+
+                                            <div class="col-md-6">
+                                                <label for="camdxReportDate" class="form-label">
+                                                    កាលបរិច្ឆេទរបាយការណ៍
+                                                </label>
+
+                                                <input type="date" class="form-control" id="camdxReportDate"
+                                                    name="report_date" required placeholder="បង្ហាញក្រោយពេល Preview">
+                                            </div>
+
                                         </div>
                                     </div>
 
-                                    <div class="table-responsive">
-                                        <table class="table table-bordered table-hover">
-                                            <thead class="table-light text-center">
-                                                <tr>
-                                                    <th>ល.រ</th>
-                                                    <th>Service Name</th>
-                                                    <th>Service ID</th>
-                                                    <th>Fee</th>
-                                                    <th>Provider</th>
-                                                    <th>Status</th>
-                                                    <th>
-                                                        <input type="checkbox" id="checkAllCamDX">
-                                                    </th>
-                                                </tr>
-                                            </thead>
-                                            <tbody id="tableCamDX">
-                                                <tr>
-                                                    <td colspan="7" class="text-center text-muted">
-                                                        No data available
-                                                    </td>
-                                                </tr>
-                                            </tbody>
-                                        </table>
+                                    <div class="modal-footer">
+                                        <button type="button" class="btn btn-light" data-bs-dismiss="modal">
+                                            <i class="bx bx-x me-1"></i> Close
+                                        </button>
+
+                                        <button type="submit" id="btnSave" name="submit" value="save"
+                                            class="btn btn-primary">
+                                            {{ __('buttons.save') }}
+                                        </button>
                                     </div>
 
-                                </div>
-
-                                <div class="modal-footer">
-                                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">
-                                        បិទ
-                                    </button>
-                                    <button type="button" class="btn btn-success" id="btnSaveCamDX">
-                                        <i class="bx bx-import me-1"></i> Import CamDX
-                                    </button>
-                                </div>
+                                </form>
 
                             </div>
                         </div>
-                    </div> --}}
+                    </div>
+
+                    @if ($errors->any())
+                        <script>
+                            Swal.fire({
+                                icon: 'error',
+                                title: 'សូមពិនិត្យមើលព័ត៌មាន!',
+                                html: `{!! implode('<br>', $errors->all()) !!}`,
+                                confirmButtonText: 'យល់ព្រម'
+                            });
+                        </script>
+                    @endif
 
                     <div class="table-responsive">
                         {!! $dataTable->table(['class' => 'table table-bordered dt-responsive  nowrap w-100']) !!}
@@ -786,7 +828,7 @@
             .on(
                 'change keyup',
                 function() {
-                    $('#settlement-table').DataTable().ajax.reload();
+                    $('#revenuesettlement-table').DataTable().ajax.reload();
                 });
     </script>
 
