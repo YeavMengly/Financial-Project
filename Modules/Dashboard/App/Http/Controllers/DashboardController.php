@@ -11,11 +11,14 @@ use App\Models\Content\Cluster;
 use App\Models\Content\ExpenseType;
 use App\Models\Content\Ministry;
 use App\Models\Content\ProgramSub;
+use App\Models\Content\PublicService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use App\Models\Material\MaterialEntry;
 use App\Models\Material\MaterialRelease;
 use App\Models\Mission\Mission;
+use App\Models\Settlement\SettlementItems;
+use App\Models\Settlement\Store;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Log;
 
@@ -125,7 +128,7 @@ class DashboardController extends Controller
                 'budget_allocations.budget_header_expense_type_id as type_id',
                 'begin_vouchers.program_id',
                 'begin_vouchers.program_sub_id',
-                'begin_vouchers.cluster_id',  
+                'begin_vouchers.cluster_id',
                 'begin_vouchers.chapter_id',
                 'begin_vouchers.account_id',
                 'begin_vouchers.account_sub_id',
@@ -136,7 +139,7 @@ class DashboardController extends Controller
                 'budget_allocations.budget_header_expense_type_id',
                 'begin_vouchers.program_id',
                 'begin_vouchers.program_sub_id',
-                'begin_vouchers.cluster_id', 
+                'begin_vouchers.cluster_id',
                 'begin_vouchers.chapter_id',
                 'begin_vouchers.account_id',
                 'begin_vouchers.account_sub_id'
@@ -851,6 +854,129 @@ class DashboardController extends Controller
         $pendingMissionCount = $pendingSummary->sum('mission_count');
         $pendingTotalAmount = $pendingSummary->sum('total_amount');
 
+
+        // $publicService = PublicService::query()
+        //     ->where('ministries.year', $year)
+        //     ->get();
+
+        $revenueByCategory = SettlementItems::query()
+            ->join(
+                'public_services',
+                'settlement_items.service_code',
+                '=',
+                'public_services.service_code'
+            )
+            ->join(
+                'public_service_categories',
+                'public_services.categories_id',
+                '=',
+                'public_service_categories.id'
+            )
+            ->select(
+                'public_service_categories.service_cate_name',
+                'public_service_categories.service_is_ministry',
+                DB::raw('SUM(settlement_items.total_paid) as total_revenue')
+            )
+            ->groupBy(
+                'public_service_categories.id',
+                'public_service_categories.service_cate_name',
+                'public_service_categories.service_is_ministry'
+            )
+            ->get();
+
+        $ministryRevenue = $revenueByCategory
+            ->where('service_is_ministry', 1)
+            ->sum('total_revenue');
+
+        $provinceRevenue = $revenueByCategory
+            ->where('service_is_ministry', 0)
+            ->sum('total_revenue');
+
+
+        $totalBanks = Store::distinct('bank_categorie_id')
+            ->count('bank_categorie_id');
+
+        $banks = SettlementItems::query()
+            ->join('stores', 'settlement_items.store_id', '=', 'stores.id')
+            ->join(
+                'bank_categories',
+                'stores.bank_categorie_id',
+                '=',
+                'bank_categories.id'
+            )
+            ->select(
+                'bank_categories.bank_name_en',
+                DB::raw('SUM(settlement_items.total_paid) as total_revenue')
+            )
+            ->groupBy(
+                'bank_categories.id',
+                'bank_categories.bank_name_en'
+            )
+            ->orderByDesc('total_revenue')
+            ->get()
+            ->mapWithKeys(fn($item) => [
+                $item->bank_name_en => (float) $item->total_revenue
+            ])
+            ->toArray();
+
+        $allocation = SettlementItems::query()
+            ->join(
+                'ministries',
+                'settlement_items.ministry_id',
+                '=',
+                'ministries.id'
+            )
+            // ->where('ministries.year', $year)
+            ->selectRaw("
+                SUM(settlement_items.alloc_national) as National,
+                SUM(settlement_items.alloc_mlvt) as MLVT,
+                SUM(settlement_items.alloc_pfm) as PFM,
+                SUM(settlement_items.alloc_interior) as Interior,
+                SUM(settlement_items.alloc_mef) as MEF
+            ")
+            ->first();
+
+        $allocation = collect([
+            'ថវិកាជាតិ' => $allocation->National ?? 0,
+            'ក្រ.ក.ប'     => $allocation->MLVT ?? 0,
+            'PFM'      => $allocation->PFM ?? 0,
+            'ក.មផ' => $allocation->Interior ?? 0,
+            'ក.សហវ'      => $allocation->MEF ?? 0,
+        ])->map(fn($value) => (float) $value)
+            ->toArray();
+
+
+        $stats = [
+            [
+                'សរុបចំណូល',
+                number_format($ministryRevenue + $provinceRevenue) . ' រៀល',
+                // '+8.5%',
+                'coins',
+                '#1d7ff0'
+            ],
+            [
+                'ចំណូលថ្នាក់ជាតិ',
+                number_format($ministryRevenue) . ' រៀល',
+                // '+7.2%',
+                'building-bank',
+                '#2f9e6e'
+            ],
+            [
+                'ថ្នាក់ក្រោមជាតិ',
+                number_format($provinceRevenue) . ' រៀល',
+                // '+9.8%',
+                'map-pin',
+                '#f7931e'
+            ],
+            [
+                'សរុបធនាគារ',
+                number_format($totalBanks),
+                // '+0',
+                'building-bank',
+                '#7656c9'
+            ],
+        ];
+        // dd($allocation);
         return view('dashboard::index', [
             'chartLabels' => $chartLabels,
             'entryQty' => $entryQty,
@@ -987,7 +1113,40 @@ class DashboardController extends Controller
 
             // Total Status
             'unpaidTotalAmount'     => $unpaidTotalAmount,
-            'pendingTotalAmount'    => $pendingTotalAmount
+            'pendingTotalAmount'    => $pendingTotalAmount,
+
+            'stats' => $stats,
+            // 'stats' => [
+            //     ['Total Revenue', '$2,850,000', '+8.5%', 'coins', '#1d7ff0'],
+            //     ['Ministry Revenue', '$1,720,000', '+7.2%', 'building-bank', '#2f9e6e'],
+            //     ['Province Revenue', '$1,130,000', '+9.8%', 'map-pin', '#f7931e'],
+            //     ['Total Banks', '8', '+0', 'building-bank', '#7656c9'],
+            // ],
+            // 'banks' => ['ABA' => 950000, 'ACLEDA' => 720000, 'CANADIA' => 520000, 'SATHAPANA' => 380000, 'Other' => 300000],
+
+            // 'allocation' => ['National' => 1282500, 'MLVT' => 570000, 'PFM' => 427500, 'Interior' => 342000, 'MEF' => 228000],
+            'banks' => $banks,
+            'allocation' => $allocation,
+            'ministry' => [
+                'Ministry of Economy and Finance' => 620000,
+                'Ministry of Interior' => 540000,
+                'Ministry of Public Works' => 480000,
+                'Ministry of Education' => 410000,
+                'Other Ministries' => 800000,
+            ],
+            'provinces' => [
+                'Phnom Penh' => 520000,
+                'Kandal' => 380000,
+                'Siem Reap' => 340000,
+                'Battambang' => 290000,
+                'Other Provinces' => 1320000,
+            ],
+            'trend' => [
+                'labels' => ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
+                'Total Revenue' => [1.55, 1.75, 2.08, 2.47, 2.67, 3.0],
+                'Ministry' => [0.92, 1.02, 1.12, 1.26, 1.37, 1.5],
+                'Province' => [0.43, 0.48, 0.53, 0.6, 0.68, 0.79],
+            ],
         ]);
     }
     // Modal Program

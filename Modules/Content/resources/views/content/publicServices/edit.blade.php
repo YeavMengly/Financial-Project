@@ -31,7 +31,7 @@
                         @csrf
                         <div class="row">
 
-                            <div class="col-lg-12 col-md-6">
+                            <div class="col-lg-6 col-md-6">
                                 <div class="form-group mb-3">
                                     <label for="cboCate" class="form-label font-size-13 text-muted">
                                         {{ __('forms.public.service.agency') }}
@@ -47,6 +47,44 @@
                                         @endforeach
                                     </select>
                                     @error('cboCate')
+                                        <div class="pristine-error text-help">{{ $message }}</div>
+                                    @enderror
+                                </div>
+                            </div>
+
+                            <div class="col-lg-6 col-md-6">
+                                <div class="form-group mb-3">
+                                    <label class="form-label font-size-13 text-muted d-block">
+                                        {{ __('forms.public.service.agency') }}
+                                        <span class="text-danger">*</span>
+                                    </label>
+
+                                    @php
+                                        $systems = [
+                                            '1' => 'LACMS',
+                                            '2' => 'FWCMS',
+                                            '3' => 'CamDX',
+                                            '4' => 'ប្រមូលផ្ទាល់',
+                                        ];
+                                        $selectedSystem = old('cboSystemName', $publicService->system_name);
+                                    @endphp
+
+                                    <div id="systemNameGroup" class="d-flex flex-wrap gap-3">
+                                        @foreach ($systems as $value => $label)
+                                            <div class="form-check">
+                                                <input class="form-check-input system-name-radio" type="radio"
+                                                    name="cboSystemName" id="system_{{ strtolower($value) }}"
+                                                    value="{{ $value }}"
+                                                    {{ $selectedSystem === $value ? 'checked' : '' }} required
+                                                    data-pristine-required-message="{{ __('messages.required') }}">
+                                                <label class="form-check-label" for="system_{{ strtolower($value) }}">
+                                                    {{ $label }}
+                                                </label>
+                                            </div>
+                                        @endforeach
+                                    </div>
+
+                                    @error('cboSystemName')
                                         <div class="pristine-error text-help">{{ $message }}</div>
                                     @enderror
                                 </div>
@@ -253,6 +291,32 @@
                 placeholderValue: 'ស្វែងរក...',
                 shouldSort: false
             });
+        });
+    </script>
+    <script>
+        function validateSystemName() {
+            const selected = $('input[name="system_name"]:checked').length > 0;
+            $('#systemNameError').toggleClass('d-none', selected);
+            return selected;
+        }
+
+        $(document).on('change', 'input[name="system_name"]', validateSystemName);
+
+        // Replace #formEditPublicService with your edit form's id
+        $('#formEditPublicService').on('submit', function(e) {
+            if (!validateSystemName()) {
+                e.preventDefault();
+                e.stopImmediatePropagation();
+                $('#systemNameGroup')[0].scrollIntoView({
+                    behavior: 'smooth',
+                    block: 'center'
+                });
+            }
+        });
+
+        // Hide the error on load if a saved value is already selected
+        $(function() {
+            validateSystemName();
         });
     </script>
 @endsection

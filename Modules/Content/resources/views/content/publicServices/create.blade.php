@@ -30,7 +30,7 @@
                         @csrf
                         <div class="row">
 
-                            <div class="col-lg-12 col-md-6">
+                            <div class="col-lg-6 col-md-6">
                                 <div class="form-group mb-3">
                                     <label for="cboCate" class="form-label font-size-13 text-muted">
                                         {{ __('forms.public.service.agency') }}
@@ -48,6 +48,48 @@
 
                                     </select>
                                     @error('cboCate')
+                                        <div class="pristine-error text-help">{{ $message }}</div>
+                                    @enderror
+                                </div>
+                            </div>
+
+                            <div class="col-lg-6 col-md-6">
+                                <div class="form-group mb-3">
+                                    <label class="form-label font-size-13 text-muted d-block">
+                                        {{ __('forms.public.service.agency') }}
+                                        <span class="text-danger">*</span>
+                                    </label>
+
+                                    @php
+                                        $systems = [
+                                            1 => 'LACMS',
+                                            2 => 'FWCMS',
+                                            3 => 'CamDX',
+                                            4 => 'ប្រមូលផ្ទាល់',
+                                        ];
+                                        $selectedSystem = (string) old('cboSystemName', '');
+                                    @endphp
+
+                                    <div id="systemNameGroup" class="d-flex flex-wrap gap-3">
+                                        @foreach ($systems as $value => $label)
+                                            <div class="form-check">
+                                                <input class="form-check-input system-name-radio" type="radio"
+                                                    name="cboSystemName" id="system_{{ $value }}"
+                                                    value="{{ $value }}"
+                                                    {{ $selectedSystem === (string) $value ? 'checked' : '' }} required
+                                                    data-pristine-required-message="{{ __('messages.required') }}">
+                                                <label class="form-check-label" for="system_{{ $value }}">
+                                                    {{ $label }}
+                                                </label>
+                                            </div>
+                                        @endforeach
+                                    </div>
+
+                                    <div id="systemNameError" class="pristine-error text-help d-none">
+                                        {{ __('messages.required') }}
+                                    </div>
+
+                                    @error('cboSystemName')
                                         <div class="pristine-error text-help">{{ $message }}</div>
                                     @enderror
                                 </div>

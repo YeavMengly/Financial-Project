@@ -24,6 +24,14 @@ class PublicServiceDataTable extends DataTable
      */
     public function dataTable(QueryBuilder $query): EloquentDataTable
     {
+
+        $systems = [
+            1 => 'LACMS',
+            2 => 'FWCMS',
+            3 => 'CamDX',
+            4 => 'ប្រមូលផ្ទាល់',
+        ];
+
         return (new EloquentDataTable($query))
             ->addIndexColumn()
             ->editColumn('soft_delete', function ($soft_delete) {
@@ -32,6 +40,16 @@ class PublicServiceDataTable extends DataTable
             })
             ->addColumn("dateTime", function ($module) {
                 return Carbon::parse($module->created_at)->format('Y-m-d  h:i:s A');
+            })
+            ->editColumn('system_name', fn($row) => $systems[(int) $row->system_name] ?? '-')
+            ->filterColumn('system_name', function ($query, $keyword) use ($systems) {
+                $ids = collect($systems)
+                    ->filter(fn($label) => mb_stripos($label, $keyword) !== false)
+                    ->keys();
+
+                if ($ids->isNotEmpty()) {
+                    $query->whereIn('system_name', $ids);
+                }
             })
             ->addColumn('service_name', function ($module) {
                 return '<strong>'
@@ -111,7 +129,7 @@ class PublicServiceDataTable extends DataTable
             ->select([
                 'public_services.id',
                 'public_services.categories_id',
-
+                'public_services.system_name',
                 // Service information
                 'public_services.service_code',
                 'public_services.account_sub_id',
@@ -136,7 +154,7 @@ class PublicServiceDataTable extends DataTable
                 'public_services.updated_at',
                 // 'public_services.deleted_at',
             ])
-            ->orderBy('public_services.id', 'ASC');
+            ->orderBy('public_services.service_code', 'ASC');
 
         return $query;
     }
@@ -176,9 +194,10 @@ class PublicServiceDataTable extends DataTable
                 ->orderable(false)
                 ->searchable(false),
 
-            // Column::make('service_prefix_name')
-            //     ->title('បុព្វបទឈ្មោះសេវា')
-            //     ->addClass('align-middle'),
+            Column::make('system_name')
+                ->title('ប្រព័ន្ធ')
+                ->addClass('align-middle'),
+
             Column::make('service_name')
                 ->title(__('forms.service.name'))
                 // ->width(200)

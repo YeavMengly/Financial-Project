@@ -117,10 +117,11 @@
 
                         <thead class="table-light">
                             <tr>
-                                {{-- <th class="text-center" width="60">No.</th> --}}
                                 <th class="text-center" width="60"> {{ __('tables.th.no') }} </th>
+                                <th class="text-center" width="60"> {{ __('tables.th.no') }} FWCMS </th>
+                                <th>{{ __('tables.th.department') }}</th>
                                 <th>{{ __('tables.th.service.code') }}</th>
-                                <th  width="300">{{ __('tables.th.service.name') }}</th>
+                                <th width="300">{{ __('tables.th.service.name') }}</th>
                                 <th>{{ __('tables.th.service.fee') }}</th>
                                 <th>{{ __('tables.th.service.quantity') }}</th>
                                 <th>{{ __('tables.th.service.total') }}</th>
@@ -135,12 +136,15 @@
                         <tbody>
                             @forelse ($settlementItems as $index => $item)
                                 <tr>
-                                    {{-- <td class="text-center">
+                                    <td class="text-center">
                                         {{ $index + 1 }}
-                                    </td> --}}
+                                    </td>
 
                                     <td class="text-center">
                                         {{ $item->seq_no }}
+                                    </td>
+                                    <td class="text-center">
+                                        {{ $item->service_department }}
                                     </td>
                                     <td>
                                         {{ $item->service_code }}

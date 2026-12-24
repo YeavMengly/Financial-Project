@@ -64,8 +64,9 @@ class PublicServiceController extends Controller
         // 1. Validate request
         $validated = $request->validate([
             'cboCate'             => 'required|exists:public_service_categories,id',
+            'cboSystemName'       => 'required|in:1,2,3,4',
             'cboAccountSub'       => 'required',
-            'service_code'        => 'nullable|string|max:100',
+            'service_code' => 'nullable|string|max:100|unique:public_services,service_code',
             'service_name'        => 'required|string',
             'service_price'       => 'required|numeric|min:0',
             'max_service_time'    => 'required|integer|min:0',
@@ -87,6 +88,7 @@ class PublicServiceController extends Controller
 
             // 2. Create public service
             PublicService::create([
+                'system_name'       => $validated['cboSystemName'],
                 'categories_id'       => $validated['cboCate'],
                 'service_code'        => $validated['service_code'],
                 'service_name'        => strip_tags($validated['service_name']),
@@ -170,6 +172,7 @@ class PublicServiceController extends Controller
     {
         $validated = $request->validate([
             'cboCate'              => 'required|exists:public_service_categories,id',
+            'cboSystemName'       => 'required|in:1,2,3,4',
             'cboAccountSub'       => 'required',
             'service_code'         => 'nullable|string|max:255',
             'service_name'         => 'required|string',
@@ -194,6 +197,7 @@ class PublicServiceController extends Controller
             // Retrieve selected category
             // Update existing service
             $publicService->update([
+                'system_name'       => $validated['cboSystemName'],
                 'categories_id'       => $validated['cboCate'],
                 'service_code'        => $validated['service_code'],
                 'service_name'        => strip_tags($validated['service_name']),

@@ -30,6 +30,7 @@ class PublicService extends Model
         'percentage_pfm',
         'percentage_interior',
         'percentage_mef',
+        'system_name'
     ];
     /* -----------------------------------------------------------------
      |  Activity Log Configuration

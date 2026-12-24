@@ -41,5 +41,8 @@ return [
     'back' => 'ត្រឡប់វិញ',
 
     'budget.allocation' => 'ការបែងចែកឥណទាន',
-    'national.level' => 'ថ្នាក់ក្រោមជាតិ'
+    'national.level' => 'ថ្នាក់ក្រោមជាតិ',
+    'lacms' => 'Import LACMS',
+    'fwcms' => 'Import FWCMS',
+    'camdx' => 'Import CamDx'
 ];

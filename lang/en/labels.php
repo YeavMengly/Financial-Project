@@ -25,5 +25,7 @@ return [
     'date' => 'ថ្ងៃ ខែ ឆ្នាំ',
     'total.service' => 'សរុបសេវា',
     'total.quantity' => 'សរុបឯកតាអនុវត្ត',
-    'total.revenue' => 'សរុបទឹកប្រាក់'
+    'total.revenue' => 'សរុបទឹកប្រាក់',
+    'import.lacms' => 'ទាញយកចំណូលពីប្រព័ន្ធ LACMS',
+    'import.fwcms' => 'ទាញយកចំណូលពីប្រព័ន្ធ FWCMS'
 ];

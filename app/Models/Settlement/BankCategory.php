@@ -11,6 +11,8 @@ class BankCategory extends Model
 
     protected $fillable = [
         'bank_code',
-        'bank_name'
+        'bank_name_kh',
+        'bank_name_en',
+        'description'
     ];
 }
