@@ -21,9 +21,20 @@ Route::controller(MaterialEntryController::class)->group(function () {
     Route::get('material/entry/{params}/export', 'export')->name('materialEntry.export');
 
     Route::post('/unit-types/store', [MaterialEntryController::class, 'storeUnitType'])
-    ->name('unit-types.store');
+        ->name('unit-types.store');
 });
 Route::get('/getByProjectId', [
     MaterialEntryController::class,
     'getByProjectId'
 ])->name('materialEntry.get.project');
+
+Route::post('inventory/material-entry/{params}/import/preview', [MaterialEntryController::class, 'importPreview'])
+    ->name('materialEntry.import.preview');
+
+Route::get('inventory/material-entry/{params}/import/preview', function ($params) {
+    return redirect()->route('materialEntry.index', $params)
+        ->withErrors(['file' => 'Please select your Excel file again to preview.']);
+});
+
+Route::post('/material-entry/{params}/import/confirm', [MaterialEntryController::class, 'importConfirm'])
+    ->name('materialEntry.import.confirm');

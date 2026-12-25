@@ -18,60 +18,54 @@ class MaterialEntryDataTable extends DataTable
      */
     public function dataTable(QueryBuilder $query): EloquentDataTable
     {
-        // Calculate totals dynamically using the computed columns
-        $totalQtyBefore = (clone $query)->sum('material_entries.qty');
-        $totalQtyAfter  = (clone $query)->sum(DB::raw('CAST(material_entries.qty AS SIGNED) - COALESCE(material_releases_sum.total_released, 0)'));
+        $baseTotalsQuery = clone $query;
+        $totalQtyBefore  = (clone $baseTotalsQuery)->sum('material_entries.qty');
+        $totalQtyAfter   = (clone $baseTotalsQuery)->sum(
+            DB::raw('CAST(material_entries.qty AS DECIMAL(18,4)) - COALESCE(material_releases_sum.total_released, 0)')
+        );
 
         return (new EloquentDataTable($query))
             ->addIndexColumn()
-            ->editColumn('qty_before_release', function ($row) {
-                return number_format($row->qty_before_release ?? 0);
+            ->editColumn('stock_number', fn($row) => $row->stock_number ?: '-')
+            ->filterColumn('stock_number', function ($q, $keyword) {
+                $q->where('projects.stock_number', 'like', "%{$keyword}%");
             })
-            ->editColumn('qty_after_release', function ($row) {
-                return number_format($row->qty_after_release ?? 0);
+            ->orderColumn('stock_number', function ($q, $order) {
+                $q->orderBy('projects.stock_number', $order);
             })
-            ->editColumn('price', function ($row) {
-                return number_format($row->price ?? 0) . ' ៛';
-            })
-            ->editColumn('total_price', function ($row) {
-                return number_format($row->total_price ?? 0) . ' ៛';
-            })
-            ->editColumn('soft_delete', function ($row) { // Fixed parameter name from $soft_delete to $row
+            ->editColumn('qty_before_release', fn($row) => number_format($row->qty_before_release ?? 0))
+            ->editColumn('qty_after_release', fn($row) => number_format($row->qty_after_release ?? 0))
+            ->editColumn('price', fn($row) => number_format($row->price ?? 0) . ' ៛')
+            ->editColumn('total_price', fn($row) => number_format($row->total_price ?? 0) . ' ៛')
+            ->editColumn('soft_delete', function ($row) {
                 return is_null($row->deleted_at)
                     ? '<span class="badge bg-success">' . __('buttons.active') . '</span>'
                     : '<span class="badge bg-danger">' . __('buttons.deleted') . '</span>';
             })
-            ->addColumn('action', function ($module) {
-                return view('material::materialEntry.action', ['module' => $module]);
-            })
+            ->addColumn('action', fn($module) => view('material::materialEntry.action', ['module' => $module]))
             ->rawColumns(['soft_delete', 'action'])
             ->with([
-                'total_qty_before' => number_format($totalQtyBefore),
-                'total_qty_after'  => number_format($totalQtyAfter),
+                'total_qty_before' => number_format((float) $totalQtyBefore),
+                'total_qty_after'  => number_format((float) $totalQtyAfter),
             ]);
     }
 
-    /**
-     * Get the query source of dataTable.
-     */
     public function query(MaterialEntry $model, Request $request): QueryBuilder
     {
         $params = $request->params;
-        $id = decode_params($params);
+        $id     = decode_params($params);
 
-        // Fixed: Added clean_pname projection to match the join condition
         $releasedSubquery = DB::table('material_releases')
             ->select(
-                'p_name',
                 'ministry_id',
                 DB::raw('LOWER(TRIM(p_name)) as clean_pname'),
                 DB::raw('SUM(quantity_total) as total_released')
             )
-            ->groupBy('p_name', 'ministry_id');
+            ->groupBy('ministry_id', DB::raw('LOWER(TRIM(p_name))'));
 
-        $query = $model->newQuery();
-        $query->where('material_entries.ministry_id', $id)
-            ->leftJoin('projects', 'material_entries.project_sub_id', '=', 'projects.id')
+        $query = $model->newQuery()
+            ->where('material_entries.ministry_id', $id)
+            ->leftJoin('projects', 'material_entries.project_id', '=', 'projects.id')
             ->leftJoinSub($releasedSubquery, 'material_releases_sum', function ($join) {
                 $join->on(DB::raw('LOWER(TRIM(material_entries.p_name))'), '=', 'material_releases_sum.clean_pname')
                     ->on('material_entries.ministry_id', '=', 'material_releases_sum.ministry_id');
@@ -81,7 +75,9 @@ class MaterialEntryDataTable extends DataTable
                 'material_entries.ministry_id',
                 'material_entries.project_id',
                 'material_entries.project_sub_id',
-                'projects.sub_project',
+                'projects.stock_number as stock_number',
+                'projects.stock_name as stock_name',
+                'projects.title as project_title',
                 'material_entries.p_name',
                 'material_entries.p_year',
                 'material_entries.unit',
@@ -89,39 +85,66 @@ class MaterialEntryDataTable extends DataTable
                 'material_entries.price',
                 'material_entries.total_price',
                 'material_entries.source',
-                'material_entries.deleted_at', // Fixed: Added deleted_at for badge status check
+                'material_entries.deleted_at',
                 'material_entries.created_at',
                 'material_entries.updated_at',
+                'material_releases_sum.total_released',
             ]);
-        // ->orderBy('material_entries.created_at', 'ASC');
 
-        if ($request->filled('project')) {
-            $query->where('material_entries.project_id', $request->input('project'));
-        }
-        if ($request->filled('companyName')) {
-            $query->where('projects.company_name', $request->input('companyName'));
-        }
-        if ($request->filled('userEntry')) {
-            $query->where('projects.user_entry', $request->input('userEntry'));
-        }
-        if ($request->filled('source')) {
-            $query->where('projects.source', 'LIKE', '%' . $request->input('source') . '%');
-        }
-        if ($request->filled('Pname')) {
-            $query->where('projects.p_name', 'LIKE', '%' . $request->input('Pname') . '%');
+        // Match all projects sharing the selected project's stock_number within this ministry
+        $projectFilter = $request->input('project');
+        if (!empty($projectFilter)) {
+            $stockNumber = DB::table('projects')
+                ->where('id', $projectFilter)
+                ->where('ministry_id', $id)
+                ->value('stock_number');
+
+            if ($stockNumber !== null && trim((string) $stockNumber) !== '') {
+                $query->where('projects.stock_number', $stockNumber);
+            } else {
+                $query->where('material_entries.project_id', $projectFilter);
+            }
         }
 
-        $query->when($request->filled('start_date'), function ($q) use ($request) {
-            $q->whereDate('material_entries.updated_at', '>=', $request->start_date);
-        });
+        $company = trim((string) ($request->input('companyName') ?: $request->input('company_name', '')));
+        if ($company !== '') {
+            $query->where('projects.company_name', 'LIKE', '%' . $company . '%');
+        }
 
-        $query->when($request->filled('end_date'), function ($q) use ($request) {
-            $q->whereDate('material_entries.updated_at', '<=', $request->end_date);
-        });
+        $userEntry = trim((string) ($request->input('userEntry') ?: $request->input('user_entry', '')));
+        if ($userEntry !== '') {
+            $query->where('projects.user_entry', 'LIKE', '%' . $userEntry . '%');
+        }
+
+        $source = trim((string) $request->input('source', ''));
+        if ($source !== '') {
+            $query->where('material_entries.source', 'LIKE', '%' . $source . '%');
+        }
+
+        $pname = trim((string) ($request->input('Pname') ?: $request->input('p_name', '')));
+        if ($pname !== '') {
+            if (ctype_digit($pname)) {
+                $selectedName = DB::table('material_entries')
+                    ->where('id', (int) $pname)
+                    ->where('ministry_id', $id)
+                    ->value('p_name');
+                $pname = $selectedName ? trim((string) $selectedName) : $pname;
+            }
+            $query->where('material_entries.p_name', 'LIKE', '%' . $pname . '%');
+        }
+
+        $startDate = $request->input('start_date');
+        $endDate   = $request->input('end_date');
+        if (!empty($startDate) && !empty($endDate)) {
+            $query->whereBetween(DB::raw('DATE(material_entries.created_at)'), [$startDate, $endDate]);
+        } elseif (!empty($startDate)) {
+            $query->whereDate('material_entries.created_at', '>=', $startDate);
+        } elseif (!empty($endDate)) {
+            $query->whereDate('material_entries.created_at', '<=', $endDate);
+        }
 
         return $query;
     }
-
     public function html(): HtmlBuilder
     {
         return $this->builder()
@@ -164,8 +187,19 @@ class MaterialEntryDataTable extends DataTable
         return [
             Column::computed('DT_RowIndex', __('tables.th.no'))
                 ->width(30)->addClass('text-center align-middle')->orderable(false),
-            Column::make('sub_project')->title(__('tables.th.sub.pro'))->width(80)->addClass('align-middle'),
-            Column::make('p_name')->title(__('tables.th.item.name'))->width(80)->addClass('align-middle'),
+            Column::make('stock_number')
+                ->title(__('tables.th.stock.number')) // or 'Stock Number'
+                ->width(90)
+                ->addClass('text-center align-middle'),
+            // Column::make('stock_name')
+            //     ->title(__('tables.th.stock.name')) // or 'Project / Stock Name'
+            //     ->width(140)
+            //     ->addClass('align-middle text-wrap'),
+            // Column::make('project_sub_id')
+            //     ->title(__('tables.th.sub.pro'))
+            //     ->width(100)
+            //     ->addClass('align-middle text-wrap'),
+            Column::make('p_name')->title(__('tables.th.item.name'))->width(80)->addClass('align-middle text-wrap'),
             Column::make('unit')->title(__('tables.th.unit'))->width(80)->addClass('align-middle'),
             Column::make('qty')->title(__('tables.th.total'))->width(90)->addClass('text-center align-middle'),
             Column::make('price')->title(__('tables.th.price'))->width(80)->addClass('align-middle'),
