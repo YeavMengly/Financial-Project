@@ -477,13 +477,19 @@
 
                 @if (hasPermission('revenueSettlement.index'))
                     <li>
-                        <a href=""
-                            class="{{ Request::routeIs('revenueSettlement.reports.*') ? 'active' : '' }}">
+                        <a href="{{ route('revenueReport.index') }}"
+                            class="{{ Request::routeIs('revenueReport.*') ? 'active' : '' }}">
                             <i data-feather="folder"></i>
-                            {{ __('menus.revenue.public.service.report') }}
+                            {{-- {{ __('menus.revenue.public.service.report') }} --}}
+                            ប្រាក់រង្វាន់លើកទឹកចិត្ត
                         </a>
                     </li>
                 @endif
+
+                {{-- <h4 class="mb-sm-0 font-size-18"> តារាងគណនាប្រាក់រង្វាន់លើកទឹកចិត្តប្រចាំខែ </h4>
+ <h4 class="mb-sm-0 font-size-18"> តារាងប្រព័ន្ធស្វ័យប្រវត្តិកម្មប្រចាំខែ </h4>
+ <h4 class="mb-sm-0 font-size-18"> តារាងតាមដានការបង់ចំណូលប្រចាំខែ </h4>
+ <h4 class="mb-sm-0 font-size-18"> ចំណូលពីការផ្ដល់សេវាសាធារណៈ និងពិន័យ</h4> --}}
 
                 {{-- ========== Setting ========== --}}
                 <li class="menu-title" data-key="t-setting">{{ __('menus.setting') }}</li>

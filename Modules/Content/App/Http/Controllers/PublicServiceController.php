@@ -96,6 +96,9 @@ class PublicServiceController extends Controller
                 'max_service_time'    => $validated['max_service_time'],
                 'expired_as_month'    => $validated['expired_as_month'],
                 'expired'             => $validated['expired'] ?? null,
+
+                'chapter_id'        => substr($validated['cboSubAccount'], 0, 2),
+                'account_id'        => substr($validated['cboSubAccount'], 0, 4),
                 'account_sub_id'      => $validated['cboAccountSub'],
                 // Revenue Distribution
                 'percentage_national' => $validated['percentage_national'] ?? 0,
@@ -204,6 +207,8 @@ class PublicServiceController extends Controller
                 'service_price'       => $validated['service_price'],
                 'max_service_time'    => $validated['max_service_time'],
                 'expired'             => $validated['expired'],
+                'chapter_id'        => substr($validated['cboSubAccount'], 0, 2),
+                'account_id'        => substr($validated['cboSubAccount'], 0, 4),
                 'account_sub_id'      => $validated['cboAccountSub'],
 
                 // Revenue Distribution

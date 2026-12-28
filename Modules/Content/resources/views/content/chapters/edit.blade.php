@@ -115,6 +115,13 @@
                                         <label>គម្រោងវិនិយោគផ្ទាល់</label>
                                     </div>
 
+                                    <div>
+                                        <input class="form-check-input" type="checkbox" name="subType[]"
+                                            value="ចំណូលមិនមែនសារពើពន្ធ"
+                                            {{ in_array('ចំណូលមិនមែនសារពើពន្ធ', $chapter->sub_type ?? []) ? 'checked' : '' }}>
+                                        <label>ចំណូលមិនមែនសារពើពន្ធ</label>
+                                    </div>
+
                                 </div>
                             </div>
 

@@ -18,6 +18,8 @@ class PublicService extends Model
 
     protected $fillable = [
         'categories_id',
+        'chapter_id',
+        'account_id',
         'account_sub_id',
         'service_code',
         'service_name',
