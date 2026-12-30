@@ -23,7 +23,7 @@ return new class extends Migration
             $table->string('program_sub_id')->nullable();
             $table->string('cluster_id')->nullable();
             $table->string('account_sub_id')->nullable();
-            $table->string('p_name');
+            $table->text('p_name');
             $table->string('p_year');
             $table->string('unit');
             $table->string('qty');

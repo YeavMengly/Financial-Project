@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use Illuminate\Support\Facades\Validator;
-
+use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
 
 class MaterialEntryController extends Controller
 {
@@ -533,21 +533,6 @@ class MaterialEntryController extends Controller
         }
     }
 
-    private function nullIfBlank($value): ?string
-    {
-        if ($value === null) {
-            return null;
-        }
-        $clean = preg_replace('/[\x{200B}-\x{200D}\x{FEFF}\x{00A0}]/u', ' ', (string) $value);
-        $clean = trim(preg_replace('/\s+/u', ' ', $clean));
-        $lower = mb_strtolower($clean, 'UTF-8');
-
-        if ($clean === '' || in_array($lower, ['null', 'undefined', 'មិនមានទិន្នន័យ', 'n/a', 'na', '-'], true)) {
-            return null;
-        }
-        return $clean;
-    }
-
     private function groupEntriesQuery(MaterialEntry $module, int $ministryId)
     {
         $moduleProject = Projects::where('id', $module->project_id)
@@ -751,6 +736,26 @@ class MaterialEntryController extends Controller
 
         $spreadsheet = IOFactory::load($file->getPathname());
         $sheet       = $spreadsheet->getActiveSheet();
+        $highestRow  = $sheet->getHighestRow();
+
+        // Build merge lookup
+        $mergeOrigin = [];
+        foreach ($sheet->getMergeCells() as $range) {
+            if (preg_match('/^([A-Z]+)(\d+):([A-Z]+)(\d+)$/', $range, $m)) {
+                $startCol = Coordinate::columnIndexFromString($m[1]);
+                $startRow = (int) $m[2];
+                $endCol   = Coordinate::columnIndexFromString($m[3]);
+                $endRow   = (int) $m[4];
+                $origin   = $m[1] . $startRow;
+
+                for ($rr = $startRow; $rr <= $endRow; $rr++) {
+                    for ($cc = $startCol; $cc <= $endCol; $cc++) {
+                        $coord = Coordinate::stringFromColumnIndex($cc) . $rr;
+                        $mergeOrigin[$coord] = $origin;
+                    }
+                }
+            }
+        }
 
         // 1. Preload lookups scoped to ministry (deterministic order)
         $projects = Projects::where('ministry_id', $ministry->id)
@@ -759,83 +764,155 @@ class MaterialEntryController extends Controller
             ->orderBy('id', 'asc')
             ->get();
 
-        $projectsByStock = $projects->keyBy(fn($p) => trim((string) $p->stock_number));
+        $projectsByStockNorm = $projects->groupBy(
+            fn($p) => $this->normalizeDigitsAndText((string) ($p->stock_number ?? ''))
+        );
+
         $unitTypes       = UnitType::all();
         $unitTypesByName = $unitTypes->keyBy(fn($u) => mb_strtolower(trim((string) $u->name), 'UTF-8'));
 
-        // 2. Detect Project from modal selection OR cell A7 ("លេខបញ្ចូលឃ្លាំង...")
-        $projectId = $request->input('cboProject');
-        if ($projectId) {
-            $selectedProject = $projects->firstWhere('id', (int) $projectId);
-            $projectId       = $selectedProject?->id;
-        } else {
-            $rawA7          = trim((string) $sheet->getCell('A7')->getValue());
-            $stockNo        = trim(str_replace('លេខបញ្ចូលឃ្លាំង', '', $rawA7));
-            $matchedProject = $projectsByStock->get($stockNo);
-            $projectId      = $matchedProject?->id;
+        // 2. Extract stock_number from header cells + drawing/text-box XML
+        $excelStockNo    = null;
+        $excelStockLabel = null;
+        $scannedHeader   = [];
+
+        $highestColumnIndex = Coordinate::columnIndexFromString($sheet->getHighestColumn());
+        $maxScanCol         = min($highestColumnIndex, 20);
+        $maxScanRow         = min($highestRow, 35);
+
+        $stockLabelPattern = '(លេខបញ្ចូលឃ្លាំង|លេខបញ្ចេញឃ្លាំង|លេខឃ្លាំង|ឃ្លាំង)';
+        $stockCodePattern  = '([០-៩0-9]+\s*[\/\-]\s*[០-៩0-9]+)';
+        $dateLikePattern   = '/[០-៩0-9]+\s*[\/\-]\s*[០-៩0-9]+\s*[\/\-]\s*[០-៩0-9]+/u';
+
+        $fallbackStockNo = null;
+        $foundStockNo    = false;
+
+        for ($r = 1; $r <= $maxScanRow && !$foundStockNo; $r++) {
+            for ($c = 1; $c <= $maxScanCol; $c++) {
+                $colLetter = Coordinate::stringFromColumnIndex($c);
+                $coord     = "{$colLetter}{$r}";
+                $source    = $mergeOrigin[$coord] ?? $coord;
+                $val       = $this->normalizeHeaderText($sheet->getCell($source)->getCalculatedValue());
+
+                if ($val === '') {
+                    continue;
+                }
+
+                $scannedHeader[$coord] = $val;
+
+                if (preg_match("/{$stockLabelPattern}/u", $val, $m)) {
+                    $excelStockLabel = $m[1];
+
+                    if (preg_match("/{$stockLabelPattern}\s*[:៖\-–—]?\s*{$stockCodePattern}/u", $val, $dm)) {
+                        $excelStockNo = $this->normalizeOutlineText($dm[2]);
+                        $foundStockNo = true;
+                        break;
+                    }
+
+                    for ($nc = $c + 1; $nc <= min($c + 6, $maxScanCol); $nc++) {
+                        $nCoord  = Coordinate::stringFromColumnIndex($nc) . $r;
+                        $nSource = $mergeOrigin[$nCoord] ?? $nCoord;
+                        $nVal    = $this->normalizeHeaderText($sheet->getCell($nSource)->getCalculatedValue());
+                        if ($nVal !== '' && preg_match("/{$stockCodePattern}/u", $nVal, $nm)) {
+                            $excelStockNo = $this->normalizeOutlineText($nm[1]);
+                            $foundStockNo = true;
+                            break 2;
+                        }
+                    }
+                }
+
+                if (
+                    $fallbackStockNo === null
+                    && !preg_match($dateLikePattern, $val)
+                    && preg_match("/{$stockCodePattern}/u", $val, $fm)
+                ) {
+                    $fallbackStockNo = $this->normalizeOutlineText($fm[1]);
+                }
+            }
         }
 
-        // Preload existing hierarchy nodes for this stock_number (in-memory recovery only)
-        $projectNodesForStock  = collect();
-        $subProjectsForStock = collect();
-        $selectedProj        = $projectId ? $projects->firstWhere('id', (int) $projectId) : null;
+        if ($excelStockNo === null && strtolower($file->getClientOriginalExtension()) === 'xlsx') {
+            $excelStockNo = $this->extractStockNumberFromDrawingXml(
+                $file->getPathname(),
+                $stockCodePattern,
+                $dateLikePattern
+            ) ?? $this->extractStockNumberFromTextBoxes(
+                $file->getPathname(),
+                $stockLabelPattern,
+                $stockCodePattern,
+                $dateLikePattern
+            );
+        }
+
+        if ($excelStockNo === null && $fallbackStockNo !== null) {
+            $excelStockNo = $fallbackStockNo;
+        }
+
+        $excelStockNorm = $excelStockNo !== null ? $this->normalizeDigitsAndText($excelStockNo) : '';
+
+        // 3. Enforce stock_number match against selected project (or resolve by stock_number)
+        $inputProjectId = $request->input('cboProject');
+        $selectedProj   = $inputProjectId ? $projects->firstWhere('id', (int) $inputProjectId) : null;
 
         if ($selectedProj) {
-            $stockKey = trim((string) $selectedProj->stock_number);
+            $projectStockNorm = $this->normalizeDigitsAndText((string) ($selectedProj->stock_number ?? ''));
 
-            $projectNodesForStock = $projects->filter(function ($p) use ($stockKey) {
-                return trim((string) $p->stock_number) === $stockKey
-                    && $this->nullIfBlank($p->category) !== null
-                    && $this->nullIfBlank($p->sub_category) !== null;
-            });
+            if ($projectStockNorm === '') {
+                return redirect()
+                    ->route('materialEntry.index', $params)
+                    ->withErrors(['cboProject' => 'គម្រោងដែលបានជ្រើសរើសមិនមានលេខបញ្ចូលឃ្លាំង (stock_number) ទេ។'])
+                    ->withInput();
+            }
 
-            $subProjectsForStock = $projects
-                ->filter(fn($p) => trim((string) $p->stock_number) === $stockKey && $this->nullIfBlank($p->sub_project) !== null)
-                ->map(fn($p) => $this->nullIfBlank($p->sub_project))
-                ->unique()
-                ->values();
+            if ($excelStockNorm === '' || $excelStockNorm !== $projectStockNorm) {
+                Log::warning('Entry Excel stock number mismatch', [
+                    'project_stock_number' => $selectedProj->stock_number,
+                    'excel_stock_no'       => $excelStockNo,
+                    'scanned_header'       => $scannedHeader,
+                ]);
+
+                $label          = $excelStockLabel ?? 'លេខបញ្ចូលឃ្លាំង';
+                $excelDisplay   = ($excelStockNo !== null && $excelStockNo !== '') ? $excelStockNo : 'មិនឃើញ';
+                $projectDisplay = (string) ($selectedProj->stock_number ?? '');
+
+                return redirect()
+                    ->route('materialEntry.index', $params)
+                    ->withErrors([
+                        'file' => "{$label} មិនត្រូវគ្នា (Excel: '{$excelDisplay}' ≠ Project: '{$projectDisplay}')",
+                    ])
+                    ->withInput();
+            }
+        } else {
+            $selectedProj = $excelStockNorm !== ''
+                ? ($projectsByStockNorm->get($excelStockNorm)?->first())
+                : null;
+
+            if (!$selectedProj) {
+                return redirect()
+                    ->route('materialEntry.index', $params)
+                    ->withErrors(['file' => "រកមិនឃើញគម្រោងដែលត្រូវនឹងលេខបញ្ចូលឃ្លាំង '{$excelStockNo}' ទេ។"])
+                    ->withInput();
+            }
         }
-        // 2b. Validate Excel header matches the selected project (stock_number & stock_name)
-        // $rawA7        = trim((string) $sheet->getCell('A7')->getCalculatedValue());
-        // $excelStockNo = $this->normalizeOutlineText(str_replace('លេខបញ្ចូលឃ្លាំង', '', $rawA7));
-        // $excelStockNo = trim(ltrim($excelStockNo, ':៖ '));
 
-        // $rawD8          = trim((string) $sheet->getCell('D8')->getCalculatedValue());
-        // $excelStockName = $this->normalizeOutlineText($rawD8);
+        $projectId = $selectedProj->id;
+        $stockKey  = $this->normalizeDigitsAndText((string) $selectedProj->stock_number);
 
-        // if (!$selectedProj) {
-        //     return redirect()
-        //         ->route('materialEntry.index', $params)
-        //         ->withErrors(['file' => "រកមិនឃើញគម្រោងដែលត្រូវនឹងលេខបញ្ចូលឃ្លាំង '{$excelStockNo}' ទេ។"])
-        //         ->withInput();
-        // }
+        $projectNodesForStock = $projects->filter(function ($p) use ($stockKey) {
+            return $this->normalizeDigitsAndText((string) ($p->stock_number ?? '')) === $stockKey
+                && $this->nullIfBlank($p->category) !== null
+                && $this->nullIfBlank($p->sub_category) !== null;
+        });
 
-        // $dbStockNo   = $this->normalizeOutlineText($selectedProj->stock_number ?? '');
-        // $dbStockName = $this->normalizeOutlineText($selectedProj->stock_name ?? '');
+        $subProjectsForStock = $projects
+            ->filter(fn($p) => $this->normalizeDigitsAndText((string) ($p->stock_number ?? '')) === $stockKey
+                && $this->nullIfBlank($p->sub_project) !== null)
+            ->map(fn($p) => $this->nullIfBlank($p->sub_project))
+            ->unique()
+            ->values();
 
-        // $headerMismatches = [];
-
-        // if ($excelStockNo === '' || mb_strtolower($excelStockNo, 'UTF-8') !== mb_strtolower($dbStockNo, 'UTF-8')) {
-        //     $headerMismatches[] = "លេខបញ្ចូលឃ្លាំង (Excel: '{$excelStockNo}' ≠ Project: '{$dbStockNo}')";
-        // }
-
-        // if ($excelStockName !== '' && mb_strtolower($excelStockName, 'UTF-8') !== mb_strtolower($dbStockName, 'UTF-8')) {
-        //     $headerMismatches[] = "ឈ្មោះគម្រោង (Excel: '{$excelStockName}' ≠ Project: '{$dbStockName}')";
-        // }
-
-        // if (!empty($headerMismatches)) {
-        //     return redirect()
-        //         ->route('materialEntry.index', $params)
-        //         ->withErrors([
-        //             'file' => 'ឯកសារ Excel មិនត្រូវគ្នានឹងគម្រោងដែលបានជ្រើសរើសទេ៖ ' . implode(' | ', $headerMismatches),
-        //         ])
-        //         ->withInput();
-        // }
-
-        // 3. Find the table header row dynamically
-        $highestRow = $sheet->getHighestRow();
-        $startRow   = 18;
-
+        // 4. Find the table header row dynamically
+        $startRow = 18;
         for ($r = 1; $r <= min(60, $highestRow); $r++) {
             $aVal = trim((string) $sheet->getCell("A{$r}")->getCalculatedValue());
             $bVal = trim((string) $sheet->getCell("B{$r}")->getCalculatedValue());
@@ -845,15 +922,15 @@ class MaterialEntryController extends Controller
             }
         }
 
-        // 4. Collect merged group header rows (any start column)
+        // 5. Collect merged group header rows (any start column)
         $mergedHeaderRows = [];
         foreach ($sheet->getMergeCells() as $range) {
-            if (preg_match('/^[A-Z]+(\d+):[A-Z]+(\d+)$/', $range, $m) && $m[1] === $m[2]) {
+            if (preg_match('/^([A-Z]+)(\d+):([A-Z]+)(\d+)$/', $range, $m) && $m[1] === $m[2]) {
                 $mergedHeaderRows[(int) $m[1]] = true;
             }
         }
 
-        // 5. Initialize group state (null when absent in Excel)
+        // 6. Initialize group state (null when absent in Excel)
         $currentGroup = [
             'sub_project'  => null,
             'category'     => null,
@@ -890,8 +967,6 @@ class MaterialEntryController extends Controller
                 $outline = $this->parseOutlinePrefix($headerText);
                 $depth   = $outline['depth'];
 
-                // Treat merged full-width banners like "ក.សម្ភារសម្អាត..." as sub_project
-                // unless they are clearly nested sub-categories (e.g. "ក.១.១.").
                 $isSubProjectBanner = isset($mergedHeaderRows[$r])
                     && preg_match('/^[\p{L}]\s*\.\s*[\p{L}]/u', $headerText)
                     && !preg_match('/^[\p{L}]\s*\.\s*[\p{L}\p{N}]+\s*\./u', $headerText);
@@ -936,7 +1011,6 @@ class MaterialEntryController extends Controller
             $resolvedSubCategory = $this->nullIfBlank($currentGroup['sub_category']);
             $resolvedDetail      = $this->nullIfBlank($currentGroup['detail']);
 
-            // Recover category & sub_project from same stock_number nodes when Excel omits headers
             if ($resolvedCategory === null && $resolvedSubCategory !== null && $projectNodesForStock->isNotEmpty()) {
                 $normSub     = $this->normalizeOutlineText($resolvedSubCategory);
                 $normSubProj = $resolvedSubProject !== null ? $this->normalizeOutlineText($resolvedSubProject) : null;
@@ -990,6 +1064,7 @@ class MaterialEntryController extends Controller
             $previewRows[] = [
                 'excel_row'    => $r,
                 'project_id'   => $projectId,
+                'stock_number' => $selectedProj->stock_number,
                 'sub_project'  => $resolvedSubProject,
                 'category'     => $resolvedCategory,
                 'sub_category' => $resolvedSubCategory,
@@ -1007,7 +1082,12 @@ class MaterialEntryController extends Controller
         }
 
         $sessionKey = 'material_import_preview_' . $ministry->id . '_' . auth()->id();
-        session([$sessionKey => $previewRows]);
+        session([$sessionKey => [
+            'project_id'        => $selectedProj->id,
+            'stock_number'      => $selectedProj->stock_number,
+            'stock_number_norm' => $stockKey,
+            'rows'              => $previewRows,
+        ]]);
 
         return view('material::materialEntry.import_preview', [
             'params'            => $params,
@@ -1015,6 +1095,7 @@ class MaterialEntryController extends Controller
             'previewRows'       => $previewRows,
             'importErrors'      => $importErrors,
             'projectId'         => $projectId,
+            'stockNumber'       => $selectedProj->stock_number,
             'projects'          => $projects->unique('stock_number')->values(),
             'subProjectOptions' => $subProjectsForStock,
             'unitTypes'         => $unitTypes,
@@ -1028,8 +1109,9 @@ class MaterialEntryController extends Controller
         $id       = decode_params($params);
         $ministry = Ministry::where('id', $id)->firstOrFail();
 
-        $sessionKey = 'material_import_preview_' . $ministry->id . '_' . auth()->id();
-        $rows       = session($sessionKey, []);
+        $sessionKey  = 'material_import_preview_' . $ministry->id . '_' . auth()->id();
+        $sessionData = session($sessionKey, []);
+        $rows        = $sessionData['rows'] ?? (is_array($sessionData) ? $sessionData : []);
 
         if (empty($rows)) {
             flash()->translate('en')->option('timeout', 2500)
@@ -1049,24 +1131,36 @@ class MaterialEntryController extends Controller
         $rowOverrides  = $validated['rows'] ?? [];
         $unitTypesById = UnitType::all()->keyBy('id');
 
-        Log::info('materialEntry importConfirm counts', [
-            'session_rows'   => count($rows),
-            'request_rows'   => count($rowOverrides),
-            'max_input_vars' => ini_get('max_input_vars'),
-        ]);
-
         DB::beginTransaction();
 
         try {
             $baseProject = Projects::where('id', $baseProjectId)
                 ->where('ministry_id', $ministry->id)
+                ->lockForUpdate()
                 ->firstOrFail();
+
+            $expectedStockNorm = (string) ($sessionData['stock_number_norm']
+                ?? $this->normalizeDigitsAndText((string) ($sessionData['stock_number'] ?? '')));
+            $actualStockNorm   = $this->normalizeDigitsAndText((string) ($baseProject->stock_number ?? ''));
+
+            if ($expectedStockNorm !== '' && $actualStockNorm !== $expectedStockNorm) {
+                throw new \Exception(
+                    "Stock number mismatch on confirm (Expected: '{$sessionData['stock_number']}' ≠ Project: '{$baseProject->stock_number}')"
+                );
+            }
 
             $saved                  = 0;
             $skippedMissingUnit     = 0;
             $skippedInvalidQtyPrice = 0;
 
             foreach ($rows as $idx => $row) {
+                if (!empty($row['stock_number'])) {
+                    $rowStockNorm = $this->normalizeDigitsAndText((string) $row['stock_number']);
+                    if ($expectedStockNorm !== '' && $rowStockNorm !== $expectedStockNorm) {
+                        throw new \Exception("Row {$row['excel_row']}: stock_number does not match '{$baseProject->stock_number}'.");
+                    }
+                }
+
                 $qty   = (float) ($row['qty'] ?? 0);
                 $price = (float) ($row['price'] ?? 0);
 
@@ -1251,5 +1345,192 @@ class MaterialEntryController extends Controller
             'depth'   => $depth,
             'parts'   => $parts,
         ];
+    }
+    private function normalizeDigitsAndText($value): string
+    {
+        $khmerToAscii = [
+            '០' => '0',
+            '១' => '1',
+            '២' => '2',
+            '៣' => '3',
+            '៤' => '4',
+            '៥' => '5',
+            '៦' => '6',
+            '៧' => '7',
+            '៨' => '8',
+            '៩' => '9',
+        ];
+
+        $normalized = strtr((string) $value, $khmerToAscii);
+        $normalized = $this->normalizeOutlineText($normalized);
+        $normalized = preg_replace('/\s*\/\s*/u', '/', $normalized) ?? $normalized;
+
+        return mb_strtolower(trim($normalized), 'UTF-8');
+    }
+
+    private function nullIfBlank($value): ?string
+    {
+        if ($value === null) {
+            return null;
+        }
+        $trimmed = $this->normalizeOutlineText($value);
+        return $trimmed === '' ? null : $trimmed;
+    }
+
+    private function extractStockNumberFromDrawingXml(
+        string $filePath,
+        string $stockCodePattern,
+        string $dateLikePattern
+    ): ?string {
+        if (!class_exists(\ZipArchive::class)) {
+            return null;
+        }
+
+        $zip = new \ZipArchive();
+        if ($zip->open($filePath) !== true) {
+            return null;
+        }
+
+        try {
+            $drawingFiles = [];
+            for ($i = 0; $i < $zip->numFiles; $i++) {
+                $name = $zip->getNameIndex($i);
+                if (preg_match('#^xl/drawings/drawing\d+\.xml$#i', $name)) {
+                    $drawingFiles[] = $name;
+                }
+            }
+            sort($drawingFiles);
+
+            foreach ($drawingFiles as $name) {
+                $xmlContent = $zip->getFromName($name);
+                if ($xmlContent === false || $xmlContent === '') {
+                    continue;
+                }
+
+                $dom = new \DOMDocument();
+                $prevUseErrors = libxml_use_internal_errors(true);
+                $loaded = $dom->loadXML($xmlContent);
+                libxml_clear_errors();
+                libxml_use_internal_errors($prevUseErrors);
+
+                if (!$loaded) {
+                    continue;
+                }
+
+                $xpath = new \DOMXPath($dom);
+                $xpath->registerNamespace('a', 'http://schemas.openxmlformats.org/drawingml/2006/main');
+
+                $paragraphs = $xpath->query('//a:p');
+                $candidates = [];
+
+                if ($paragraphs !== false) {
+                    foreach ($paragraphs as $p) {
+                        $runs = $xpath->query('.//a:t', $p);
+                        if ($runs === false || $runs->length === 0) {
+                            continue;
+                        }
+
+                        $line = '';
+                        foreach ($runs as $t) {
+                            $line .= $t->nodeValue;
+                        }
+
+                        $clean = $this->normalizeHeaderText($line);
+                        if ($clean === '') {
+                            continue;
+                        }
+
+                        if (
+                            preg_match('/(លេខបញ្ចេញឃ្លាំង|លេខបញ្ចូលឃ្លាំង|លេខឃ្លាំង|ឃ្លាំង)/u', $clean)
+                            && preg_match("/{$stockCodePattern}/u", $clean, $m)
+                        ) {
+                            return $this->normalizeOutlineText($m[1]);
+                        }
+
+                        if (!preg_match($dateLikePattern, $clean) && preg_match("/{$stockCodePattern}/u", $clean, $m)) {
+                            $candidates[] = $this->normalizeOutlineText($m[1]);
+                        }
+                    }
+                }
+
+                if (!empty($candidates)) {
+                    return $candidates[0];
+                }
+            }
+        } finally {
+            $zip->close();
+        }
+
+        return null;
+    }
+
+    private function extractStockNumberFromTextBoxes(
+        string $filePath,
+        string $stockLabelPattern,
+        string $stockCodePattern,
+        string $dateLikePattern
+    ): ?string {
+        if (!class_exists(\ZipArchive::class)) {
+            return null;
+        }
+
+        $zip = new \ZipArchive();
+        if ($zip->open($filePath) !== true) {
+            return null;
+        }
+
+        $texts = [];
+        try {
+            for ($i = 0; $i < $zip->numFiles; $i++) {
+                $name = $zip->getNameIndex($i);
+                if (!preg_match('#^xl/(drawings/drawing\d+\.xml|vmlDrawing\d+\.vml)$#i', $name)) {
+                    continue;
+                }
+
+                $xml = $zip->getFromIndex($i);
+                if ($xml === false || $xml === '') {
+                    continue;
+                }
+
+                if (preg_match_all('/<a:t[^>]*>(.*?)<\/a:t>/us', $xml, $matches)) {
+                    foreach ($matches[1] as $raw) {
+                        $clean = trim(html_entity_decode(strip_tags($raw), ENT_QUOTES | ENT_XML1, 'UTF-8'));
+                        if ($clean !== '') {
+                            $texts[] = $clean;
+                        }
+                    }
+                }
+
+                if (preg_match_all('/<(?:v:textbox|txBox)[^>]*>(.*?)<\/(?:v:textbox|txBox)>/us', $xml, $vMatches)) {
+                    foreach ($vMatches[1] as $raw) {
+                        $clean = trim(html_entity_decode(strip_tags($raw), ENT_QUOTES | ENT_XML1, 'UTF-8'));
+                        if ($clean !== '') {
+                            $texts[] = $clean;
+                        }
+                    }
+                }
+            }
+        } finally {
+            $zip->close();
+        }
+
+        $joined = $this->normalizeHeaderText(implode(' ', $texts));
+        if ($joined === '') {
+            return null;
+        }
+
+        if (preg_match("/{$stockLabelPattern}\s*[:៖\-–—]?\s*{$stockCodePattern}/u", $joined, $m)) {
+            return $this->normalizeOutlineText($m[2]);
+        }
+
+        if (preg_match_all("/{$stockCodePattern}/u", $joined, $all)) {
+            foreach ($all[1] as $candidate) {
+                if (!preg_match($dateLikePattern, $candidate)) {
+                    return $this->normalizeOutlineText($candidate);
+                }
+            }
+        }
+
+        return null;
     }
 }

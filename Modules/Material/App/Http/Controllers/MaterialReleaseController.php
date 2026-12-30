@@ -19,6 +19,9 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Carbon\Carbon;
+use PhpOffice\PhpSpreadsheet\IOFactory;
+use Illuminate\Support\Facades\Validator;
+use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
 
 class MaterialReleaseController extends Controller
 {
@@ -394,113 +397,7 @@ class MaterialReleaseController extends Controller
         ]);
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
-    // public function store(Request $request, $params)
-    // {
-    //     $validated = $request->validate([
-    //         'cboProject'    => 'required|integer',
-    //         'cboSubProject' => 'nullable',
-    //         'agency'        => 'required|integer',
-    //         'date_release'  => 'required|date',
 
-    //         'p_name'        => 'required|array|min:1',
-    //         'p_name.*'      => 'required|string|max:255',
-    //         'unit'          => 'required|array|min:1',
-    //         'unit.*'        => 'required|integer',
-    //         'quantity'      => 'required|array|min:1',
-    //         'quantity.*'    => 'required|numeric|min:0',
-    //         'price'         => 'required|array|min:1',
-    //         'price.*'       => 'required|numeric|min:0',
-    //         'source'        => 'nullable|array',
-    //         'source.*'      => 'nullable|string|max:255',
-    //         'refer'         => 'nullable|array',
-    //         'refer.*'       => 'nullable|string|max:255',
-    //         'p_year'        => 'nullable|array',
-    //         'p_year.*'      => 'nullable|string|max:255',
-    //     ]);
-
-    //     $id = decode_params($params);
-    //     DB::beginTransaction();
-
-    //     try {
-    //         $ministry = Ministry::where('id', $id)->firstOrFail();
-    //         $project  = Projects::where('id', $validated['cboProject'])->firstOrFail();
-    //         $dateRelease = Carbon::parse($validated['date_release'])->format('Y-m-d');
-
-    //         $unitIds = array_filter($validated['unit']);
-    //         $units   = UnitType::whereIn('id', $unitIds)->pluck('name', 'id');
-
-    //         foreach ($validated['p_name'] as $index => $materialEntryId) {
-    //             $quantity   = $validated['quantity'][$index];
-    //             $price = (float) ($validated['price'][$index] ?? 0);
-    //             $totalAmount     = $quantity * $price;
-    //             $unitId          = $validated['unit'][$index] ?? null;
-
-    //             $materialEntry = MaterialEntry::find($materialEntryId);
-
-    //             $pNameValue = $materialEntry->p_name;
-    //             $this->recalculateLedger($ministry->id, $validated['cboProject'], $materialEntry->p_name);
-
-    //             // if ($materialEntry) {
-    //             //     if ($materialEntry->qty >= $quantity) {
-    //             //         $materialEntry->decrement('qty', $quantity);
-
-    //             //         // Recalculate total_price for updated stock quantity
-    //             //         $materialEntry->update([
-    //             //             'total_price' => $materialEntry->qty * $materialEntry->price
-    //             //         ]);
-    //             //     } else {
-    //             //         throw new \Exception("បរិមាណនៅក្នុងស្តុកមិនគ្រប់គ្រាន់ (Stock insufficient for {$materialEntry->p_name})");
-    //             //     }
-
-    //             //     $pNameValue = $materialEntry->p_name;
-    //             // } else {
-    //             //     $pNameValue = $materialEntryId;
-    //             // }
-
-    //             MaterialRelease::create([
-    //                 'ministry_id'      => $ministry->id,
-    //                 'project_id'       => $project->id,
-    //                 'project_sub_id'   => !empty($validated['cboSubProject']) ? $validated['cboSubProject'] : 0,
-    //                 'agency_id'        => $validated['agency'],
-    //                 'p_name'           => $pNameValue,
-    //                 'p_year'           => $validated['p_year'][$index] ?? '',
-    //                 'title'            => $request->input('title', ''),
-    //                 'unit'             => $units[$unitId] ?? '',
-    //                 'quantity_total'   => $materialEntry->qty,
-    //                 'quantity_request' => $quantity,
-    //                 'price'            => $price,
-    //                 'total_price'      => $totalAmount,
-    //                 'source'           => $validated['source'][$index] ?? null,
-    //                 'refer'            => $project->refer ?? null,
-    //                 'date_release'     => $dateRelease,
-    //             ]);
-    //         }
-
-    //         DB::commit();
-
-    //         flash()
-    //             ->translate('en')
-    //             ->option('timeout', 2000)
-    //             ->success('success_msg', 'successful')
-    //             ->flash();
-
-    //         return redirect()->route('materialRelease.index', $params);
-    //     } catch (\Exception $e) {
-    //         DB::rollBack();
-    //         Log::error('Material Release Store Error: ' . $e->getMessage());
-
-    //         flash()
-    //             ->translate('en')
-    //             ->option('timeout', 2000)
-    //             ->error('បញ្ហាក្នុងការរក្សាទុក: ' . $e->getMessage(), 'បញ្ហា')
-    //             ->flash();
-
-    //         return redirect()->back()->withInput();
-    //     }
-    // }
     public function store(Request $request, $params)
     {
         $validated = $request->validate([
@@ -1379,5 +1276,905 @@ class MaterialReleaseController extends Controller
     public function export(Request $request, $params)
     {
         return view('errors.404');
+    }
+
+    public function importPreview(Request $request, $params)
+    {
+        set_time_limit(120);
+
+        $validator = Validator::make($request->all(), [
+            'file'         => 'required|file|mimes:xlsx,xls|max:10240',
+            'cboProject'   => 'required|integer',
+            'agency'       => 'required|integer',
+            'date_release' => 'required|date',
+            'title'        => 'nullable|string|max:255',
+        ]);
+
+        if ($validator->fails()) {
+            return redirect()->route('materialRelease.index', $params)
+                ->withErrors($validator)->withInput();
+        }
+
+        $id       = decode_params($params);
+        $ministry = Ministry::where('id', $id)->firstOrFail();
+
+        $project = Projects::where('id', (int) $request->input('cboProject'))
+            ->where('ministry_id', $ministry->id)
+            ->firstOrFail();
+
+        $agency = Agency::where('id', (int) $request->input('agency'))
+            ->where('ministry_id', $ministry->id)
+            ->firstOrFail();
+
+        $file = $request->file('file');
+        if (!$file || !$file->isValid()) {
+            return redirect()->route('materialRelease.index', $params)
+                ->withErrors(['file' => 'Upload failed.'])->withInput();
+        }
+
+        $spreadsheet = IOFactory::load($file->getPathname());
+        $sheet       = $spreadsheet->getActiveSheet();
+        $highestRow  = $sheet->getHighestRow();
+
+        // Build merge lookup
+        $mergeOrigin = [];
+        foreach ($sheet->getMergeCells() as $range) {
+            if (preg_match('/^([A-Z]+)(\d+):([A-Z]+)(\d+)$/', $range, $m)) {
+                $startCol = Coordinate::columnIndexFromString($m[1]);
+                $startRow = (int) $m[2];
+                $endCol   = Coordinate::columnIndexFromString($m[3]);
+                $endRow   = (int) $m[4];
+                $origin   = $m[1] . $startRow;
+
+                for ($rr = $startRow; $rr <= $endRow; $rr++) {
+                    for ($cc = $startCol; $cc <= $endCol; $cc++) {
+                        $coord = Coordinate::stringFromColumnIndex($cc) . $rr;
+                        $mergeOrigin[$coord] = $origin;
+                    }
+                }
+            }
+        }
+
+        // 1. Extract Excel stock/release number (cells + drawing XML + text boxes)
+        $excelStockNo    = null;
+        $excelStockLabel = null;
+        $scannedHeader   = [];
+
+        $highestColumnIndex = Coordinate::columnIndexFromString($sheet->getHighestColumn());
+        $maxScanCol         = min($highestColumnIndex, 20);
+        $maxScanRow         = min($highestRow, 35);
+
+        $stockLabelPattern = '(លេខបញ្ចេញឃ្លាំង|លេខបញ្ចូលឃ្លាំង|លេខឃ្លាំង|ឃ្លាំង)';
+        $stockCodePattern  = '([០-៩0-9]+\s*[\/\-]\s*[០-៩0-9]+)';
+        $dateLikePattern   = '/[០-៩0-9]+\s*[\/\-]\s*[០-៩0-9]+\s*[\/\-]\s*[០-៩0-9]+/u';
+
+        $cleanHeaderCell = function ($rawVal): string {
+            if ($rawVal instanceof \PhpOffice\PhpSpreadsheet\RichText\RichText) {
+                $rawVal = $rawVal->getPlainText();
+            }
+            $str = preg_replace('/[\x{200B}-\x{200D}\x{FEFF}\x{00A0}]/u', '', (string) $rawVal);
+            return $this->normalizeHeaderText($str);
+        };
+
+        $fallbackStockNo = null;
+        $foundStockNo    = false;
+
+        for ($r = 1; $r <= $maxScanRow && !$foundStockNo; $r++) {
+            for ($c = 1; $c <= $maxScanCol; $c++) {
+                $colLetter = Coordinate::stringFromColumnIndex($c);
+                $coord     = "{$colLetter}{$r}";
+                $source    = $mergeOrigin[$coord] ?? $coord;
+                $val       = $cleanHeaderCell($sheet->getCell($source)->getCalculatedValue());
+
+                if ($val === '') {
+                    continue;
+                }
+
+                $scannedHeader[$coord] = $val;
+
+                if (preg_match("/{$stockLabelPattern}/u", $val, $m)) {
+                    $excelStockLabel = $m[1];
+
+                    if (preg_match("/{$stockLabelPattern}\s*[:៖\-–—]?\s*{$stockCodePattern}/u", $val, $dm)) {
+                        $excelStockNo = $this->normalizeOutlineText($dm[2]);
+                        $foundStockNo = true;
+                        break;
+                    }
+
+                    for ($nc = $c + 1; $nc <= min($c + 6, $maxScanCol); $nc++) {
+                        $nCoord  = Coordinate::stringFromColumnIndex($nc) . $r;
+                        $nSource = $mergeOrigin[$nCoord] ?? $nCoord;
+                        $nVal    = $cleanHeaderCell($sheet->getCell($nSource)->getCalculatedValue());
+                        if ($nVal !== '' && preg_match("/{$stockCodePattern}/u", $nVal, $nm)) {
+                            $excelStockNo = $this->normalizeOutlineText($nm[1]);
+                            $foundStockNo = true;
+                            break 2;
+                        }
+                    }
+                }
+
+                if (
+                    $fallbackStockNo === null
+                    && !preg_match($dateLikePattern, $val)
+                    && preg_match("/{$stockCodePattern}/u", $val, $fm)
+                ) {
+                    $fallbackStockNo = $this->normalizeOutlineText($fm[1]);
+                }
+            }
+        }
+
+        if ($excelStockNo === null && strtolower($file->getClientOriginalExtension()) === 'xlsx') {
+            $excelStockNo = $this->extractStockNumberFromDrawingXml(
+                $file->getPathname(),
+                $stockCodePattern,
+                $dateLikePattern
+            ) ?? $this->extractStockNumberFromTextBoxes(
+                $file->getPathname(),
+                $stockLabelPattern,
+                $stockCodePattern,
+                $dateLikePattern
+            );
+        }
+
+        if ($excelStockNo === null && $fallbackStockNo !== null) {
+            $excelStockNo = $fallbackStockNo;
+        }
+
+        $projectStockNorm = $this->normalizeDigitsAndText((string) ($project->stock_number ?? ''));
+        $excelStockNorm   = $excelStockNo !== null ? $this->normalizeDigitsAndText($excelStockNo) : '';
+
+        if ($projectStockNorm === '') {
+            return redirect()->route('materialRelease.index', $params)
+                ->withErrors(['cboProject' => 'គម្រោងដែលបានជ្រើសរើសមិនមានលេខបញ្ចូលឃ្លាំង (stock_number) ទេ។'])
+                ->withInput();
+        }
+
+        if ($excelStockNorm === '' || $excelStockNorm !== $projectStockNorm) {
+            Log::warning('Release Excel stock number mismatch', [
+                'project_stock_number' => $project->stock_number,
+                'excel_stock_no'       => $excelStockNo,
+                'scanned_header'       => $scannedHeader,
+            ]);
+
+            $label          = $excelStockLabel ?? 'លេខឃ្លាំង';
+            $excelDisplay   = ($excelStockNo !== null && $excelStockNo !== '') ? $excelStockNo : 'មិនឃើញ';
+            $projectDisplay = (string) ($project->stock_number ?? '');
+
+            return redirect()->route('materialRelease.index', $params)
+                ->withErrors([
+                    'file' => "{$label} មិនត្រូវគ្នា (Excel: '{$excelDisplay}' ≠ Project: '{$projectDisplay}')",
+                ])
+                ->withInput();
+        }
+
+        // 2. Scope entries & releases to matching stock_number via Projects
+        $relatedProjectIds = Projects::where('ministry_id', $ministry->id)
+            ->whereNull('deleted_at')
+            ->get()
+            ->filter(fn($p) => $this->normalizeDigitsAndText((string) ($p->stock_number ?? '')) === $projectStockNorm)
+            ->pluck('id')
+            ->all();
+
+        $entries = MaterialEntry::where('ministry_id', $ministry->id)
+            ->whereIn('project_id', $relatedProjectIds)
+            ->whereNull('deleted_at')
+            ->orderBy('id')
+            ->get();
+
+        if ($entries->isEmpty()) {
+            $entries = MaterialEntry::where('ministry_id', $ministry->id)
+                ->where('project_id', $project->id)
+                ->whereNull('deleted_at')
+                ->orderBy('id')
+                ->get();
+        }
+
+        $entriesByName = $entries->groupBy(fn($e) => $this->normalizeProductNameKey($e->p_name));
+
+        $releasedRows = MaterialRelease::where('ministry_id', $ministry->id)
+            ->whereIn('project_id', $relatedProjectIds)
+            ->select('material_entry_id', 'p_name', 'quantity_request')
+            ->get();
+
+        $releasedByEntryId = [];
+        foreach ($releasedRows as $rel) {
+            if (!empty($rel->material_entry_id)) {
+                $eid = (int) $rel->material_entry_id;
+                $releasedByEntryId[$eid] = ($releasedByEntryId[$eid] ?? 0.0) + (float) $rel->quantity_request;
+            }
+        }
+
+        // 3. Locate table header row
+        $startRow = 18;
+        for ($r = 1; $r <= min(60, $highestRow); $r++) {
+            $aVal = trim((string) $sheet->getCell("A{$r}")->getCalculatedValue());
+            $bVal = trim((string) $sheet->getCell("B{$r}")->getCalculatedValue());
+            if (str_contains($aVal, 'ល.រ') || str_contains($bVal, 'រាយមុខទំនិញ')) {
+                $startRow = $r + 2;
+                break;
+            }
+        }
+
+        $mergedHeaderRows = [];
+        foreach ($sheet->getMergeCells() as $range) {
+            if (preg_match('/^([A-Z]+)(\d+):([A-Z]+)(\d+)$/', $range, $m) && $m[1] === $m[2]) {
+                $mergedHeaderRows[(int) $m[1]] = true;
+            }
+        }
+
+        $previewRows       = [];
+        $importErrors      = [];
+        $batchRequestedMap = [];
+
+        for ($r = $startRow; $r <= $highestRow; $r++) {
+            $colA = $this->normalizeHeaderText($sheet->getCell("A{$r}")->getCalculatedValue());
+            $colB = $this->normalizeHeaderText($sheet->getCell("B{$r}")->getCalculatedValue());
+
+            if ($colB === '' || str_contains($colA, 'សរុប') || str_contains($colB, 'សរុប')) {
+                continue;
+            }
+
+            $colBNormDigits = $this->normalizeDigitsAndText($colB);
+            if ($colA === '' && preg_match('/^\d+$/', $colBNormDigits)) {
+                continue;
+            }
+
+            $unitName  = trim((string) $sheet->getCell("C{$r}")->getCalculatedValue());
+            $qtyRaw    = $sheet->getCell("D{$r}")->getCalculatedValue();
+            $priceRaw  = $sheet->getCell("E{$r}")->getCalculatedValue();
+            $qtyTrim   = $qtyRaw === null ? '' : trim((string) $qtyRaw);
+            $priceTrim = $priceRaw === null ? '' : trim((string) $priceRaw);
+
+            if (isset($mergedHeaderRows[$r]) || ($unitName === '' && $qtyTrim === '' && $priceTrim === '')) {
+                continue;
+            }
+
+            $qtyClean   = str_replace(',', '', $qtyTrim);
+            $priceClean = str_replace(',', '', $priceTrim);
+            $qty        = ($qtyClean !== '' && is_numeric($qtyClean)) ? (float) $qtyClean : -1.0;
+            $price      = ($priceClean !== '' && is_numeric($priceClean)) ? (float) $priceClean : 0.0;
+
+            $nameKey    = $this->normalizeProductNameKey($colB);
+            $candidates = $entriesByName->get($nameKey, collect());
+
+            if ($candidates->isEmpty()) {
+                $candidates = $this->findFallbackEntries($entries, $colB);
+            }
+
+            // Prefer exact remaining == $qty, then remaining >= $qty, then highest remaining
+            $entry = $candidates
+                ->sort(function ($a, $b) use ($qty, $releasedByEntryId, $batchRequestedMap) {
+                    $remA = (float) $a->qty - (float) ($releasedByEntryId[$a->id] ?? 0.0) - (float) ($batchRequestedMap[$a->id] ?? 0.0);
+                    $remB = (float) $b->qty - (float) ($releasedByEntryId[$b->id] ?? 0.0) - (float) ($batchRequestedMap[$b->id] ?? 0.0);
+
+                    $tierA = ($qty > 0 && abs($remA - $qty) < 1e-6) ? 0 : (($qty > 0 && $remA >= $qty) ? 1 : 2);
+                    $tierB = ($qty > 0 && abs($remB - $qty) < 1e-6) ? 0 : (($qty > 0 && $remB >= $qty) ? 1 : 2);
+
+                    if ($tierA !== $tierB) {
+                        return $tierA <=> $tierB;
+                    }
+
+                    return $remB <=> $remA;
+                })
+                ->first();
+
+            $rowError  = null;
+            $remaining = 0.0;
+
+            if (!$entry) {
+                $rowError = "រកមិនឃើញសម្ភារៈ '{$colB}' ក្នុងលេខបញ្ចូលឃ្លាំង '{$project->stock_number}'";
+                Log::info('Release import unmatched item', [
+                    'row'          => $r,
+                    'raw_name'     => $colB,
+                    'norm_key'     => $nameKey,
+                    'stock_number' => $project->stock_number,
+                ]);
+                $importErrors[] = "Row {$r}: {$rowError}";
+            } elseif ($qty <= 0 || $price < 0) {
+                $rowError = 'ចំនួន ឬតម្លៃមិនត្រឹមត្រូវ';
+                $importErrors[] = "Row {$r}: {$rowError}";
+            } else {
+                // Per-entry total & remaining (not summed across duplicate rows)
+                $entryStockQty   = (float) $entry->qty;
+                $alreadyReleased = (float) ($releasedByEntryId[$entry->id] ?? 0.0);
+                $batchPrev       = (float) ($batchRequestedMap[$entry->id] ?? 0.0);
+                $remaining       = $entryStockQty - $alreadyReleased - $batchPrev;
+
+                $batchRequestedMap[$entry->id] = $batchPrev + $qty;
+            }
+
+            $resolvedPrice = $entry ? (float) $entry->price : $price;
+            $safeQty       = max(0.0, $qty);
+
+            $previewRows[] = [
+                'excel_row'         => $r,
+                'material_entry_id' => $entry?->id,
+                'project_id'        => $entry?->project_id ?? $project->id,
+                'stock_number'      => $project->stock_number,
+                'p_name'            => $entry?->p_name ?? $colB,
+                'excel_p_name'      => $colB,
+                'unit'              => $unitName !== '' ? $unitName : ($entry?->unit ?? ''),
+                'stock_qty'         => $entry ? (float) $entry->qty : 0.0,
+                'remaining_qty'     => $remaining,
+                'quantity_request'  => $safeQty,
+                'price'             => $resolvedPrice,
+                'total_price'       => $safeQty * $resolvedPrice,
+                'source'            => $this->nullIfBlank($sheet->getCell("G{$r}")->getCalculatedValue()) ?? $entry?->source,
+                'p_year'            => $this->nullIfBlank($sheet->getCell("H{$r}")->getCalculatedValue()) ?? ($entry?->p_year ?? ''),
+                'error'             => $rowError,
+            ];
+        }
+
+        $dateRelease = Carbon::parse($request->input('date_release'))->format('Y-m-d');
+        $title       = (string) $request->input('title', '');
+        $sessionKey  = 'material_release_import_preview_' . $ministry->id . '_' . auth()->id();
+
+        session([$sessionKey => [
+            'project_id'        => $project->id,
+            'stock_number'      => $project->stock_number,
+            'stock_number_norm' => $projectStockNorm,
+            'agency_id'         => $agency->id,
+            'date_release'      => $dateRelease,
+            'title'             => $title,
+            'rows'              => $previewRows,
+        ]]);
+
+        return view('material::materialRelease.import_preview', [
+            'params'           => $params,
+            'ministry'         => $ministry,
+            'project'          => $project,
+            'agency'           => $agency,
+            'agencyId'         => $agency->id,
+            'dateRelease'      => $dateRelease,
+            'title'            => $title,
+            'previewRows'      => $previewRows,
+            'importErrors'     => $importErrors,
+            'availableEntries' => $entries,
+        ]);
+    }
+
+    public function importConfirm(Request $request, $params)
+    {
+        set_time_limit(120);
+
+        $id       = decode_params($params);
+        $ministry = Ministry::where('id', $id)->firstOrFail();
+
+        $sessionKey  = 'material_release_import_preview_' . $ministry->id . '_' . auth()->id();
+        $sessionData = session($sessionKey, []);
+        $rows        = $sessionData['rows'] ?? [];
+
+        if (empty($rows)) {
+            flash()->translate('en')->option('timeout', 2500)
+                ->error('No preview data found. Please upload again.', 'បញ្ហា')->flash();
+            return redirect()->route('materialRelease.index', $params);
+        }
+
+        $validated = $request->validate([
+            'rows'                     => ['nullable', 'array'],
+            'rows.*.selected'          => ['nullable'],
+            'rows.*.material_entry_id' => ['nullable', 'integer'],
+            'rows.*.quantity_request'  => ['nullable', 'numeric', 'min:0'],
+        ]);
+
+        $overrides    = $validated['rows'] ?? $request->input('rows', []);
+        $hasOverrides = is_array($overrides) && !empty($overrides);
+
+        DB::beginTransaction();
+
+        try {
+            $project = Projects::where('id', (int) ($sessionData['project_id'] ?? 0))
+                ->where('ministry_id', $ministry->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $expectedStockNorm = (string) ($sessionData['stock_number_norm']
+                ?? $this->normalizeDigitsAndText((string) ($sessionData['stock_number'] ?? '')));
+            $actualStockNorm   = $this->normalizeDigitsAndText((string) ($project->stock_number ?? ''));
+
+            if ($expectedStockNorm === '' || $actualStockNorm !== $expectedStockNorm) {
+                throw new \Exception("Stock number mismatch on confirm (Expected: '{$sessionData['stock_number']}' ≠ Project: '{$project->stock_number}')");
+            }
+
+            $relatedProjectIds = Projects::where('ministry_id', $ministry->id)
+                ->whereNull('deleted_at')
+                ->get()
+                ->filter(fn($p) => $this->normalizeDigitsAndText((string) ($p->stock_number ?? '')) === $expectedStockNorm)
+                ->pluck('id')
+                ->all();
+
+            $entries = MaterialEntry::where('ministry_id', $ministry->id)
+                ->whereIn('project_id', $relatedProjectIds)
+                ->whereNull('deleted_at')
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
+
+            $entriesById   = $entries->keyBy('id');
+            $entriesByName = $entries->groupBy(fn($e) => $this->normalizeProductNameKey($e->p_name));
+
+            $releasedRows = MaterialRelease::where('ministry_id', $ministry->id)
+                ->whereIn('project_id', $relatedProjectIds)
+                ->select('material_entry_id', 'p_name', 'quantity_request')
+                ->get();
+
+            $alreadyReleasedByKey     = [];
+            $alreadyReleasedByEntryId = [];
+
+            foreach ($releasedRows as $rel) {
+                $qtyRel = (float) $rel->quantity_request;
+                $k      = $this->normalizeProductNameKey($rel->p_name);
+                $alreadyReleasedByKey[$k] = ($alreadyReleasedByKey[$k] ?? 0.0) + $qtyRel;
+
+                if (!empty($rel->material_entry_id)) {
+                    $eid = (int) $rel->material_entry_id;
+                    $alreadyReleasedByEntryId[$eid] = ($alreadyReleasedByEntryId[$eid] ?? 0.0) + $qtyRel;
+                }
+            }
+
+            $touchedEntries       = [];
+            $batchReleasedByEntry = [];
+            $saved                = 0;
+
+            foreach ($rows as $i => $row) {
+                $override = $overrides[$i] ?? null;
+
+                if ($hasOverrides && empty($override['selected'])) {
+                    continue;
+                }
+
+                if (!empty($row['stock_number'])) {
+                    $rowStockNorm = $this->normalizeDigitsAndText((string) $row['stock_number']);
+                    if ($rowStockNorm !== $expectedStockNorm) {
+                        throw new \Exception("Row {$row['excel_row']}: stock_number does not match '{$project->stock_number}'.");
+                    }
+                }
+
+                $qty = (isset($override['quantity_request']) && $override['quantity_request'] !== '' && is_numeric($override['quantity_request']))
+                    ? (float) $override['quantity_request']
+                    : (float) ($row['quantity_request'] ?? 0);
+
+                if ($qty <= 0) {
+                    continue;
+                }
+
+                $hasManualOverride = !empty($override['material_entry_id']);
+                $requestedEntryId  = $hasManualOverride
+                    ? (int) $override['material_entry_id']
+                    : (int) ($row['material_entry_id'] ?? 0);
+
+                // Build allocation slices: [entry, sliceQty]
+                $allocations = [];
+
+                if ($hasManualOverride) {
+                    $entry = $entriesById->get($requestedEntryId);
+                    if (!$entry) {
+                        throw new \Exception("មិនអាចរកឃើញសម្ភារៈ '{$row['p_name']}' ក្នុងលេខបញ្ចូលឃ្លាំង '{$project->stock_number}' ទេ!");
+                    }
+                    $allocations[] = [$entry, $qty];
+                } else {
+                    $nameKey    = $this->normalizeProductNameKey($row['p_name'] ?? ($row['excel_p_name'] ?? ''));
+                    $candidates = $entriesByName->get($nameKey, collect());
+
+                    if ($candidates->isEmpty() && !empty($row['excel_p_name'])) {
+                        $candidates = $this->findFallbackEntries($entries, (string) $row['excel_p_name']);
+                    }
+
+                    if ($candidates->isEmpty() && $requestedEntryId > 0 && $entriesById->has($requestedEntryId)) {
+                        $candidates = collect([$entriesById->get($requestedEntryId)]);
+                    }
+
+                    if ($candidates->isEmpty()) {
+                        throw new \Exception("មិនអាចរកឃើញសម្ភារៈ '{$row['p_name']}' ក្នុងលេខបញ្ចូលឃ្លាំង '{$project->stock_number}' ទេ!");
+                    }
+
+                    $remainingCalc = fn($cand) => (float) $cand->qty
+                        - (float) ($alreadyReleasedByEntryId[$cand->id] ?? 0.0)
+                        - (float) ($batchReleasedByEntry[$cand->id] ?? 0.0);
+
+                    // 1. Exact remaining-stock match first
+                    $exact = $candidates->first(fn($cand) => abs($remainingCalc($cand) - $qty) < 1e-6);
+                    if ($exact) {
+                        $allocations[] = [$exact, $qty];
+                    } else {
+                        // 2. Single entry that can cover the full request
+                        $singleCover = $candidates
+                            ->filter(fn($cand) => $remainingCalc($cand) + 1e-6 >= $qty)
+                            ->sortBy(fn($cand) => $remainingCalc($cand))
+                            ->first();
+
+                        if ($singleCover) {
+                            $allocations[] = [$singleCover, $qty];
+                        } else {
+                            // 3. Split across candidates in remaining-stock descending order
+                            $ordered = $candidates->sortByDesc(fn($cand) => $remainingCalc($cand))->values();
+                            $left    = $qty;
+
+                            foreach ($ordered as $cand) {
+                                if ($left <= 1e-6) {
+                                    break;
+                                }
+                                $avail = max(0.0, $remainingCalc($cand));
+                                if ($avail <= 1e-6) {
+                                    continue;
+                                }
+                                $take = min($avail, $left);
+                                $allocations[] = [$cand, $take];
+                                $left -= $take;
+                            }
+
+                            if ($left > 1e-6) {
+                                $fallbackEntry = $ordered->first();
+                                $allocations[] = [$fallbackEntry, $left];
+                            }
+                        }
+                    }
+                }
+
+                foreach ($allocations as [$entry, $sliceQty]) {
+                    $stockQty        = (float) $entry->qty;
+                    $alreadyReleased = (float) ($alreadyReleasedByEntryId[$entry->id] ?? 0.0);
+                    $batchReleased   = (float) ($batchReleasedByEntry[$entry->id] ?? 0.0);
+                    $remaining       = $stockQty - $alreadyReleased - $batchReleased;
+
+                    if ($sliceQty > $remaining + 1e-6) {
+                        Log::warning('Material release import exceeded remaining stock (allowed)', [
+                            'entry_id'         => $entry->id,
+                            'p_name'           => $entry->p_name,
+                            'stock_qty'        => $stockQty,
+                            'already_released' => $alreadyReleased,
+                            'batch_released'   => $batchReleased,
+                            'remaining'        => $remaining,
+                            'requested_qty'    => $sliceQty,
+                        ]);
+                    }
+
+                    $price = (float) $entry->price;
+
+                    MaterialRelease::create([
+                        'ministry_id'       => $ministry->id,
+                        'project_id'        => $entry->project_id,
+                        'material_entry_id' => $entry->id,
+                        'project_sub_id'    => $entry->project_sub_id ?? 0,
+                        'detail'            => $entry->detail,
+                        'agency_id'         => (int) $sessionData['agency_id'],
+                        'p_name'            => $entry->p_name,
+                        'p_year'            => $this->nullIfBlank($row['p_year'] ?? null) ?? ($entry->p_year ?? ''),
+                        'title'             => $sessionData['title'] ?? '',
+                        'unit'              => $this->nullIfBlank($row['unit'] ?? null) ?? $entry->unit,
+                        'quantity_total'    => $stockQty,
+                        'quantity_request'  => $sliceQty,
+                        'price'             => $price,
+                        'total_price'       => $sliceQty * $price,
+                        'source'            => $this->nullIfBlank($row['source'] ?? null) ?? $entry->source,
+                        'refer'             => $project->refer ?? null,
+                        'date_release'      => $sessionData['date_release'],
+                    ]);
+
+                    $batchReleasedByEntry[$entry->id]     = $batchReleased + $sliceQty;
+                    $alreadyReleasedByEntryId[$entry->id] = $alreadyReleased + $sliceQty;
+
+                    $nameKey = $this->normalizeProductNameKey($entry->p_name);
+                    $alreadyReleasedByKey[$nameKey] = ($alreadyReleasedByKey[$nameKey] ?? 0.0) + $sliceQty;
+
+                    $touchedEntries[$entry->id] = $entry;
+                    $saved++;
+                }
+            }
+
+            if ($saved === 0) {
+                throw new \Exception('គ្មានជួរណាមួយត្រូវបានជ្រើសរើស ឬត្រឹមត្រូវសម្រាប់រក្សាទុកទេ។');
+            }
+
+            $touchedLedgerKeys = [];
+            $ledgerWarnings    = 0;
+
+            foreach ($touchedEntries as $entry) {
+                $ledgerKey = $entry->project_id . '|' . $this->normalizeProductNameKey($entry->p_name);
+                if (isset($touchedLedgerKeys[$ledgerKey])) {
+                    continue;
+                }
+                $touchedLedgerKeys[$ledgerKey] = true;
+
+                try {
+                    $this->recalculateLedger($ministry->id, $entry->project_id, $entry->p_name);
+                } catch (\Throwable $ledgerEx) {
+                    $ledgerWarnings++;
+                    Log::warning('recalculateLedger failed during release import (allowed)', [
+                        'ministry_id'  => $ministry->id,
+                        'project_id'   => $entry->project_id,
+                        'entry_id'     => $entry->id,
+                        'p_name'       => $entry->p_name,
+                        'stock_number' => $project->stock_number,
+                        'error'        => $ledgerEx->getMessage(),
+                    ]);
+                }
+            }
+
+            DB::commit();
+            session()->forget($sessionKey);
+
+            $msg = "Imported {$saved} release items.";
+            if ($ledgerWarnings > 0) {
+                $msg .= " ({$ledgerWarnings} ledger warning(s) logged — check laravel.log)";
+            }
+
+            flash()->translate('en')->option('timeout', 3000)
+                ->success('success_msg', $msg)->flash();
+
+            return redirect()->route('materialRelease.index', $params);
+        } catch (\Throwable $e) {
+            DB::rollBack();
+            Log::error('Material Release Import Confirm Error: ' . $e->getMessage(), [
+                'trace' => $e->getTraceAsString(),
+            ]);
+
+            flash()->translate('en')->option('timeout', 4000)
+                ->error('បញ្ហាក្នុងការរក្សាទុក: ' . $e->getMessage(), 'បញ្ហា')->flash();
+
+            if (\Illuminate\Support\Facades\Route::has('materialRelease.importPreview')) {
+                return redirect()->route('materialRelease.importPreview', $params)->withInput();
+            }
+
+            return redirect()->route('materialRelease.index', $params);
+        }
+    }
+    private function extractStockNumberFromDrawingXml(string $filePath, string $stockCodePattern, string $dateLikePattern): ?string
+    {
+        if (!class_exists(\ZipArchive::class)) {
+            return null;
+        }
+
+        $zip = new \ZipArchive();
+        if ($zip->open($filePath) !== true) {
+            return null;
+        }
+
+        try {
+            $drawingFiles = [];
+            for ($i = 0; $i < $zip->numFiles; $i++) {
+                $name = $zip->getNameIndex($i);
+                if (preg_match('#^xl/drawings/drawing\d+\.xml$#i', $name)) {
+                    $drawingFiles[] = $name;
+                }
+            }
+            sort($drawingFiles);
+
+            foreach ($drawingFiles as $name) {
+                $xmlContent = $zip->getFromName($name);
+                if ($xmlContent === false || $xmlContent === '') {
+                    continue;
+                }
+
+                $dom = new \DOMDocument();
+                $prevUseErrors = libxml_use_internal_errors(true);
+                $loaded = $dom->loadXML($xmlContent);
+                libxml_clear_errors();
+                libxml_use_internal_errors($prevUseErrors);
+
+                if (!$loaded) {
+                    continue;
+                }
+
+                $xpath = new \DOMXPath($dom);
+                $xpath->registerNamespace('a', 'http://schemas.openxmlformats.org/drawingml/2006/main');
+
+                $paragraphs = $xpath->query('//a:p');
+                $candidates = [];
+
+                if ($paragraphs !== false) {
+                    foreach ($paragraphs as $p) {
+                        $runs = $xpath->query('.//a:t', $p);
+                        if ($runs === false || $runs->length === 0) {
+                            continue;
+                        }
+
+                        $line = '';
+                        foreach ($runs as $t) {
+                            $line .= $t->nodeValue;
+                        }
+
+                        $clean = preg_replace('/[\x{200B}-\x{200D}\x{FEFF}\x{00A0}]/u', '', $line);
+                        $clean = $this->normalizeHeaderText($clean);
+                        if ($clean === '') {
+                            continue;
+                        }
+
+                        if (
+                            preg_match('/(លេខបញ្ចេញឃ្លាំង|លេខបញ្ចូលឃ្លាំង|លេខឃ្លាំង|ឃ្លាំង)/u', $clean)
+                            && preg_match("/{$stockCodePattern}/u", $clean, $m)
+                        ) {
+                            return $this->normalizeOutlineText($m[1]);
+                        }
+
+                        if (!preg_match($dateLikePattern, $clean) && preg_match("/{$stockCodePattern}/u", $clean, $m)) {
+                            $candidates[] = $this->normalizeOutlineText($m[1]);
+                        }
+                    }
+                }
+
+                if (!empty($candidates)) {
+                    return $candidates[0];
+                }
+            }
+        } finally {
+            $zip->close();
+        }
+
+        return null;
+    }
+
+    private function extractStockNumberFromTextBoxes(
+        string $filePath,
+        string $stockLabelPattern,
+        string $stockCodePattern,
+        string $dateLikePattern
+    ): ?string {
+        if (!class_exists(\ZipArchive::class)) {
+            return null;
+        }
+
+        $zip = new \ZipArchive();
+        if ($zip->open($filePath) !== true) {
+            return null;
+        }
+
+        $texts = [];
+        for ($i = 0; $i < $zip->numFiles; $i++) {
+            $name = $zip->getNameIndex($i);
+            if (!preg_match('#^xl/(drawings/drawing\d+\.xml|vmlDrawing\d+\.vml)$#i', $name)) {
+                continue;
+            }
+
+            $xml = $zip->getFromIndex($i);
+            if ($xml === false || $xml === '') {
+                continue;
+            }
+
+            if (preg_match_all('/<a:t[^>]*>(.*?)<\/a:t>/us', $xml, $matches)) {
+                foreach ($matches[1] as $raw) {
+                    $clean = trim(html_entity_decode(strip_tags($raw), ENT_QUOTES | ENT_XML1, 'UTF-8'));
+                    if ($clean !== '') {
+                        $texts[] = $clean;
+                    }
+                }
+            }
+
+            if (preg_match_all('/<(?:v:textbox|txBox)[^>]*>(.*?)<\/(?:v:textbox|txBox)>/us', $xml, $vMatches)) {
+                foreach ($vMatches[1] as $raw) {
+                    $clean = trim(html_entity_decode(strip_tags($raw), ENT_QUOTES | ENT_XML1, 'UTF-8'));
+                    if ($clean !== '') {
+                        $texts[] = $clean;
+                    }
+                }
+            }
+        }
+        $zip->close();
+
+        $joined = implode(' ', $texts);
+        $joined = $this->normalizeHeaderText($joined);
+        if ($joined === '') {
+            return null;
+        }
+
+        if (preg_match("/{$stockLabelPattern}\s*[:៖\-–—]?\s*{$stockCodePattern}/u", $joined, $m)) {
+            return $this->normalizeOutlineText($m[2]);
+        }
+
+        if (preg_match_all("/{$stockCodePattern}/u", $joined, $all)) {
+            foreach ($all[1] as $candidate) {
+                if (!preg_match($dateLikePattern, $candidate)) {
+                    return $this->normalizeOutlineText($candidate);
+                }
+            }
+        }
+
+        return null;
+    }
+
+
+
+    private function nullIfBlank($value): ?string
+    {
+        if ($value === null) {
+            return null;
+        }
+
+        $trimmed = $this->normalizeHeaderText($value);
+        if ($trimmed === '' || str_starts_with($trimmed, '#')) {
+            return null;
+        }
+
+        return $trimmed;
+    }
+
+    private function normalizeHeaderText($value): string
+    {
+        if ($value === null) {
+            return '';
+        }
+
+        if ($value instanceof \PhpOffice\PhpSpreadsheet\RichText\RichText) {
+            $value = $value->getPlainText();
+        }
+
+        $text = (string) $value;
+        $text = str_replace(["\r\n", "\r", "\n", "\xC2\xA0"], ' ', $text);
+        $text = preg_replace('/[\x{200B}-\x{200D}\x{FEFF}]/u', '', $text) ?? $text;
+        $text = preg_replace('/\s+/u', ' ', $text) ?? $text;
+
+        return trim($text);
+    }
+
+    private function normalizeOutlineText($value): string
+    {
+        $text = $this->normalizeHeaderText($value);
+        $text = preg_replace('/\s*([.:៖])\s*/u', '$1', $text) ?? $text;
+
+        return trim($text);
+    }
+
+    private function normalizeDigitsAndText(string $value): string
+    {
+        $khmerToAscii = [
+            '០' => '0',
+            '១' => '1',
+            '២' => '2',
+            '៣' => '3',
+            '៤' => '4',
+            '៥' => '5',
+            '៦' => '6',
+            '៧' => '7',
+            '៨' => '8',
+            '៩' => '9',
+        ];
+
+        $normalized = strtr($value, $khmerToAscii);
+        $normalized = $this->normalizeOutlineText($normalized);
+        $normalized = preg_replace('/\s*\/\s*/u', '/', $normalized) ?? $normalized;
+
+        return mb_strtolower(trim($normalized), 'UTF-8');
+    }
+    private function normalizeProductNameKey($value): string
+    {
+        if ($value instanceof \PhpOffice\PhpSpreadsheet\RichText\RichText) {
+            $value = $value->getPlainText();
+        }
+
+        $text = $this->normalizeDigitsAndText((string) $value);
+        $text = preg_replace('/[×✕✖]/u', 'x', $text) ?? $text;
+        $text = preg_replace('/(\d)\s*[xX]\s*(\d)/u', '$1x$2', $text) ?? $text;
+        $text = preg_replace('/\s*\/\s*/u', '/', $text) ?? $text;
+        $text = preg_replace('/[\(\[\{]\s*/u', ' (', $text) ?? $text;
+        $text = preg_replace('/\s*[\)\]\}]/u', ') ', $text) ?? $text;
+        $text = preg_replace('/\s+/u', ' ', $text) ?? $text;
+
+        return trim($text);
+    }
+
+    private function findFallbackEntries($entries, string $rawName)
+    {
+        $needle = preg_replace('/[^\p{L}\p{N}]+/u', ' ', $this->normalizeProductNameKey($rawName));
+        $needle = trim((string) $needle);
+        if ($needle === '') {
+            return collect();
+        }
+
+        $scored = [];
+        foreach ($entries as $entry) {
+            $haystack = preg_replace('/[^\p{L}\p{N}]+/u', ' ', $this->normalizeProductNameKey($entry->p_name));
+            $haystack = trim((string) $haystack);
+            if ($haystack === '') {
+                continue;
+            }
+
+            similar_text($needle, $haystack, $pct);
+            if ($pct >= 88.0) {
+                $scored[] = ['pct' => $pct, 'entry' => $entry];
+            }
+        }
+
+        usort($scored, fn($a, $b) => $b['pct'] <=> $a['pct']);
+        return collect(array_map(fn($item) => $item['entry'], array_slice($scored, 0, 3)));
     }
 }

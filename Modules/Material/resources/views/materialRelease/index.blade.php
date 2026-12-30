@@ -157,23 +157,98 @@
             </div>
         </div>
     </div>
+    @if ($errors->any())
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <ul class="mb-0">
+                @foreach ($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    @endif
+
     <div class="row">
         <div class="col-12">
             <div class="card">
                 <div class="card-body">
+                    <div class="d-flex flex-wrap gap-2 mb-4">
+                        @if (hasPermission('materialRelease.create'))
+                            <a class="btn btn-light waves-effect waves-light"
+                                href="{{ route('materialRelease.create', $params) }}">
+                                <i class="bx bx-plus me-1"></i> {{ __('buttons.create') }}
+                            </a>
+
+                            <button type="button" class="btn btn-warning d-flex align-items-center px-3"
+                                data-bs-toggle="modal" data-bs-target="#importReleaseModal">
+                                <i class="bx bx-upload me-1"></i> Import Excel
+                            </button>
+                        @endif
+                    </div>
+
                     @if (hasPermission('materialRelease.create'))
-                        <div class="col-sm">
-                            <div class="mb-4">
-                                <a class="btn btn-light waves-effect waves-light"
-                                    href="{{ route('materialRelease.create', $params) }}">
-                                    <i class="bx bx-plus me-1"></i> {{ __('buttons.create') }}
-                                </a>
+                        <div class="modal fade" id="importReleaseModal" tabindex="-1" aria-hidden="true">
+                            <div class="modal-dialog">
+                                <form class="modal-content" method="POST" enctype="multipart/form-data"
+                                    action="{{ route('materialRelease.importPreview', $params) }}">
+                                    @csrf
+                                    <div class="modal-header">
+                                        <h5 class="modal-title">បញ្ចេញសម្ភារៈ (Excel)</h5>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                    </div>
+                                    <div class="modal-body">
+                                        <div class="mb-3">
+                                            <label class="form-label">{{ __('forms.project') }}</label>
+                                            <select name="cboProject" id="cboProject" class="form-control" required>
+                                                <option value="">{{ __('forms.search...') }}</option>
+                                                @foreach ($project as $item)
+                                                    <option value="{{ $item->id }}"
+                                                        {{ old('cboProject') == $item->id ? 'selected' : '' }}>
+                                                        {{ $item->stock_number }} - {{ $item->stock_name }}
+                                                    </option>
+                                                @endforeach
+                                            </select>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label class="form-label">{{ __('forms.agency') }}</label>
+                                            <select name="agency" id="cboAgency" class="form-control" required>
+                                                <option value="">{{ __('forms.search...') }}</option>
+                                                @foreach ($agency as $ag)
+                                                    <option value="{{ $ag->id }}"
+                                                        {{ old('agency') == $ag->id ? 'selected' : '' }}>
+                                                        {{ $ag->name }}
+                                                    </option>
+                                                @endforeach
+                                            </select>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label class="form-label">{{ __('forms.date') }}</label>
+                                            <input type="date" name="date_release" class="form-control"
+                                                value="{{ old('date_release', date('Y-m-d')) }}" required>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label class="form-label">ចំណងជើង (optional)</label>
+                                            <input type="text" name="title" class="form-control"
+                                                value="{{ old('title') }}">
+                                        </div>
+                                        <div class="mb-3">
+                                            <label class="form-label">Excel File (.xlsx, .xls)</label>
+                                            <input type="file" name="file" class="form-control"
+                                                accept=".xlsx,.xls" required>
+                                        </div>
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button type="button" class="btn btn-secondary"
+                                            data-bs-dismiss="modal">Cancel</button>
+                                        <button type="submit" class="btn btn-primary">Preview Import</button>
+                                    </div>
+                                </form>
                             </div>
                         </div>
                     @endif
 
                     <div class="table-responsive">
-                        {!! $dataTable->table(['class' => 'table table-bordered dt-responsive  nowrap w-100']) !!}
+                        {!! $dataTable->table(['class' => 'table table-bordered dt-responsive nowrap w-100']) !!}
                     </div>
                 </div>
             </div>
@@ -234,7 +309,26 @@
                 shouldSort: false,
             });
         });
-
+        document.addEventListener('DOMContentLoaded', function() {
+            const project = document.getElementById('cboProject');
+            const projectChoices = new Choices(project, {
+                searchEnabled: true,
+                itemSelectText: '',
+                placeholderValue: 'ជ្រើសរើស',
+                searchPlaceholderValue: 'ស្វែងរក...',
+                shouldSort: false,
+            });
+        });
+        document.addEventListener('DOMContentLoaded', function() {
+            const agency = document.getElementById('cboAgency');
+            const agencyChoices = new Choices(agency, {
+                searchEnabled: true,
+                itemSelectText: '',
+                placeholderValue: 'ជ្រើសរើស',
+                searchPlaceholderValue: 'ស្វែងរក...',
+                shouldSort: false,
+            });
+        });
         document.addEventListener('DOMContentLoaded', function() {
             const companyName = document.getElementById('companyName');
             const companyNameChoices = new Choices(companyName, {
