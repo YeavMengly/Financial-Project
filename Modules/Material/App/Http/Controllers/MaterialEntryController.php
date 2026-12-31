@@ -395,6 +395,10 @@ class MaterialEntryController extends Controller
             'program_sub_id' => 'nullable',
             'cluster_id'     => 'nullable',
             'account_sub_id' => 'nullable',
+            'item_id'        => 'nullable|array',
+            'item_id.*'      => 'nullable|integer',
+            'deleted_ids'    => 'nullable|array',
+            'deleted_ids.*'  => 'nullable|integer',
             'p_name'         => 'required|array|min:1',
             'p_name.*'       => 'required|string|max:1000',
             'unit'           => 'required|array|min:1',
@@ -439,12 +443,14 @@ class MaterialEntryController extends Controller
                 ?? $this->nullIfBlank($module->account_sub_id)
                 ?? $this->nullIfBlank($project->account_sub_id);
 
-            $names      = $request->input('p_name', []);
-            $units      = $request->input('unit', []);
-            $quantities = $request->input('quantity', []);
-            $prices     = $request->input('price', []);
-            $sources    = $request->input('source', []);
-            $pYears     = $request->input('p_year', []);
+            // Normalize submitted arrays to contiguous 0..N-1 indices
+            $itemIds    = array_values($request->input('item_id', []));
+            $names      = array_values($request->input('p_name', []));
+            $units      = array_values($request->input('unit', []));
+            $quantities = array_values($request->input('quantity', []));
+            $prices     = array_values($request->input('price', []));
+            $sources    = array_values($request->input('source', []));
+            $pYears     = array_values($request->input('p_year', []));
 
             $existingItems = $this->groupEntriesQuery($module, $ministry->id)
                 ->orderBy('id', 'asc')
@@ -452,10 +458,13 @@ class MaterialEntryController extends Controller
                 ->keyBy('id');
 
             $existingItems->put($module->id, $module);
-            $existingItems = $existingItems->sortBy('id')->values();
+            $existingById = $existingItems->sortBy('id');
 
             $unitTypes  = UnitType::all()->keyBy('id');
             $unitByName = $unitTypes->keyBy(fn($u) => mb_strtolower(trim((string) $u->name), 'UTF-8'));
+
+            $hasItemIds = collect($itemIds)->filter(fn($v) => $v !== null && $v !== '')->isNotEmpty();
+            $keptIds    = [];
 
             foreach ($names as $index => $name) {
                 $unitVal = $units[$index] ?? null;
@@ -492,19 +501,41 @@ class MaterialEntryController extends Controller
                     'p_year'          => $this->nullIfBlank($pYears[$index] ?? null) ?? '',
                 ];
 
-                if (isset($existingItems[$index])) {
-                    $existingItems[$index]->update($payload);
+                $submittedId = isset($itemIds[$index]) && $itemIds[$index] !== ''
+                    ? (int) $itemIds[$index]
+                    : null;
+
+                if ($submittedId && $existingById->has($submittedId)) {
+                    $existingById->get($submittedId)->update($payload);
+                    $keptIds[] = $submittedId;
+                } elseif (! $hasItemIds) {
+                    // Backward-compatible fallback if Blade doesn't send item_id yet:
+                    // update/create without blindly deleting unmatched rows
+                    $ordered = $existingById->values();
+                    if (isset($ordered[$index])) {
+                        $ordered[$index]->update($payload);
+                        $keptIds[] = $ordered[$index]->id;
+                    } else {
+                        $created = MaterialEntry::create($payload);
+                        $keptIds[] = $created->id;
+                    }
                 } else {
-                    MaterialEntry::create($payload);
+                    $created = MaterialEntry::create($payload);
+                    $keptIds[] = $created->id;
                 }
             }
 
-            if ($existingItems->count() > count($names)) {
-                for ($i = count($names); $i < $existingItems->count(); $i++) {
-                    if ($existingItems[$i]->id !== $module->id) {
-                        $existingItems[$i]->delete();
-                    }
-                }
+            // Only delete rows that were explicitly listed in deleted_ids (and inside this group)
+            $deletedIds = collect($request->input('deleted_ids', []))
+                ->filter(fn($v) => $v !== null && $v !== '')
+                ->map(fn($v) => (int) $v)
+                ->reject(fn($id) => $id === $module->id || in_array($id, $keptIds, true))
+                ->values();
+
+            if ($deletedIds->isNotEmpty()) {
+                MaterialEntry::where('ministry_id', $ministry->id)
+                    ->whereIn('id', $existingById->keys()->intersect($deletedIds))
+                    ->delete();
             }
 
             DB::commit();

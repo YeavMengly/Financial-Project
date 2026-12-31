@@ -147,7 +147,8 @@
                             </a>
 
                             {{-- Export --}}
-                            <a href="{{ route('materialRelease.export', array_merge(['params' => $params])) }}"
+                            <a href="{{ route('materialRelease.export', ['params' => $params]) }}" id="btn-export"
+                                data-base-url="{{ route('materialRelease.export', ['params' => $params]) }}"
                                 class="btn btn-success d-flex align-items-center px-3">
                                 <i class="bx bx-download me-1"></i> {{ __('buttons.download') }}
                             </a>
@@ -453,10 +454,27 @@
     </script>
 
     <script>
-        $('#project, #companyName, #userEntry, #source, #Pname,#stockNum')
-            .on('change keyup',
-                function() {
-                    $('#materialrelease-table').DataTable().ajax.reload();
-                });
+        function updateExportUrl() {
+            let baseUrl = $('#btn-export').data('base-url');
+            let project = $('#project').val();
+            let url = new URL(baseUrl, window.location.origin);
+
+            if (project) {
+                url.searchParams.set('project', project);
+            } else {
+                url.searchParams.delete('project');
+            }
+
+            $('#btn-export').attr('href', url.toString());
+        }
+
+        // Set initial URL on page load
+        updateExportUrl();
+
+        $('#project, #companyName, #userEntry, #source, #Pname, #stockNum')
+            .on('change keyup', function() {
+                updateExportUrl();
+                $('#materialrelease-table').DataTable().ajax.reload();
+            });
     </script>
 @endsection

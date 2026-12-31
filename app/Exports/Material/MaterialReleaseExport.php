@@ -1,0 +1,459 @@
+<?php
+
+namespace App\Exports\Material;
+
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
+use PhpOffice\PhpSpreadsheet\IOFactory;
+use PhpOffice\PhpSpreadsheet\Style\Fill;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\File;
+use PhpOffice\PhpSpreadsheet\Style\Alignment;
+use PhpOffice\PhpSpreadsheet\Style\Border;
+use PhpOffice\PhpSpreadsheet\RichText\RichText;
+
+class MaterialReleaseExport
+{
+    protected $data;
+    protected $ministryId;
+    protected $projectId;
+    protected $selectedProject;
+
+    public function __construct($data, $ministryId, $projectId = null, $selectedProject = null)
+    {
+        $this->data = $data;
+        $this->ministryId = $ministryId;
+        $this->projectId = $projectId;
+        $this->selectedProject = $selectedProject;
+    }
+
+    public function export(Request $request)
+    {
+        $templatePath = storage_path('app/excel/template/material_release_template.xlsx');
+        $spreadsheet = IOFactory::load($templatePath);
+        $sheet = $spreadsheet->getActiveSheet();
+
+        // ==========================================
+        // 1. HEADER & PROJECT INFORMATION
+        // ==========================================
+        $rowNum = 7;
+        $stockDisplayNumber = $this->selectedProject
+            ? ('  លេខបញ្ចេញឃ្លាំង' . ($this->selectedProject->stock_number ?? ''))
+            : ' ';
+
+        $sheet->setCellValue("A{$rowNum}", $stockDisplayNumber);
+        $sheet->getStyle("A{$rowNum}:C{$rowNum}")->applyFromArray([
+            'font' => [
+                'name'  => 'Khmer OS Battambang',
+                'size'  => 9,
+                'color' => ['rgb' => '000000'],
+            ],
+            'alignment' => [
+                'horizontal' => Alignment::HORIZONTAL_GENERAL,
+                'vertical'   => Alignment::VERTICAL_CENTER,
+                'wrapText'   => false,
+            ],
+        ]);
+
+        $rowName = 8;
+        $stockDisplayName = $this->selectedProject
+            ? ($this->selectedProject->stock_name ?? '')
+            : 'គម្រោងទាំងអស់';
+
+        $sheet->setCellValue("D{$rowName}", $stockDisplayName);
+        $sheet->mergeCells("D{$rowName}:I{$rowName}");
+        $sheet->getRowDimension($rowName)->setRowHeight(40);
+        $sheet->getStyle("D{$rowName}:I{$rowName}")->applyFromArray([
+            'font' => [
+                'name'  => 'Khmer OS Muol Light',
+                'size'  => 9,
+                'color' => ['rgb' => '000000'],
+            ],
+            'alignment' => [
+                'horizontal' => Alignment::HORIZONTAL_CENTER,
+                'vertical'   => Alignment::VERTICAL_CENTER,
+                'wrapText'   => true,
+            ],
+        ]);
+
+        $rowNote = 9;
+        if ($this->selectedProject) {
+            $rawNote = $this->selectedProject->note ?? '';
+            $cleanNote = html_entity_decode($rawNote, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+            $stockDisplayNote = trim(str_replace(["\r", "\n"], ' ', $cleanNote));
+        } else {
+            $stockDisplayNote = ' ';
+        }
+
+        $sheet->setCellValue("D{$rowNote}", $stockDisplayNote);
+        $sheet->mergeCells("D{$rowNote}:I{$rowNote}");
+        $sheet->getRowDimension($rowNote)->setRowHeight(25);
+        $sheet->getStyle("D{$rowNote}:I{$rowNote}")->applyFromArray([
+            'font' => [
+                'name'  => 'Khmer OS Battambang',
+                'size'  => 9,
+                'color' => ['rgb' => '000000'],
+            ],
+            'alignment' => [
+                'horizontal' => Alignment::HORIZONTAL_CENTER,
+                'vertical'   => Alignment::VERTICAL_CENTER,
+                'wrapText'   => false,
+            ],
+        ]);
+
+        $rowInfor = 10;
+        $labelStyle = [
+            'font' => [
+                'name'  => 'Khmer OS Muol Light',
+                'size'  => 9,
+                'color' => ['rgb' => '000000'],
+            ],
+            'alignment' => [
+                'horizontal' => Alignment::HORIZONTAL_LEFT,
+                'vertical'   => Alignment::VERTICAL_CENTER,
+            ],
+        ];
+
+        $valueStyle = [
+            'font' => [
+                'name'  => 'Khmer OS Battambang',
+                'size'  => 9,
+                'color' => ['rgb' => '000000'],
+            ],
+            'alignment' => [
+                'horizontal' => Alignment::HORIZONTAL_LEFT,
+                'vertical'   => Alignment::VERTICAL_CENTER,
+                'wrapText'   => true,
+            ],
+        ];
+
+        $firstItem = $this->data->first();
+        $agencyName = trim((string) ($firstItem->agency_name ?? ''));
+        $agencyText = $agencyName !== '' ? ('៖ ' . $agencyName) : ' ';
+
+        // --- ជួរទី ១០: អង្គភាព ---
+        $sheet->setCellValue("B{$rowInfor}", 'អង្គភាព');
+        $sheet->setCellValue("C{$rowInfor}", $agencyText);
+        $sheet->mergeCells("C{$rowInfor}:J{$rowInfor}");
+        $sheet->getStyle("B{$rowInfor}")->applyFromArray($labelStyle);
+        $sheet->getStyle("C{$rowInfor}:J{$rowInfor}")->applyFromArray($valueStyle);
+
+        // --- ជួរទី ១១: ផ្នែកប្រើប្រាស់ ---
+        $rowInfor++;
+        $sheet->setCellValue("B{$rowInfor}", 'ផ្នែកប្រើប្រាស់');
+        $sheet->setCellValue("C{$rowInfor}", $agencyText);
+        $sheet->mergeCells("C{$rowInfor}:J{$rowInfor}");
+        $sheet->getStyle("B{$rowInfor}")->applyFromArray($labelStyle);
+        $sheet->getStyle("C{$rowInfor}:J{$rowInfor}")->applyFromArray($valueStyle);
+
+        // --- ជួរទី ១២: បញ្ចេញនៅឃ្លាំង ---
+        $rowInfor++;
+        $sheet->setCellValue("B{$rowInfor}", 'បញ្ចេញនៅឃ្លាំង');
+        $warehouseText = '៖ ' . ($this->selectedProject->warehouse_owner);
+        $sheet->setCellValue("C{$rowInfor}", $warehouseText);
+        $sheet->mergeCells("C{$rowInfor}:J{$rowInfor}");
+        $sheet->getStyle("B{$rowInfor}")->applyFromArray($labelStyle);
+        $sheet->getStyle("C{$rowInfor}:J{$rowInfor}")->applyFromArray($valueStyle);
+        // ==========================================
+        // 2. DATA ROWS (Starting at Row 16)
+        // ==========================================
+        $row = 16;
+        $no = 1;
+        $totalAmount = 0;
+
+        $lastSubProject = null;
+        $lastCategory = null;
+        $lastSubCategory = null;
+        $lastDetail = null;
+
+        $uniqueSubProjects = $this->data
+            ->pluck('project_sub_name')
+            ->map(fn($name) => trim((string) $name))
+            ->filter()
+            ->unique();
+
+        $hasMultipleSubProjects = $uniqueSubProjects->count() > 1;
+
+        $categoriesPerSubProject = [];
+        $subCategoriesPerCategory = [];
+        $detailsPerSubCategory = [];
+
+        foreach ($this->data as $item) {
+            $sp  = trim((string) ($item->project_sub_name ?? ''));
+            $cat = trim((string) ($item->category_id ?? ''));
+            $sub = trim((string) ($item->category_sub_id ?? ''));
+            $det = trim((string) ($item->detail ?? ''));
+
+            if ($cat !== '') {
+                $categoriesPerSubProject[$sp][$cat] = true;
+            }
+            if ($sub !== '') {
+                $subCategoriesPerCategory["{$sp}|{$cat}"][$sub] = true;
+            }
+            if ($det !== '') {
+                $detailsPerSubCategory["{$sp}|{$cat}|{$sub}"][$det] = true;
+            }
+        }
+
+        $writeTotalRow = function (string $label, float $amount) use ($sheet, &$row) {
+            $sheet->setCellValue("A{$row}", $label);
+            $sheet->mergeCells("A{$row}:E{$row}");
+            $sheet->setCellValue("F{$row}", $amount);
+            $sheet->setCellValue("G{$row}", '');
+            $sheet->setCellValue("H{$row}", '');
+            $sheet->setCellValue("I{$row}", '');
+
+            $sheet->getStyle("A{$row}:I{$row}")->applyFromArray([
+                'font' => [
+                    'name' => 'Khmer OS Muol Light',
+                    'size' => 9,
+                    'bold' => true,
+                ],
+                'alignment' => [
+                    'horizontal' => Alignment::HORIZONTAL_CENTER,
+                    'vertical'   => Alignment::VERTICAL_CENTER,
+                    'wrapText'   => true,
+                ],
+                'borders' => [
+                    'allBorders' => [
+                        'borderStyle' => Border::BORDER_THIN,
+                        'color'       => ['rgb' => '000000'],
+                    ],
+                ],
+            ]);
+            $sheet->getStyle("F{$row}")->getFont()->setName('Times New Roman');
+            $sheet->getStyle("F{$row}")->getNumberFormat()->setFormatCode('#,##0');
+            $row++;
+        };
+
+        $subProjectTotal  = 0;
+        $categoryTotal    = 0;
+        $subCategoryTotal = 0;
+        $detailTotal      = 0;
+
+        foreach ($this->data as $item) {
+            $cleanGroup = function ($value): string {
+                $val = trim((string) ($value ?? ''));
+                return ($val === '' || $val === '0') ? '' : $val;
+            };
+
+            $subProjectName  = $cleanGroup($item->project_sub_name);
+            $categoryName    = $cleanGroup($item->category_id);
+            $subCategoryName = $cleanGroup($item->category_sub_id);
+            $detailName      = $cleanGroup($item->detail);
+            $subProjectChanged  = ($subProjectName !== '' && $subProjectName !== $lastSubProject);
+            $categoryChanged    = $subProjectChanged || ($categoryName !== '' && $categoryName !== $lastCategory);
+            $subCategoryChanged = $categoryChanged || ($subCategoryName !== '' && $subCategoryName !== $lastSubCategory);
+            $detailChanged      = $subCategoryChanged || ($detailName !== '' && $detailName !== $lastDetail);
+
+            // --- CLOSE PREVIOUS GROUPS (Bottom-up) ---
+            if ($detailChanged && $lastDetail !== null) {
+                $parentKey = ($lastSubProject ?? '') . '|' . ($lastCategory ?? '') . '|' . ($lastSubCategory ?? '');
+                if (count($detailsPerSubCategory[$parentKey] ?? []) > 1) {
+                    $writeTotalRow('សរុប', $detailTotal);
+                }
+                $detailTotal = 0;
+                $lastDetail = null;
+            }
+
+            if ($subCategoryChanged && $lastSubCategory !== null) {
+                $parentKey = ($lastSubProject ?? '') . '|' . ($lastCategory ?? '');
+                if (count($subCategoriesPerCategory[$parentKey] ?? []) > 1) {
+                    $writeTotalRow('សរុប', $subCategoryTotal);
+                }
+                $subCategoryTotal = 0;
+                $lastSubCategory = null;
+            }
+
+            if ($categoryChanged && $lastCategory !== null) {
+                $parentKey = ($lastSubProject ?? '');
+                if (count($categoriesPerSubProject[$parentKey] ?? []) > 1) {
+                    $writeTotalRow('សរុប', $categoryTotal);
+                }
+                $categoryTotal = 0;
+                $lastCategory = null;
+            }
+
+            if ($subProjectChanged && $lastSubProject !== null) {
+                if ($hasMultipleSubProjects) {
+                    $writeTotalRow('សរុប', $subProjectTotal);
+                }
+                $subProjectTotal = 0;
+                $lastSubProject = null;
+            }
+
+            // --- 1. SUB PROJECT HEADER ---
+            if ($subProjectName !== '' && $subProjectName !== $lastSubProject) {
+                $sheet->setCellValue("A{$row}", $this->formatKhmerEnglishText($subProjectName));
+                $sheet->mergeCells("A{$row}:I{$row}");
+                $sheet->getStyle("A{$row}:I{$row}")->applyFromArray([
+                    'alignment' => [
+                        'horizontal' => Alignment::HORIZONTAL_LEFT,
+                        'vertical'   => Alignment::VERTICAL_CENTER,
+                        'wrapText'   => true,
+                    ],
+                    'borders' => ['allBorders' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['rgb' => '000000']]],
+                ]);
+                $sheet->getRowDimension($row)->setRowHeight(-1);
+
+                $lastSubProject = $subProjectName;
+                $row++;
+            }
+
+            // --- 2. CATEGORY HEADER ---
+            if ($categoryName !== '' && $categoryName !== $lastCategory) {
+                $sheet->setCellValue("A{$row}", $this->formatKhmerEnglishText($categoryName));
+                $sheet->mergeCells("A{$row}:I{$row}");
+                $sheet->getStyle("A{$row}:I{$row}")->applyFromArray([
+                    'alignment' => [
+                        'horizontal' => Alignment::HORIZONTAL_LEFT,
+                        'vertical'   => Alignment::VERTICAL_CENTER,
+                    ],
+                    'borders' => ['allBorders' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['rgb' => '000000']]],
+                ]);
+                $lastCategory = $categoryName;
+                $row++;
+            }
+
+            // --- 3. SUB CATEGORY HEADER ---
+            if ($subCategoryName !== '' && $subCategoryName !== $lastSubCategory) {
+                $sheet->setCellValue("A{$row}", $this->formatKhmerEnglishText($subCategoryName));
+                $sheet->mergeCells("A{$row}:I{$row}");
+                $sheet->getStyle("A{$row}:I{$row}")->applyFromArray([
+                    'alignment' => [
+                        'horizontal' => Alignment::HORIZONTAL_LEFT,
+                        'vertical'   => Alignment::VERTICAL_CENTER,
+                    ],
+                    'borders' => ['allBorders' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['rgb' => '000000']]],
+                ]);
+                $lastSubCategory = $subCategoryName;
+                $row++;
+            }
+
+            // --- 4. DETAIL HEADER ---
+            if ($detailName !== '' && $detailName !== $lastDetail) {
+                $sheet->setCellValue("A{$row}", $this->formatKhmerEnglishText($detailName));
+                $sheet->mergeCells("A{$row}:I{$row}");
+                $sheet->getStyle("A{$row}:I{$row}")->applyFromArray([
+                    'alignment' => [
+                        'horizontal' => Alignment::HORIZONTAL_LEFT,
+                        'vertical'   => Alignment::VERTICAL_CENTER,
+                    ],
+                    'borders' => ['allBorders' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['rgb' => '000000']]],
+                ]);
+                $lastDetail = $detailName;
+                $row++;
+            }
+
+            // --- 5. ACTUAL ITEM ROW ---
+            $itemQty   = (float) ($item->quantity_request ?? 0); // change to quantity_total if needed
+            $itemPrice = (float) ($item->price ?? 0);
+            $itemTotal = (float) ($item->total_price ?? 0);
+
+            $detailTotal      += $itemTotal;
+            $subCategoryTotal += $itemTotal;
+            $categoryTotal    += $itemTotal;
+            $subProjectTotal  += $itemTotal;
+            $totalAmount      += $itemTotal;
+
+            $sheet->setCellValue("A{$row}", $no);
+            $sheet->setCellValue("B{$row}", $this->formatKhmerEnglishText($item->p_name ?? '', 9, false, 'Khmer OS Battambang'));
+            $sheet->setCellValue("C{$row}", $item->unit ?? '');
+            $sheet->setCellValue("D{$row}", $itemQty);
+            $sheet->setCellValue("E{$row}", $itemPrice);
+            $sheet->setCellValue("F{$row}", $itemTotal);
+            $sheet->setCellValue("G{$row}", $item->source ?? '');
+            $sheet->setCellValue("H{$row}", $item->p_year ?? '');
+            // $sheet->setCellValue("I{$row}", $item->date_release ?? '');
+
+            $sheet->getStyle("E{$row}:F{$row}")->getNumberFormat()->setFormatCode('#,##0');
+
+            $sheet->getStyle("A{$row}:I{$row}")->applyFromArray([
+                'font' => [
+                    'name' => 'Khmer OS Battambang',
+                    'size' => 9,
+                ],
+                'alignment' => [
+                    'horizontal' => Alignment::HORIZONTAL_CENTER,
+                    'vertical'   => Alignment::VERTICAL_CENTER,
+                    'wrapText'   => true,
+                ],
+                'borders' => [
+                    'allBorders' => [
+                        'borderStyle' => Border::BORDER_THIN,
+                        'color'       => ['rgb' => '000000'],
+                    ],
+                ],
+            ]);
+
+            $no++;
+            $row++;
+        }
+
+        // ==========================================
+        // CLOSE FINAL REMAINING GROUPS AFTER LOOP
+        // ==========================================
+        if ($lastDetail !== null) {
+            $parentKey = ($lastSubProject ?? '') . '|' . ($lastCategory ?? '') . '|' . ($lastSubCategory ?? '');
+            if (count($detailsPerSubCategory[$parentKey] ?? []) > 1) {
+                $writeTotalRow('សរុប', $detailTotal);
+            }
+        }
+
+        if ($lastSubCategory !== null) {
+            $parentKey = ($lastSubProject ?? '') . '|' . ($lastCategory ?? '');
+            if (count($subCategoriesPerCategory[$parentKey] ?? []) > 1) {
+                $writeTotalRow('សរុប', $subCategoryTotal);
+            }
+        }
+
+        if ($lastCategory !== null) {
+            $parentKey = ($lastSubProject ?? '');
+            if (count($categoriesPerSubProject[$parentKey] ?? []) > 1) {
+                $writeTotalRow('សរុប', $categoryTotal);
+            }
+        }
+
+        if ($hasMultipleSubProjects && $lastSubProject !== null) {
+            $writeTotalRow('សរុប', $subProjectTotal);
+        }
+
+        // ==========================================
+        // GRAND TOTAL ROW (Always shown at bottom)
+        // ==========================================
+        $hasAnySubtotals = $hasMultipleSubProjects
+            || collect($categoriesPerSubProject)->contains(fn($c) => count($c) > 1)
+            || collect($subCategoriesPerCategory)->contains(fn($s) => count($s) > 1)
+            || collect($detailsPerSubCategory)->contains(fn($d) => count($d) > 1);
+
+        $writeTotalRow($hasAnySubtotals ? 'សរុបរួម' : 'សរុប', $totalAmount);
+
+        $fileName = 'material_releases_export.xlsx';
+
+        return response()->streamDownload(function () use ($spreadsheet) {
+            $writer = new Xlsx($spreadsheet);
+            $writer->save('php://output');
+        }, $fileName, [
+            'Content-Type'  => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Cache-Control' => 'max-age=0',
+        ]);
+    }
+
+    private function formatKhmerEnglishText(string $text, int $size = 9, bool $bold = true, string $khmerFont = 'Khmer OS Muol Light'): RichText
+    {
+        $richText = new RichText();
+        $parts = preg_split('/([\x{1780}-\x{17FF}\x{19E0}-\x{19FF}]+)/u', $text, -1, PREG_SPLIT_DELIM_CAPTURE | PREG_SPLIT_NO_EMPTY);
+
+        foreach ($parts as $part) {
+            $run = $richText->createTextRun($part);
+            $isKhmer = preg_match('/[\x{1780}-\x{17FF}\x{19E0}-\x{19FF}]/u', $part);
+
+            $run->getFont()
+                ->setName($isKhmer ? $khmerFont : 'Times New Roman')
+                ->setSize($size)
+                ->setBold($bold)
+                ->getColor()->setRGB('000000');
+        }
+
+        return $richText;
+    }
+}

@@ -22,6 +22,7 @@ use Carbon\Carbon;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use Illuminate\Support\Facades\Validator;
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
+use App\Exports\Material\MaterialReleaseExport;
 
 class MaterialReleaseController extends Controller
 {
@@ -687,10 +688,10 @@ class MaterialReleaseController extends Controller
     public function editRelease($params, $id)
     {
         $ministryId = decode_params($params);
-        $releaseId  = is_numeric($id) ? $id : decode_params($id);
+        $releaseId  = is_numeric($id) ? (int) $id : decode_params($id);
 
-        $ministry  = Ministry::where('id', $ministryId)->firstOrFail();
-        $unitType  = UnitType::all();
+        $ministry = Ministry::where('id', $ministryId)->firstOrFail();
+        $unitType = UnitType::all();
 
         $project = Projects::where('ministry_id', $ministry->id)
             ->get()
@@ -702,24 +703,45 @@ class MaterialReleaseController extends Controller
             ->where('ministry_id', $ministry->id)
             ->firstOrFail();
 
-        $items = MaterialRelease::where('ministry_id', $ministry->id)
-            ->where('project_id', $release->project_id)
-            ->where('project_sub_id', $release->project_sub_id)
-            ->where('date_release', $release->date_release)
+        $items = $this->groupReleaseQuery($release, $ministry->id)
+            ->orderBy('id')
             ->get();
 
-        $items->transform(function ($item) use ($ministry, $items) {
-            $materialEntry = MaterialEntry::where('p_name', $item->p_name)
-                ->where('ministry_id', $ministry->id)
-                ->first();
+        if ($items->isEmpty()) {
+            $items = collect([$release]);
+        }
+
+        $groupIds = $items->pluck('id')->all();
+
+        $items->transform(function ($item) use ($ministry, $groupIds) {
+            $materialEntry = null;
+
+            if (!empty($item->material_entry_id)) {
+                $materialEntry = MaterialEntry::where('ministry_id', $ministry->id)
+                    ->find($item->material_entry_id);
+            }
+
+            if (!$materialEntry && !empty($item->p_name)) {
+                $materialEntry = MaterialEntry::where('ministry_id', $ministry->id)
+                    ->whereRaw('TRIM(p_name) = ?', [trim((string) $item->p_name)])
+                    ->first();
+            }
 
             if ($materialEntry) {
-                $otherReleasesTotal = MaterialRelease::where('p_name', $item->p_name)
-                    ->where('ministry_id', $ministry->id)
-                    ->whereNotIn('id', $items->pluck('id'))
-                    ->sum('quantity_total');
+                $otherReleasesTotal = (float) MaterialRelease::where('ministry_id', $ministry->id)
+                    ->where(function ($q) use ($materialEntry, $item) {
+                        $q->where('material_entry_id', $materialEntry->id);
+                        if (!empty($item->p_name)) {
+                            $q->orWhere(function ($q2) use ($item) {
+                                $q2->whereNull('material_entry_id')
+                                    ->where('p_name', $item->p_name);
+                            });
+                        }
+                    })
+                    ->whereNotIn('id', $groupIds)
+                    ->sum('quantity_request');
 
-                $item->available_stock = max(0, $materialEntry->qty - $otherReleasesTotal);
+                $item->available_stock = max(0, (float) $materialEntry->qty - $otherReleasesTotal);
                 $item->is_out_of_stock = ($item->available_stock <= 0);
             } else {
                 $item->available_stock = 0;
@@ -737,506 +759,263 @@ class MaterialReleaseController extends Controller
             'project'   => $project,
             'Agency'    => $Agency,
             'release'   => $release,
-            'items'     => $items
+            'items'     => $items,
         ]);
     }
 
-    // public function update(Request $request, $params, $id)
-    // {
-    //     $ministryId = decode_params($params);
-    //     $realId     = is_numeric($id) ? $id : decode_params($id);
-
-    //     $validated = $request->validate([
-    //         'cboProject'    => 'required',
-    //         'cboSubProject' => 'nullable',
-    //         'date_release'  => 'required|date',
-    //         'p_name'        => 'required|array|min:1',
-    //         'p_name.*'      => 'required',
-    //         'unit'          => 'required|array|min:1',
-    //         'unit.*'        => 'required',
-    //         'quantity'      => 'required|array|min:1',
-    //         'quantity.*'    => 'required|numeric|min:0',
-    //         'price'         => 'required|array|min:1',
-    //         'price.*'       => 'required|numeric|min:0',
-    //         'source'        => 'nullable|array',
-    //         'p_year'        => 'nullable|array',
-    //     ]);
-    //     // dd($validated);
-    //     DB::beginTransaction();
-
-    //     try {
-    //         $ministry = Ministry::where('id', $ministryId)->firstOrFail();
-    //         $project  = Projects::where('id', $validated['cboProject'])->firstOrFail();
-
-    //         $release = MaterialRelease::where('id', $realId)
-    //             ->where('ministry_id', $ministry->id)
-    //             ->firstOrFail();
-
-    //         $subProjectId = $request->input('cboSubProject') ?: null;
-    //         $agencyId     = $request->input('agency', $release->agency_id);
-
-    //         $names      = array_values((array) $request->input('p_name', []));
-    //         $units      = array_values((array) $request->input('unit', []));
-    //         $quantities = array_values((array) $request->input('quantity', []));
-    //         $prices     = array_values((array) $request->input('price', []));
-    //         $sources    = array_values((array) $request->input('source', []));
-    //         $pYears     = array_values((array) $request->input('p_year', []));
-
-    //         $existingItems = MaterialRelease::where('ministry_id', $ministry->id)
-    //             ->where('project_id', $release->project_id)
-    //             ->where('project_sub_id', $release->project_sub_id)
-    //             ->where('date_release', $release->date_release)
-    //             ->get();
-
-    //         // STEP 1: RESTORE ORIGINAL QUANTITIES BEFORE CHECKING NEW QUANTITIES
-    //         foreach ($existingItems as $oldItem) {
-    //             $oldEntry = MaterialEntry::where('p_name', (string) $oldItem->p_name)->first();
-    //             if ($oldEntry) {
-    //                 $oldEntry->increment('qty', (float) $oldItem->quantity_total);
-    //                 $oldEntry->update([
-    //                     'total_price' => (float)$oldEntry->qty * (float)$oldEntry->price
-    //                 ]);
-    //             }
-    //         }
-
-    //         $unitTypes = UnitType::all()->keyBy('id');
-
-    //         // STEP 2: LOOP AND DEDUCT NEW QUANTITIES
-    //         foreach ($names as $index => $itemVal) {
-    //             $itemStr  = (string) $itemVal;
-    //             $unitVal  = $units[$index] ?? null;
-    //             $unitName = isset($unitTypes[$unitVal]) ? $unitTypes[$unitVal]->name : $unitVal;
-    //             $q        = (float) ($quantities[$index] ?? 0);
-    //             $p        = (float) ($prices[$index] ?? 0);
-
-    //             $materialEntry = is_numeric($itemStr)
-    //                 ? MaterialEntry::find($itemStr)
-    //                 : MaterialEntry::where('p_name', $itemStr)->first();
-
-    //             if ($materialEntry) {
-    //                 if ($materialEntry->qty < $q) {
-    //                     throw new \Exception("បរិមាណនៅក្នុងស្តុកមិនគ្រប់គ្រាន់ (Insufficient stock for {$materialEntry->p_name})");
-    //                 }
-
-    //                 $materialEntry->decrement('qty', $q);
-    //                 $materialEntry->update([
-    //                     'total_price' => (float)$materialEntry->qty * (float)$materialEntry->price
-    //                 ]);
-
-    //                 $pNameValue = $materialEntry->p_name;
-    //             } else {
-    //                 $pNameValue = $itemStr;
-    //             }
-
-    //             $payload = [
-    //                 'ministry_id'      => $ministry->id,
-    //                 'project_id'       => $project->id,
-    //                 'project_sub_id'   => $subProjectId ?? 0,
-    //                 'agency_id'        => $agencyId,
-    //                 'p_name'           => $pNameValue,
-    //                 'p_year'           => $pYears[$index] ?? '',
-    //                 'unit'             => $unitName ?? '',
-    //                 'quantity_total'   => $release->quantity_total,
-    //                 'quantity_request' => $q,
-    //                 'price' => $p,
-    //                 'total'            => $q * $p,
-    //                 'source'           => $sources[$index] ?? null,
-    //                 'date_release'     => $request->input('date_release'),
-    //             ];
-
-    //             if (isset($existingItems[$index])) {
-    //                 $existingItems[$index]->update($payload);
-    //             } else {
-    //                 MaterialRelease::create($payload);
-    //             }
-    //         }
-
-    //         // STEP 3: DELETE REMOVED ROWS
-    //         if ($existingItems->count() > count($names)) {
-    //             for ($i = count($names); $i < $existingItems->count(); $i++) {
-    //                 $existingItems[$i]->delete();
-    //             }
-    //         }
-
-    //         DB::commit();
-
-    //         return redirect()->route('materialRelease.index', $params)
-    //             ->with('success', __('រក្សាទុកដោយជោគជ័យ'));
-    //     } catch (\Exception $e) {
-    //         DB::rollBack();
-    //         Log::error('MaterialRelease Update Error: ' . $e->getMessage(), [
-    //             'id'    => $id,
-    //             'trace' => $e->getTraceAsString(),
-    //         ]);
-
-    //         return redirect()->back()
-    //             ->withInput()
-    //             ->with('error', 'បញ្ហាក្នុងការរក្សាទុក: ' . $e->getMessage());
-    //     }
-    // }
     public function update(Request $request, $params, $id)
     {
         $ministryId = decode_params($params);
-        $realId     = is_numeric($id) ? $id : decode_params($id);
+        $realId     = is_numeric($id) ? (int) $id : decode_params($id);
 
         $validated = $request->validate([
-            'cboProject'     => 'required|integer',
-            'cboSubProject'  => 'nullable',
-            'cboCategory'    => 'nullable',
-            'cboSubCategory' => 'nullable',
-            'cboDetail'      => 'nullable',
-            'agency'         => 'required|integer',
-            'date_release'   => 'required|date',
+            'cboProject'          => 'required|integer',
+            'cboSubProject'       => 'nullable',
+            'cboCategory'         => 'nullable',
+            'cboSubCategory'      => 'nullable',
+            'cboDetail'           => 'nullable',
+            'agency'              => 'required|integer',
+            'date_release'        => 'required|date',
 
-            'p_name'         => 'required|array|min:1',
-            'p_name.*'       => 'required',
+            'item_id'             => 'nullable|array',
+            'item_id.*'           => 'nullable|integer',
+            'material_entry_id'   => 'nullable|array',
+            'material_entry_id.*' => 'nullable|integer',
+            'deleted_ids'         => 'nullable|array',
+            'deleted_ids.*'       => 'nullable|integer',
 
-            'unit'           => 'required|array|min:1',
-            'unit.*'         => 'required',
+            'p_name'              => 'required|array|min:1',
+            'p_name.*'            => 'required',
 
-            'quantity'       => 'required|array|min:0',
-            'quantity.*'     => 'required|numeric|min:0',
+            'unit'                => 'required|array|min:1',
+            'unit.*'              => 'required',
 
-            'price'          => 'required|array|min:1',
-            'price.*'        => 'required|numeric|min:0',
+            'quantity'            => 'required|array|min:0',
+            'quantity.*'          => 'required|numeric|min:0',
 
-            'source'         => 'nullable|array',
-            'p_year'         => 'nullable|array',
+            'price'               => 'required|array|min:1',
+            'price.*'             => 'required|numeric|min:0',
 
-            'title'          => 'nullable|array',
-            'title.*'        => 'nullable|string',
+            'source'              => 'nullable|array',
+            'p_year'              => 'nullable|array',
+
+            'title'               => 'nullable|array',
+            'title.*'             => 'nullable|string',
         ]);
 
         DB::beginTransaction();
 
         try {
+            $ministry = Ministry::where('id', $ministryId)->firstOrFail();
 
-            /*
-    |--------------------------------------------------------------------------
-    | 1. Get Ministry
-    |--------------------------------------------------------------------------
-    */
-            $ministry = Ministry::where('id', $ministryId)
+            $project = Projects::where('id', (int) $validated['cboProject'])
+                ->where('ministry_id', $ministry->id)
                 ->firstOrFail();
 
-            /*
-    |--------------------------------------------------------------------------
-    | 2. Get Project
-    |--------------------------------------------------------------------------
-    */
-            $project = Projects::where('id', $validated['cboProject'])
-                ->firstOrFail();
-
-            /*
-    |--------------------------------------------------------------------------
-    | 3. Get existing release
-    |--------------------------------------------------------------------------
-    */
             $release = MaterialRelease::where('id', $realId)
                 ->where('ministry_id', $ministry->id)
                 ->firstOrFail();
 
-            /*
-    |--------------------------------------------------------------------------
-    | 4. Get form arrays
-    |--------------------------------------------------------------------------
-    */
-            $names      = array_values($request->input('p_name', []));
-            $units      = array_values($request->input('unit', []));
-            $quantities = array_values($request->input('quantity', []));
-            $prices     = array_values($request->input('price', []));
-            $sources    = array_values($request->input('source', []));
-            $pYears     = array_values($request->input('p_year', []));
-            $titles     = array_values($request->input('title', []));
+            $itemIds          = array_values($request->input('item_id', []));
+            $materialEntryIds = array_values($request->input('material_entry_id', []));
+            $names            = array_values($request->input('p_name', []));
+            $units            = array_values($request->input('unit', []));
+            $quantities       = array_values($request->input('quantity', []));
+            $prices           = array_values($request->input('price', []));
+            $sources          = array_values($request->input('source', []));
+            $pYears           = array_values($request->input('p_year', []));
+            $titles           = array_values($request->input('title', []));
 
-            /*
-    |--------------------------------------------------------------------------
-    | 5. Get Unit Types
-    |--------------------------------------------------------------------------
-    */
             $unitTypes = UnitType::all()->keyBy('id');
 
-            /*
-    |--------------------------------------------------------------------------
-    | 6. Get ONLY the rows belonging to this release group
-    |--------------------------------------------------------------------------
-    |
-    | IMPORTANT:
-    | Don't use only project/date because another release may have
-    | the same project and date.
-    |
-    */
-            $existingItems = MaterialRelease::where('ministry_id', $ministry->id)
-                ->where('project_id', $release->project_id)
-                ->where('project_sub_id', $release->project_sub_id)
-                ->where('agency_id', $release->agency_id)
-                ->where('date_release', $release->date_release)
+            // Same group query as editRelease()
+            $existingItems = $this->groupReleaseQuery($release, $ministry->id)
                 ->orderBy('id')
-                ->get();
+                ->get()
+                ->keyBy('id');
 
-            /*
-    |--------------------------------------------------------------------------
-    | 7. Restore OLD stock
-    |--------------------------------------------------------------------------
-    |
-    | Use material_entry_id instead of p_name.
-    |
-    */
-            foreach ($existingItems as $oldItem) {
+            $existingItems->put($release->id, $release);
+            $existingById    = $existingItems->sortBy('id');
+            $groupIds        = $existingById->keys()->all();
+            $orderedExisting = $existingById->values();
+            $hasItemIds      = collect($itemIds)->filter(fn($v) => $v !== null && $v !== '')->isNotEmpty();
 
-                if ($oldItem->material_entry_id) {
+            $rawSubProject = $request->input('cboSubProject');
+            $projectSubId  = ($rawSubProject === null || (string) $rawSubProject === '0')
+                ? ''
+                : (string) $rawSubProject;
 
-                    $oldEntry = MaterialEntry::lockForUpdate()
-                        ->find($oldItem->material_entry_id);
+            $categoryId    = $request->filled('cboCategory') ? $request->input('cboCategory') : null;
+            $categorySubId = $request->filled('cboSubCategory') ? $request->input('cboSubCategory') : null;
+            $detailId      = $request->filled('cboDetail') ? $request->input('cboDetail') : null;
+            $agencyId      = (int) $request->input('agency', $release->agency_id);
+            $dateRelease   = $request->input('date_release');
 
-                    if ($oldEntry) {
+            $newQtyByEntry = [];
+            $resolvedRows  = [];
 
-                        $oldEntry->increment(
-                            'qty',
-                            (float) $oldItem->quantity_request
-                        );
-
-                        $oldEntry->update([
-                            'total_price' =>
-                            (float) $oldEntry->qty *
-                                (float) $oldEntry->price
-                        ]);
-                    }
-                }
-            }
-
-            /*
-    |--------------------------------------------------------------------------
-    | 8. Process NEW rows
-    |--------------------------------------------------------------------------
-    */
             foreach ($names as $index => $itemVal) {
-
-                $itemStr = (string) $itemVal;
-
-                $unitVal = $units[$index] ?? null;
-
-                $unitName = isset($unitTypes[$unitVal])
-                    ? $unitTypes[$unitVal]->name
-                    : (string) $unitVal;
+                $itemStr  = trim((string) $itemVal);
+                $unitVal  = $units[$index] ?? null;
+                $unitName = isset($unitTypes[$unitVal]) ? $unitTypes[$unitVal]->name : (string) $unitVal;
 
                 $q = (float) ($quantities[$index] ?? 0);
-
                 $p = (float) ($prices[$index] ?? 0);
 
-                /*
-        |--------------------------------------------------------------------------
-        | Find MaterialEntry
-        |--------------------------------------------------------------------------
-        */
+                $submittedId = isset($itemIds[$index]) && $itemIds[$index] !== ''
+                    ? (int) $itemIds[$index]
+                    : null;
+
+                $matchedExisting = ($submittedId && $existingById->has($submittedId))
+                    ? $existingById->get($submittedId)
+                    : (! $hasItemIds ? ($orderedExisting[$index] ?? null) : null);
+
+                $entryId = null;
+                if (!empty($materialEntryIds[$index]) && is_numeric($materialEntryIds[$index])) {
+                    $entryId = (int) $materialEntryIds[$index];
+                } elseif ($matchedExisting && $matchedExisting->material_entry_id) {
+                    $entryId = (int) $matchedExisting->material_entry_id;
+                } elseif (is_numeric($itemStr)) {
+                    $entryId = (int) $itemStr;
+                }
+
                 $materialEntry = null;
-
-                if (is_numeric($itemStr)) {
-
-                    $materialEntry = MaterialEntry::lockForUpdate()
-                        ->find((int) $itemStr);
-                } else {
-
-                    $materialEntry = MaterialEntry::lockForUpdate()
-                        ->where('p_name', $itemStr)
+                if ($entryId) {
+                    $materialEntry = MaterialEntry::where('ministry_id', $ministry->id)->find($entryId);
+                }
+                if (!$materialEntry && $itemStr !== '') {
+                    $materialEntry = MaterialEntry::where('ministry_id', $ministry->id)
+                        ->whereRaw('TRIM(p_name) = ?', [$itemStr])
+                        ->orderBy('id')
                         ->first();
                 }
 
-                /*
-        |--------------------------------------------------------------------------
-        | MaterialEntry is required
-        |--------------------------------------------------------------------------
-        */
                 if (!$materialEntry) {
-
-                    throw new \Exception(
-                        "រកមិនឃើញសម្ភារៈក្នុងស្តុក: {$itemStr}"
-                    );
+                    throw new \Exception("រកមិនឃើញសម្ភារៈក្នុងស្តុក: {$itemStr}");
                 }
 
-                /*
-        |--------------------------------------------------------------------------
-        | Check stock
-        |--------------------------------------------------------------------------
-        */
-                if ((float) $materialEntry->qty < $q) {
+                $eid = (int) $materialEntry->id;
+                $newQtyByEntry[$eid] = ($newQtyByEntry[$eid] ?? 0) + $q;
 
-                    throw new \Exception(
-                        "បរិមាណនៅក្នុងស្តុកមិនគ្រប់គ្រាន់: {$materialEntry->p_name}"
-                            . " (នៅសល់ {$materialEntry->qty}, ត្រូវការ {$q})"
-                    );
-                }
-
-                /*
-        |--------------------------------------------------------------------------
-        | Deduct NEW quantity
-        |--------------------------------------------------------------------------
-        */
-                $materialEntry->decrement('qty', $q);
-
-                /*
-        |--------------------------------------------------------------------------
-        | Recalculate MaterialEntry total
-        |--------------------------------------------------------------------------
-        */
-                $materialEntry->update([
-                    'total_price' =>
-                    (float) $materialEntry->qty *
-                        (float) $materialEntry->price
-                ]);
-
-                /*
-        |--------------------------------------------------------------------------
-        | Values
-        |--------------------------------------------------------------------------
-        */
-                $pNameValue = $materialEntry->p_name;
-
-                $titleValue = $titles[$index]
+                $rawTitle = $titles[$index]
+                    ?? ($matchedExisting->title ?? null)
                     ?? $materialEntry->p_name;
 
-                $projectSubId = $request->input('cboSubProject');
+                $shortTitle = preg_split('/\r\n|\r|\n/', (string) $rawTitle)[0] ?? (string) $rawTitle;
+                $titleValue = mb_strimwidth(trim($shortTitle), 0, 250, '...', 'UTF-8');
 
-                /*
-        |--------------------------------------------------------------------------
-        | IMPORTANT:
-        | Schema says project_sub_id is STRING
-        |--------------------------------------------------------------------------
-        */
-                $projectSubId = $projectSubId !== null
-                    ? (string) $projectSubId
-                    : '';
-
-                $categoryId = $request->filled('cboCategory')
-                    ? $request->input('cboCategory')
-                    : null;
-
-                $categorySubId = $request->filled('cboSubCategory')
-                    ? $request->input('cboSubCategory')
-                    : null;
-
-                $detailId = $request->filled('cboDetail')
-                    ? $request->input('cboDetail')
-                    : null;
-
-                /*
-        |--------------------------------------------------------------------------
-        | Build payload according to migration
-        |--------------------------------------------------------------------------
-        */
-                $payload = [
-
-                    'ministry_id'      => $ministry->id,
-
-                    'project_id'       => $project->id,
-
-                    'project_sub_id'   => $projectSubId,
-
-                    'category_id'      => $categoryId,
-
-                    'category_sub_id'  => $categorySubId,
-
-                    'detail'           => $detailId,
-
-                    'agency_id'        => $request->input(
-                        'agency',
-                        $release->agency_id
-                    ),
-
-
-                    'material_entry_id' => $materialEntry->id,
-
-                    'p_name'            => $pNameValue,
-
-                    'p_year'            => $pYears[$index] ?? '',
-
-                    'title'             => $titleValue,
-
-                    'unit'              => $unitName ?? '',
-
-                    'quantity_total'    => (int) $materialEntry->qty,
-
-                    'quantity_request'  => $q,
-
-                    'price'             => $p,
-
-                    /*
-            | Schema column is total_price
-            */
-                    'total_price'       => $q * $p,
-
-                    'source'            => $sources[$index] ?? null,
-
-                    'date_release'      => $request->input('date_release'),
+                $resolvedRows[] = [
+                    'matchedExisting' => $matchedExisting,
+                    'entry'           => $materialEntry,
+                    'payload'         => [
+                        'ministry_id'       => $ministry->id,
+                        'project_id'        => $project->id,
+                        'project_sub_id'    => $projectSubId,
+                        'category_id'       => $categoryId,
+                        'category_sub_id'   => $categorySubId,
+                        'detail'            => $detailId,
+                        'agency_id'         => $agencyId,
+                        'material_entry_id' => $materialEntry->id,
+                        'p_name'            => $materialEntry->p_name,
+                        'p_year'            => $pYears[$index] ?? '',
+                        'title'             => $titleValue,
+                        'unit'              => $unitName ?? '',
+                        'quantity_request'  => $q,
+                        'price'             => $p,
+                        'total_price'       => $q * $p,
+                        'source'            => $sources[$index] ?? null,
+                        'date_release'      => $dateRelease,
+                    ],
                 ];
+            }
 
-                /*
-        |--------------------------------------------------------------------------
-        | Update existing row / create new row
-        |--------------------------------------------------------------------------
-        */
-                if (isset($existingItems[$index])) {
+            // Validate against entry.qty minus releases outside this group
+            $remainingByEntry = [];
+            foreach ($newQtyByEntry as $eid => $requestedTotal) {
+                $entry = MaterialEntry::where('ministry_id', $ministry->id)->findOrFail($eid);
 
-                    $existingItems[$index]->update($payload);
+                $otherReleased = (float) MaterialRelease::where('ministry_id', $ministry->id)
+                    ->where('material_entry_id', $eid)
+                    ->whereNotIn('id', $groupIds)
+                    ->sum('quantity_request');
+
+                $available = (float) $entry->qty - $otherReleased;
+
+                if ($requestedTotal > $available) {
+                    throw new \Exception(
+                        "បរិមាណនៅក្នុងស្តុកមិនគ្រប់គ្រាន់: {$entry->p_name}"
+                            . " (នៅសល់ {$available}, ត្រូវការ {$requestedTotal})"
+                    );
+                }
+
+                $remainingByEntry[$eid] = $available - $requestedTotal;
+            }
+
+            $keptIds = [];
+            foreach ($resolvedRows as $row) {
+                $eid     = (int) $row['entry']->id;
+                $payload = $row['payload'];
+                $payload['quantity_total'] = (int) ($remainingByEntry[$eid] ?? $row['entry']->qty);
+
+                if ($row['matchedExisting']) {
+                    $row['matchedExisting']->update($payload);
+                    $keptIds[] = $row['matchedExisting']->id;
                 } else {
-
-                    MaterialRelease::create($payload);
+                    $created = MaterialRelease::create($payload);
+                    $keptIds[] = $created->id;
                 }
             }
 
-            /*
-    |--------------------------------------------------------------------------
-    | 9. Delete removed rows
-    |--------------------------------------------------------------------------
-    */
-            if ($existingItems->count() > count($names)) {
+            $deletedIds = collect($request->input('deleted_ids', []))
+                ->filter(fn($v) => $v !== null && $v !== '')
+                ->map(fn($v) => (int) $v)
+                ->reject(fn($rowId) => $rowId === $release->id || in_array($rowId, $keptIds, true))
+                ->values();
 
-                for (
-                    $i = count($names);
-                    $i < $existingItems->count();
-                    $i++
-                ) {
-
-                    $existingItems[$i]->delete();
-                }
+            if ($deletedIds->isNotEmpty()) {
+                MaterialRelease::where('ministry_id', $ministry->id)
+                    ->whereIn('id', $existingById->keys()->intersect($deletedIds))
+                    ->delete();
             }
 
-            /*
-    |--------------------------------------------------------------------------
-    | 10. Commit
-    |--------------------------------------------------------------------------
-    */
             DB::commit();
 
             return redirect()
                 ->route('materialRelease.index', $params)
-                ->with(
-                    'success',
-                    __('រក្សាទុកដោយជោគជ័យ')
-                );
+                ->with('success', __('រក្សាទុកដោយជោគជ័យ'));
         } catch (\Exception $e) {
-
             DB::rollBack();
 
-            Log::error(
-                'MaterialRelease Update Error: ' . $e->getMessage(),
-                [
-                    'id'    => $id,
-                    'trace' => $e->getTraceAsString(),
-                ]
-            );
+            Log::error('MaterialRelease Update Error: ' . $e->getMessage(), [
+                'id'    => $id,
+                'trace' => $e->getTraceAsString(),
+            ]);
 
             return redirect()
                 ->back()
                 ->withInput()
-                ->with(
-                    'error',
-                    'បញ្ហាក្នុងការរក្សាទុក: ' .
-                        $e->getMessage()
-                );
+                ->with('error', 'បញ្ហាក្នុងការរក្សាទុក: ' . $e->getMessage());
         }
     }
 
+    private function groupReleaseQuery(MaterialRelease $release, int $ministryId)
+    {
+        $subProjectId = trim((string) ($release->project_sub_id ?? ''));
+
+        return MaterialRelease::where('ministry_id', $ministryId)
+            ->where('project_id', $release->project_id)
+            ->where('agency_id', $release->agency_id)
+            ->where('date_release', $release->date_release)
+            ->where(function ($q) use ($subProjectId) {
+                if ($subProjectId === '' || $subProjectId === '0') {
+                    $q->whereNull('project_sub_id')
+                        ->orWhere('project_sub_id', '')
+                        ->orWhere('project_sub_id', '0');
+                } else {
+                    $q->where('project_sub_id', $subProjectId);
+                }
+            });
+    }
     /**
      * Remove the specified resource from storage.
      */
@@ -1273,9 +1052,68 @@ class MaterialReleaseController extends Controller
         }
     }
 
-    public function export(Request $request, $params)
+    public function export(Request $request, $params, $projectId = null)
     {
-        return view('errors.404');
+        try {
+            $ministryId = decode_params($params);
+            $projectId = $projectId ?? $request->get('project');
+
+            $subProjectNameSql = "COALESCE(
+            NULLIF(TRIM(sub_proj.sub_project), ''),
+            NULLIF(TRIM(CAST(material_releases.project_sub_id AS CHAR)), ''),
+            sub_proj.stock_name
+        )";
+
+            $query = MaterialRelease::query()
+                ->leftJoin('projects as sub_proj', 'material_releases.project_sub_id', '=', 'sub_proj.id')
+                ->leftJoin('agencies', 'material_releases.agency_id', '=', 'agencies.id')
+                ->where('material_releases.ministry_id', $ministryId)
+                ->select([
+                    'material_releases.*',
+                    'agencies.name as agency_name',
+                    DB::raw("{$subProjectNameSql} as project_sub_name"),
+                ]);
+            if (!empty($projectId)) {
+                $query->where('material_releases.project_id', $projectId);
+            }
+
+            $data = $query
+                ->orderByRaw("{$subProjectNameSql} ASC")
+                ->orderBy('material_releases.category_id', 'ASC')
+                ->orderBy('material_releases.category_sub_id', 'ASC')
+                ->orderBy('material_releases.detail', 'ASC')
+                ->orderBy('material_releases.created_at', 'ASC')
+                ->get();
+
+            if ($data->isEmpty()) {
+                flash()
+                    ->translate('en')
+                    ->option('timeout', 2000)
+                    ->error('មិនមានទិន្នន័យសម្រាប់នាំចូលទេ!', 'បញ្ហា')
+                    ->flash();
+
+                return redirect()->route('materialRelease.index', $params);
+            }
+
+            $selectedProject = !empty($projectId) ? Projects::find($projectId) : null;
+
+            $export = new MaterialReleaseExport($data, $ministryId, $projectId, $selectedProject);
+
+            return $export->export($request);
+        } catch (\Throwable $e) {
+            Log::error('Export Error: ' . $e->getMessage(), [
+                'ministry_id' => $ministryId ?? null,
+                'project_id' => $projectId ?? null,
+            ]);
+
+            flash()
+                ->translate('en')
+                ->option('timeout', 2000)
+                ->error('បញ្ហាក្នុងការនាំចូលទិន្នន័យ: ' . $e->getMessage(), 'បញ្ហា')
+                ->flash();
+
+            return redirect()->route('materialRelease.index', $params);
+        }
     }
 
     public function importPreview(Request $request, $params)
@@ -1591,6 +1429,9 @@ class MaterialReleaseController extends Controller
                 'material_entry_id' => $entry?->id,
                 'project_id'        => $entry?->project_id ?? $project->id,
                 'stock_number'      => $project->stock_number,
+                'category_id'       => $entry?->category_id ?? '',
+                'category_sub_id'   => $entry?->category_sub_id ?? '',
+                'detail'            => $entry?->detail ?? '',
                 'p_name'            => $entry?->p_name ?? $colB,
                 'excel_p_name'      => $colB,
                 'unit'              => $unitName !== '' ? $unitName : ($entry?->unit ?? ''),
@@ -1836,7 +1677,9 @@ class MaterialReleaseController extends Controller
                         'project_id'        => $entry->project_id,
                         'material_entry_id' => $entry->id,
                         'project_sub_id'    => $entry->project_sub_id ?? 0,
-                        'detail'            => $entry->detail,
+                        'category_id'       => $entry->category_id ?? null,
+                        'category_sub_id'   => $entry->category_sub_id ?? null,
+                        'detail'            => $entry->detail ?? null,
                         'agency_id'         => (int) $sessionData['agency_id'],
                         'p_name'            => $entry->p_name,
                         'p_year'            => $this->nullIfBlank($row['p_year'] ?? null) ?? ($entry->p_year ?? ''),

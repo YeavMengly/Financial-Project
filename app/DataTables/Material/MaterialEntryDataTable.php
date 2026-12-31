@@ -59,7 +59,7 @@ class MaterialEntryDataTable extends DataTable
             ->select(
                 'ministry_id',
                 DB::raw('LOWER(TRIM(p_name)) as clean_pname'),
-                DB::raw('SUM(quantity_total) as total_released')
+                DB::raw('SUM(quantity_request) as total_released')
             )
             ->groupBy('ministry_id', DB::raw('LOWER(TRIM(p_name))'));
 
@@ -143,39 +143,41 @@ class MaterialEntryDataTable extends DataTable
             $query->whereDate('material_entries.created_at', '<=', $endDate);
         }
 
-        return $query;
+        return $query->orderBy('material_entries.id', 'asc');
     }
     public function html(): HtmlBuilder
     {
         return $this->builder()
             ->setTableId('materialentry-table')
             ->columns($this->getColumns())
+            ->orderBy(0, 'asc') // or match your ID column index
             ->parameters([
+                'order' => [[0, 'asc']],
                 'language' => [
                     'url' => asset('assets/lang/language.json'),
                 ],
                 'drawCallback' => 'function(settings) {
-                var json = this.api().ajax.json();
-                if (json) {
-                    if (json.total_qty_before !== undefined) {
-                        $("#total-qty-before").html(json.total_qty_before);
-                    }
-                    if (json.total_qty_after !== undefined) {
-                        $("#total-qty-after").html(json.total_qty_after);
-                    }
+            var json = this.api().ajax.json();
+            if (json) {
+                if (json.total_qty_before !== undefined) {
+                    $("#total-qty-before").html(json.total_qty_before);
                 }
-            }',
+                if (json.total_qty_after !== undefined) {
+                    $("#total-qty-after").html(json.total_qty_after);
+                }
+            }
+        }',
             ])
             ->ajax([
                 'data' => 'function(d) {
-                d.project = $("#project").val();
-                d.companyName = $("#companyName").val();
-                d.userEntry = $("#userEntry").val();
-                d.source = $("#source").val();
-                d.Pname = $("#Pname").val();
-                d.start_date = $("#start_date").val();
-                d.end_date = $("#end_date").val();
-            }',
+            d.project = $("#project").val();
+            d.companyName = $("#companyName").val();
+            d.userEntry = $("#userEntry").val();
+            d.source = $("#source").val();
+            d.Pname = $("#Pname").val();
+            d.start_date = $("#start_date").val();
+            d.end_date = $("#end_date").val();
+        }',
             ]);
     }
 

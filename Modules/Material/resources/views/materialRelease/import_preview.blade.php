@@ -29,7 +29,51 @@
                     (float) ($r['quantity_request'] ?? 0) > 0,
             )
             ->count();
-        $grandTotal = collect($previewRows)->sum(fn($r) => (float) ($r['total_price'] ?? 0));
+        $headerGrandTotal = collect($previewRows)->sum(fn($r) => (float) ($r['total_price'] ?? 0));
+
+        $cleanGroup = function ($value): string {
+            $val = trim((string) ($value ?? ''));
+            return $val === '' || $val === '0' ? '' : $val;
+        };
+
+        $lastSubProject = null;
+        $lastCategory = null;
+        $lastSubCategory = null;
+        $lastDetail = null;
+        $no = 1;
+        $grandTotal = 0;
+
+        $subProjectTotal = 0;
+        $categoryTotal = 0;
+        $subCategoryTotal = 0;
+        $detailTotal = 0;
+
+        $uniqueSubProjects = collect($previewRows)
+            ->map(fn($r) => $cleanGroup($r['sub_project'] ?? ($r['project_sub_name'] ?? '')))
+            ->filter()
+            ->unique();
+        $hasMultipleSubProjects = $uniqueSubProjects->count() > 1;
+
+        $categoriesPerSubProject = [];
+        $subCategoriesPerCategory = [];
+        $detailsPerSubCategory = [];
+
+        foreach ($previewRows as $r) {
+            $sp = $cleanGroup($r['sub_project'] ?? ($r['project_sub_name'] ?? ''));
+            $cat = $cleanGroup($r['category'] ?? ($r['category_id'] ?? ''));
+            $sub = $cleanGroup($r['sub_category'] ?? ($r['category_sub_id'] ?? ''));
+            $det = $cleanGroup($r['detail'] ?? '');
+
+            if ($cat !== '') {
+                $categoriesPerSubProject[$sp][$cat] = true;
+            }
+            if ($sub !== '') {
+                $subCategoriesPerCategory["{$sp}|{$cat}"][$sub] = true;
+            }
+            if ($det !== '') {
+                $detailsPerSubCategory["{$sp}|{$cat}|{$sub}"][$det] = true;
+            }
+        }
     @endphp
 
     <div class="card">
@@ -40,7 +84,7 @@
             <div class="d-flex gap-2">
                 <span class="badge bg-success" id="badge-valid">Ready: {{ $readyRows }}</span>
                 <span class="badge bg-danger" id="badge-errors">Errors: {{ $errorRows }}</span>
-                <span class="badge bg-dark" id="badge-total">Total: {{ number_format($grandTotal) }}</span>
+                <span class="badge bg-dark" id="badge-total">Total: {{ number_format($headerGrandTotal) }}</span>
             </div>
         </div>
 
@@ -98,29 +142,145 @@
                     <table class="table table-bordered table-sm align-middle">
                         <thead class="table-light text-center">
                             <tr>
-                                <th width="55">
+                                <th width="50">
                                     <input type="checkbox" class="form-check-input" id="select-all-rows" title="Select all">
                                 </th>
                                 <th width="55">ល.រ</th>
                                 <th style="min-width: 270px;">រាយមុខទំនិញ</th>
                                 <th width="100">ឯកតា</th>
-                                <th width="105">ស្តុកសរុប</th>
-                                <th width="105">នៅសល់</th>
-                                <th width="130">បរិមាណបញ្ចេញ</th>
-                                <th width="115">តម្លៃឯកតា</th>
+                                <th width="100">ស្តុកសរុប</th>
+                                <th width="100">នៅសល់</th>
+                                <th width="125">បរិមាណបញ្ចេញ</th>
+                                <th width="110">តម្លៃឯកតា</th>
                                 <th width="125">តម្លៃសរុប</th>
                                 <th width="100">ប្រភព</th>
                                 <th width="85">ឆ្នាំ</th>
-                                <th width="200">ស្ថានភាព</th>
+                                <th width="180">ស្ថានភាព</th>
                             </tr>
                         </thead>
                         <tbody>
-                            @php
-                                $no = 1;
-                                $footerTotal = 0.0;
-                            @endphp
-
                             @forelse ($previewRows as $idx => $row)
+                                @php
+                                    $subProjectName = $cleanGroup(
+                                        $row['sub_project'] ?? ($row['project_sub_name'] ?? ''),
+                                    );
+                                    $categoryName = $cleanGroup($row['category'] ?? ($row['category_id'] ?? ''));
+                                    $subCategoryName = $cleanGroup(
+                                        $row['sub_category'] ?? ($row['category_sub_id'] ?? ''),
+                                    );
+                                    $detailName = $cleanGroup($row['detail'] ?? '');
+
+                                    $subProjectChanged = $subProjectName !== ($lastSubProject ?? '');
+                                    $categoryChanged = $subProjectChanged || $categoryName !== ($lastCategory ?? '');
+                                    $subCategoryChanged =
+                                        $categoryChanged || $subCategoryName !== ($lastSubCategory ?? '');
+                                    $detailChanged = $subCategoryChanged || $detailName !== ($lastDetail ?? '');
+                                @endphp
+
+                                {{-- CLOSE PREVIOUS SUBTOTALS (Bottom-up: Detail -> SubCategory -> Category -> SubProject) --}}
+                                @if ($detailChanged && $lastDetail !== null)
+                                    @php
+                                        $parentKey =
+                                            ($lastSubProject ?? '') .
+                                            '|' .
+                                            ($lastCategory ?? '') .
+                                            '|' .
+                                            ($lastSubCategory ?? '');
+                                    @endphp
+                                    @if (count($detailsPerSubCategory[$parentKey] ?? []) > 1)
+                                        <tr class="table-light fw-bold">
+                                            <td colspan="8" class="text-center">សរុប</td>
+                                            <td class="text-end">{{ number_format($detailTotal) }}</td>
+                                            <td colspan="3"></td>
+                                        </tr>
+                                    @endif
+                                    @php
+                                        $detailTotal = 0;
+                                        $lastDetail = null;
+                                    @endphp
+                                @endif
+
+                                @if ($subCategoryChanged && $lastSubCategory !== null)
+                                    @php
+                                        $parentKey = ($lastSubProject ?? '') . '|' . ($lastCategory ?? '');
+                                    @endphp
+                                    @if (count($subCategoriesPerCategory[$parentKey] ?? []) > 1)
+                                        <tr class="table-light fw-bold">
+                                            <td colspan="8" class="text-center">សរុប</td>
+                                            <td class="text-end">{{ number_format($subCategoryTotal) }}</td>
+                                            <td colspan="3"></td>
+                                        </tr>
+                                    @endif
+                                    @php
+                                        $subCategoryTotal = 0;
+                                        $lastSubCategory = null;
+                                    @endphp
+                                @endif
+
+                                @if ($categoryChanged && $lastCategory !== null)
+                                    @php
+                                        $parentKey = $lastSubProject ?? '';
+                                    @endphp
+                                    @if (count($categoriesPerSubProject[$parentKey] ?? []) > 1)
+                                        <tr class="table-light fw-bold">
+                                            <td colspan="8" class="text-center">សរុប</td>
+                                            <td class="text-end">{{ number_format($categoryTotal) }}</td>
+                                            <td colspan="3"></td>
+                                        </tr>
+                                    @endif
+                                    @php
+                                        $categoryTotal = 0;
+                                        $lastCategory = null;
+                                    @endphp
+                                @endif
+
+                                @if ($subProjectChanged && $lastSubProject !== null)
+                                    @if ($hasMultipleSubProjects)
+                                        <tr class="table-light fw-bold">
+                                            <td colspan="8" class="text-center">សរុប</td>
+                                            <td class="text-end">{{ number_format($subProjectTotal) }}</td>
+                                            <td colspan="3"></td>
+                                        </tr>
+                                    @endif
+                                    @php
+                                        $subProjectTotal = 0;
+                                        $lastSubProject = null;
+                                    @endphp
+                                @endif
+
+                                {{-- 1. SUB PROJECT HEADER --}}
+                                @if ($subProjectName !== '' && $subProjectName !== $lastSubProject)
+                                    <tr class="table-secondary fw-bold">
+                                        <td colspan="12">{{ $subProjectName }}</td>
+                                    </tr>
+                                    @php $lastSubProject = $subProjectName; @endphp
+                                @endif
+
+                                {{-- 2. CATEGORY HEADER --}}
+                                @if ($categoryName !== '' && $categoryName !== $lastCategory)
+                                    <tr class="fw-bold" style="background-color: #f4f6f9;">
+                                        <td colspan="12" class="ps-3">{{ $categoryName }}</td>
+                                    </tr>
+                                    @php $lastCategory = $categoryName; @endphp
+                                @endif
+
+                                {{-- 3. SUB CATEGORY HEADER --}}
+                                @if ($subCategoryName !== '' && $subCategoryName !== $lastSubCategory)
+                                    <tr class="fw-semibold" style="background-color: #fafbfc;">
+                                        <td colspan="12" class="ps-4">{{ $subCategoryName }}</td>
+                                    </tr>
+                                    @php $lastSubCategory = $subCategoryName; @endphp
+                                @endif
+
+                                {{-- 4. DETAIL HEADER --}}
+                                @if ($detailName !== '' && $detailName !== $lastDetail)
+                                    <tr class="fst-italic">
+                                        <td colspan="12" class="ps-5">{{ $detailName }}</td>
+                                    </tr>
+                                    @php $lastDetail = $detailName; @endphp
+                                @endif
+
+                                {{-- 5. ITEM ROW --}}
                                 @php
                                     $selectedEntryId = old(
                                         "rows.$idx.material_entry_id",
@@ -132,7 +292,13 @@
                                     $qtyVal = old("rows.$idx.quantity_request", $row['quantity_request'] ?? 0);
                                     $priceVal = (float) ($row['price'] ?? 0);
                                     $rowTotal = (float) $qtyVal * $priceVal;
-                                    $footerTotal += $rowTotal;
+
+                                    $detailTotal += $rowTotal;
+                                    $subCategoryTotal += $rowTotal;
+                                    $categoryTotal += $rowTotal;
+                                    $subProjectTotal += $rowTotal;
+                                    $grandTotal += $rowTotal;
+
                                     $isOverStock = $hasEntry && (float) $qtyVal > $remainingQty + 1e-9;
                                     $hasError = !empty($row['error']) || !$hasEntry || $isOverStock;
                                     $isChecked = old(
@@ -151,8 +317,8 @@
                                             name="rows[{{ $idx }}][selected]" value="1"
                                             @checked(!empty($isChecked) && $hasEntry) @disabled(!$hasEntry)>
                                     </td>
-                                    <td class="text-center" title="Excel Row {{ $row['excel_row'] }}">{{ $no++ }}
-                                    </td>
+                                    <td class="text-center" title="Excel Row {{ $row['excel_row'] }}">
+                                        {{ $no++ }}</td>
                                     <td style="white-space: pre-line;">
                                         <div>{{ $row['p_name'] }}</div>
                                         @if ($hasEntry)
@@ -212,6 +378,68 @@
                                         </div>
                                     </td>
                                 </tr>
+
+                                {{-- CLOSE FINAL REMAINING GROUPS AFTER LAST ROW --}}
+                                @if ($loop->last)
+                                    @if ($lastDetail !== null)
+                                        @php
+                                            $parentKey =
+                                                ($lastSubProject ?? '') .
+                                                '|' .
+                                                ($lastCategory ?? '') .
+                                                '|' .
+                                                ($lastSubCategory ?? '');
+                                        @endphp
+                                        @if (count($detailsPerSubCategory[$parentKey] ?? []) > 1)
+                                            <tr class="table-light fw-bold">
+                                                <td colspan="8" class="text-center">សរុប</td>
+                                                <td class="text-end">{{ number_format($detailTotal) }}</td>
+                                                <td colspan="3"></td>
+                                            </tr>
+                                        @endif
+                                    @endif
+
+                                    @if ($lastSubCategory !== null)
+                                        @php
+                                            $parentKey = ($lastSubProject ?? '') . '|' . ($lastCategory ?? '');
+                                        @endphp
+                                        @if (count($subCategoriesPerCategory[$parentKey] ?? []) > 1)
+                                            <tr class="table-light fw-bold">
+                                                <td colspan="8" class="text-center">សរុប</td>
+                                                <td class="text-end">{{ number_format($subCategoryTotal) }}</td>
+                                                <td colspan="3"></td>
+                                            </tr>
+                                        @endif
+                                    @endif
+
+                                    @if ($lastCategory !== null)
+                                        @php
+                                            $parentKey = $lastSubProject ?? '';
+                                        @endphp
+                                        @if (count($categoriesPerSubProject[$parentKey] ?? []) > 1)
+                                            <tr class="table-light fw-bold">
+                                                <td colspan="8" class="text-center">សរុប</td>
+                                                <td class="text-end">{{ number_format($categoryTotal) }}</td>
+                                                <td colspan="3"></td>
+                                            </tr>
+                                        @endif
+                                    @endif
+
+                                    @if ($hasMultipleSubProjects && $lastSubProject !== null)
+                                        <tr class="table-light fw-bold">
+                                            <td colspan="8" class="text-center">សរុប</td>
+                                            <td class="text-end">{{ number_format($subProjectTotal) }}</td>
+                                            <td colspan="3"></td>
+                                        </tr>
+                                    @endif
+
+                                    <tr class="table-light fw-bold">
+                                        <td colspan="8" class="text-end">សរុបរួម (Total)</td>
+                                        <td class="text-end" id="footer-grand-total">{{ number_format($grandTotal) }}
+                                        </td>
+                                        <td colspan="3"></td>
+                                    </tr>
+                                @endif
                             @empty
                                 <tr>
                                     <td colspan="12" class="text-center text-muted py-4">
@@ -220,15 +448,6 @@
                                 </tr>
                             @endforelse
                         </tbody>
-                        @if ($totalRows > 0)
-                            <tfoot>
-                                <tr class="table-light fw-bold">
-                                    <td colspan="8" class="text-end">សរុបរួម (Total)</td>
-                                    <td class="text-end" id="footer-grand-total">{{ number_format($footerTotal) }}</td>
-                                    <td colspan="3"></td>
-                                </tr>
-                            </tfoot>
-                        @endif
                     </table>
                 </div>
 
@@ -384,7 +603,6 @@
                 if (footerTotal) footerTotal.textContent = formatMoney(grandTotal);
                 if (saveCount) saveCount.textContent = ready;
 
-                // Block saving if any selected row has an issue or nothing is selected
                 if (saveBtn) {
                     saveBtn.disabled = (selectedCount === 0 || selectedIssues.length > 0);
                 }

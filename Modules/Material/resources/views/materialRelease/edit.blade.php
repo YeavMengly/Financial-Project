@@ -42,6 +42,7 @@
                         autocomplete="off" id="materialReleaseForm">
                         @csrf
                         <input type="hidden" name="release_id" value="{{ $releaseId }}">
+                        <div id="deletedIdsContainer"></div>
 
                         <div class="row">
                             {{-- Main Project --}}
@@ -247,17 +248,32 @@
                                         @foreach ($items as $index => $row)
                                             <tr>
                                                 <td class="form-group">
+                                                    <input type="hidden" name="item_id[]" value="{{ $row->id }}">
+                                                    <input type="hidden" name="material_entry_id[]"
+                                                        value="{{ $row->material_entry_id ?? '' }}">
                                                     <select class="form-control item-select" name="p_name[]"
-                                                        data-selected="{{ $row->p_name }}" required>
+                                                        data-selected="{{ $row->p_name }}"
+                                                        data-entry-id="{{ $row->material_entry_id ?? '' }}" required>
                                                         <option value="">ជ្រើសរើស</option>
                                                     </select>
                                                 </td>
                                                 <td class="form-group">
-                                                    <select class="form-control unit-select" name="unit[]" required>
+                                                    @php
+                                                        $unitNames = collect($unitType)
+                                                            ->pluck('name')
+                                                            ->map(fn($u) => trim((string) $u));
+                                                        $rowUnit = trim((string) ($row->unit ?? ''));
+                                                    @endphp
+                                                    <select class="form-control unit-select" name="unit[]"
+                                                        data-initial-unit="{{ $rowUnit }}" required>
                                                         <option value="">ជ្រើសរើស</option>
+                                                        @if ($rowUnit !== '' && !$unitNames->contains(fn($u) => mb_strtolower($u) === mb_strtolower($rowUnit)))
+                                                            <option value="{{ $rowUnit }}" selected>
+                                                                {{ $rowUnit }}</option>
+                                                        @endif
                                                         @foreach ($unitType as $item)
                                                             <option value="{{ $item->name }}"
-                                                                {{ $row->unit == $item->name || $row->unit == $item->id ? 'selected' : '' }}>
+                                                                {{ mb_strtolower(trim((string) $row->unit)) === mb_strtolower(trim((string) $item->name)) || (string) $row->unit === (string) $item->id ? 'selected' : '' }}>
                                                                 {{ $item->name }}
                                                             </option>
                                                         @endforeach
@@ -324,14 +340,15 @@
             getSubCategoryRoute: "{{ route('materialRelease.get.subCategory') }}",
             getDetailRoute: "{{ route('materialRelease.get.detail') }}",
             searchPlaceholder: "{{ __('forms.search...') }}",
-            initialSubProjectId: "{{ old('cboSubProject', $release->project_sub_id ?? ($module->project_sub_id ?? '')) }}",
-            initialAgencyId: "{{ old('agency', $release->agency_id ?? ($module->agency_id ?? '')) }}",
-            initialCategoryId: "{{ old('cboCategory', $release->category_id ?? ($module->category_id ?? '')) }}",
-            initialSubCategoryId: "{{ old('cboSubCategory', $release->category_sub_id ?? ($module->category_sub_id ?? '')) }}",
-            initialDetailId: "{{ old('cboDetail', $release->detail ?? ($module->detail ?? '')) }}",
+            selectedSubProjectId: @json(old('cboSubProject', $release->project_sub_id ?? '')),
+            selectedAgencyId: @json(old('agency', $release->agency_id ?? '')),
+            selectedCategory: @json(old('cboCategory', $release->category_id ?? '')),
+            selectedSubCategory: @json(old('cboSubCategory', $release->category_sub_id ?? '')),
+            selectedDetail: @json(old('cboDetail', $release->detail ?? '')),
             releaseId: "{{ $release->id ?? '' }}"
         };
 
+        let projectChoices = null;
         let subProjectChoices = null;
         let agencyChoices = null;
         let categoryChoices = null;
@@ -339,18 +356,29 @@
         let detailChoices = null;
 
         document.addEventListener('DOMContentLoaded', function() {
-            const form = document.getElementById('materialReleaseForm');
-            const submitBtn = document.getElementById('insertToTableBtn');
+            const choicesBaseConfig = {
+                searchEnabled: true,
+                itemSelectText: '',
+                placeholder: true,
+                placeholderValue: 'ជ្រើសរើស',
+                searchPlaceholderValue: 'ស្វែងរក...',
+                shouldSort: false,
+                allowHTML: true
+            };
 
-            if (form && submitBtn) {
-                form.addEventListener('submit', function() {
-                    if (form.checkValidity()) {
-                        submitBtn.disabled = true;
-                        submitBtn.innerHTML =
-                            `<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span> ${submitBtn.innerText}...`;
-                    }
-                });
-            }
+            const cboProject = document.getElementById('cboProject');
+            const subProjectSelect = document.getElementById('cboSubProject');
+            const categorySelect = document.getElementById('cboCategory');
+            const subCategorySelect = document.getElementById('cboSubCategory');
+            const detailSelect = document.getElementById('cboDetail');
+            const agencySelect = document.getElementById('agency');
+
+            if (cboProject) projectChoices = new Choices(cboProject, choicesBaseConfig);
+            if (subProjectSelect) subProjectChoices = new Choices(subProjectSelect, choicesBaseConfig);
+            if (categorySelect) categoryChoices = new Choices(categorySelect, choicesBaseConfig);
+            if (subCategorySelect) subCategoryChoices = new Choices(subCategorySelect, choicesBaseConfig);
+            if (detailSelect) detailChoices = new Choices(detailSelect, choicesBaseConfig);
+            if (agencySelect) agencyChoices = new Choices(agencySelect, choicesBaseConfig);
 
             const dateInput = document.getElementById('datepicker-basic');
             if (dateInput) {
@@ -363,74 +391,288 @@
                 });
             }
 
-            const defaultChoicesConfig = {
-                searchEnabled: true,
-                itemSelectText: '',
-                placeholder: true,
-                placeholderValue: 'ជ្រើសរើស',
-                searchPlaceholderValue: 'ស្វែងរក...',
-                shouldSort: false
+            const form = document.getElementById('materialReleaseForm');
+            const submitBtn = document.getElementById('insertToTableBtn');
+            const deletedIdsContainer = document.getElementById('deletedIdsContainer');
+            const skipSubProjectCheckbox = document.getElementById('skipSubProject');
+            const skipCategoryCheckbox = document.getElementById('skipCategory');
+            const skipSubCategoryCheckbox = document.getElementById('skipSubCategory');
+            const skipDetailCheckbox = document.getElementById('skipDetail');
+
+            let initialLoadDone = false;
+            let suppressSubProjectChange = false;
+            let subProjectRequest = null;
+            let itemRequest = null;
+            let fallbackItemRequest = null;
+            let cachedItemsData = [];
+
+            const norm = (v) => (v === null || v === undefined ? '' : String(v))
+                .normalize('NFC')
+                .replace(/[\u200B-\u200D\uFEFF\u00A0]/g, ' ')
+                .replace(/\s+/g, ' ')
+                .trim();
+
+            const isNullOrEmpty = (v) => {
+                if (v === null || v === undefined) return true;
+                const s = norm(v);
+                return s === '' || s === '0' || ['null', 'undefined', 'មិនមានទិន្នន័យ', 'n/a', 'na', '-']
+                    .includes(s.toLowerCase());
             };
 
-            const cboProject = document.getElementById('cboProject');
-            if (cboProject) {
-                new Choices(cboProject, defaultChoicesConfig);
+            const cleanVal = (v) => (isNullOrEmpty(v) ? '' : norm(v));
+
+            if (agencyChoices && !isNullOrEmpty(window.materialReleaseConfig.selectedAgencyId)) {
+                agencyChoices.setChoiceByValue(cleanVal(window.materialReleaseConfig.selectedAgencyId));
             }
 
-            const subProjectSelect = document.getElementById('cboSubProject');
-            if (subProjectSelect) {
-                subProjectChoices = new Choices(subProjectSelect, defaultChoicesConfig);
-            }
+            const normUnit = (v) => norm(v).toLowerCase();
 
-            const agencySelect = document.getElementById('agency');
-            if (agencySelect) {
-                agencyChoices = new Choices(agencySelect, defaultChoicesConfig);
-
-                const initialAgency = window.materialReleaseConfig.initialAgencyId || agencySelect.getAttribute(
-                    'data-selected');
-                if (initialAgency) {
-                    setTimeout(() => {
-                        agencyChoices.setChoiceByValue(String(initialAgency));
-                    }, 100);
+            function syncUnitDisplayFallback(unitSelect, matchedOption) {
+                const wrapper = unitSelect.closest('.choices');
+                if (!wrapper) return;
+                const singleItem = wrapper.querySelector('.choices__list--single .choices__item');
+                if (singleItem) {
+                    singleItem.textContent = matchedOption.textContent.trim();
+                    singleItem.dataset.value = matchedOption.value;
+                    singleItem.classList.remove('choices__placeholder');
                 }
             }
 
-            const categorySelect = document.getElementById('cboCategory');
-            const subCategorySelect = document.getElementById('cboSubCategory');
-            const detailSelect = document.getElementById('cboDetail');
+            function setUnitChoice(unitSelect, rawUnit) {
+                if (!unitSelect) return;
+                const raw = norm(rawUnit);
+                const target = normUnit(rawUnit);
+                if (!target) return;
 
-            if (categorySelect) {
-                categoryChoices = new Choices(categorySelect, defaultChoicesConfig);
-            }
-            if (subCategorySelect) {
-                subCategoryChoices = new Choices(subCategorySelect, defaultChoicesConfig);
-            }
-            if (detailSelect) {
-                detailChoices = new Choices(detailSelect, defaultChoicesConfig);
+                const options = Array.from(unitSelect.options).filter(o => o.value !== '');
+                let matchedOption =
+                    options.find(o => normUnit(o.value) === target) ||
+                    options.find(o => normUnit(o.textContent) === target) ||
+                    options.find(o => normUnit(o.textContent).includes(target) || target.includes(normUnit(o
+                        .textContent)));
+
+                if (!matchedOption && raw !== '') {
+                    const opt = document.createElement('option');
+                    opt.value = raw;
+                    opt.textContent = raw;
+                    unitSelect.appendChild(opt);
+                    matchedOption = opt;
+                }
+
+                if (!matchedOption) return;
+
+                unitSelect.value = matchedOption.value;
+
+                if (unitSelect.choicesInstance) {
+                    unitSelect.choicesInstance.destroy();
+                    unitSelect.choicesInstance = null;
+                }
+
+                unitSelect.value = matchedOption.value;
+                unitSelect.choicesInstance = new Choices(unitSelect, choicesBaseConfig);
+                unitSelect.choicesInstance.setChoiceByValue(matchedOption.value);
+                syncUnitDisplayFallback(unitSelect, matchedOption);
             }
 
-            const tableBody = document.querySelector('#itemTable tbody');
-            if (tableBody) {
-                Array.from(tableBody.rows).forEach(row => initRowChoices(row));
+            function getChoicesWrapper(selectEl, choicesInstance) {
+                return (selectEl && selectEl.closest('.choices')) ||
+                    choicesInstance?.containerOuter?.element ||
+                    null;
             }
 
-            function resetChoicesDropdown(instance, emptyLabel = 'ជ្រើសរើស') {
-                if (!instance) return;
-                instance.clearStore();
-                instance.setChoices([{
-                    value: '',
-                    label: emptyLabel,
-                    selected: true,
-                    disabled: true
-                }], 'value', 'label', true);
+            function closeChoicesDropdown(choicesInstance, wrapper) {
+                if (!choicesInstance) return;
+                if (typeof choicesInstance.hideDropdown === 'function') {
+                    choicesInstance.hideDropdown();
+                }
+                const dropdown = wrapper?.querySelector('.choices__list--dropdown, .choices__dropdown');
+                if (dropdown) dropdown.classList.remove('is-active');
+                wrapper?.classList.remove('is-open');
             }
 
-            function populateChoicesDropdown(instance, data, selectedValue = '') {
-                if (!instance) return;
-                instance.clearStore();
+            function setSkipAndDisable(checkbox, selectEl, choicesInstance, isEmpty) {
+                if (!checkbox || !selectEl || !choicesInstance) return;
+                const wrapper = getChoicesWrapper(selectEl, choicesInstance);
 
-                if (!Array.isArray(data) || data.length === 0) {
-                    instance.setChoices([{
+                if (isEmpty) {
+                    checkbox.checked = true;
+                    closeChoicesDropdown(choicesInstance, wrapper);
+                    wrapper?.querySelectorAll('input, button, select').forEach(el => el.blur());
+                    choicesInstance.enable();
+                    choicesInstance.removeActiveItems();
+                    choicesInstance.clearStore();
+                    choicesInstance.setChoices([{
+                        value: '',
+                        label: 'ជ្រើសរើស',
+                        selected: true,
+                        disabled: true
+                    }], 'value', 'label', true);
+                    choicesInstance.disable();
+                    selectEl.disabled = true;
+                    selectEl.value = '';
+                    selectEl.removeAttribute('required');
+                    if (wrapper) {
+                        wrapper.dataset.choicesSkipped = '1';
+                        wrapper.classList.add('choices-skip-active', 'choices--disabled', 'is-disabled');
+                        wrapper.setAttribute('aria-disabled', 'true');
+                    }
+                } else {
+                    checkbox.checked = false;
+                    selectEl.disabled = false;
+                    choicesInstance.enable();
+                    selectEl.setAttribute('required', 'required');
+                    if (wrapper) {
+                        delete wrapper.dataset.choicesSkipped;
+                        wrapper.classList.remove('choices-skip-active', 'choices--disabled', 'is-disabled');
+                        wrapper.removeAttribute('aria-disabled');
+                    }
+                }
+            }
+
+            function setChoicesValue(choicesInstance, selectEl, skipCheckbox, value, optionsList = null) {
+                if (!choicesInstance || !selectEl) return;
+
+                const valStr = cleanVal(value);
+                suppressSubProjectChange = true;
+                choicesInstance.enable();
+                selectEl.disabled = false;
+                choicesInstance.clearStore();
+
+                if (Array.isArray(optionsList) && optionsList.length > 0) {
+                    const normalizedOptions = optionsList
+                        .map(opt => ({
+                            value: cleanVal(opt.value),
+                            label: norm(opt.label),
+                            customProperties: opt.customProperties || null
+                        }))
+                        .filter(opt => opt.value !== '');
+
+                    const matched = valStr !== '' ?
+                        (normalizedOptions.find(o => o.value === valStr) ||
+                            normalizedOptions.find(o => norm(o.label) === valStr)) :
+                        null;
+                    const resolvedVal = matched ? matched.value : '';
+
+                    const choices = normalizedOptions.map(opt => ({
+                        value: opt.value,
+                        label: opt.label,
+                        selected: resolvedVal !== '' && opt.value === resolvedVal,
+                        customProperties: opt.customProperties
+                    }));
+
+                    choicesInstance.setChoices(choices, 'value', 'label', true);
+                    if (resolvedVal !== '') {
+                        choicesInstance.removeActiveItems();
+                        choicesInstance.setChoiceByValue(resolvedVal);
+                    }
+                    setSkipAndDisable(skipCheckbox, selectEl, choicesInstance, resolvedVal === '');
+                } else if (valStr !== '') {
+                    choicesInstance.setChoices([{
+                        value: valStr,
+                        label: valStr,
+                        selected: true
+                    }], 'value', 'label', true);
+                    choicesInstance.removeActiveItems();
+                    choicesInstance.setChoiceByValue(valStr);
+                    setSkipAndDisable(skipCheckbox, selectEl, choicesInstance, false);
+                } else {
+                    setSkipAndDisable(skipCheckbox, selectEl, choicesInstance, true);
+                }
+
+                suppressSubProjectChange = false;
+            }
+
+            function syncFieldFromValue(checkbox, selectEl, choicesInstance, rawValue, optionsList = null) {
+                const cleaned = cleanVal(rawValue);
+                if (cleaned === '') {
+                    setSkipAndDisable(checkbox, selectEl, choicesInstance, true);
+                    return '';
+                }
+                setChoicesValue(choicesInstance, selectEl, checkbox, cleaned, optionsList);
+                return cleaned;
+            }
+
+            function bindSkipToggle(checkbox, selectEl, choicesInstance, fallbackValueGetter) {
+                if (!checkbox || !selectEl) return;
+                checkbox.addEventListener('change', function() {
+                    if (checkbox.checked) {
+                        setSkipAndDisable(checkbox, selectEl, choicesInstance, true);
+                    } else {
+                        const fallbackVal = fallbackValueGetter ? fallbackValueGetter() : '';
+                        const current = choicesInstance ? choicesInstance.getValue(true) : '';
+                        syncFieldFromValue(checkbox, selectEl, choicesInstance, cleanVal(current ||
+                            fallbackVal));
+                    }
+                    fetchAndPopulateItems();
+                });
+            }
+
+            bindSkipToggle(skipSubProjectCheckbox, subProjectSelect, subProjectChoices,
+                () => window.materialReleaseConfig.selectedSubProjectId);
+            bindSkipToggle(skipCategoryCheckbox, categorySelect, categoryChoices,
+                () => window.materialReleaseConfig.selectedCategory);
+            bindSkipToggle(skipSubCategoryCheckbox, subCategorySelect, subCategoryChoices,
+                () => window.materialReleaseConfig.selectedSubCategory);
+            bindSkipToggle(skipDetailCheckbox, detailSelect, detailChoices,
+                () => window.materialReleaseConfig.selectedDetail);
+
+            document.addEventListener('pointerdown', function(e) {
+                const wrapper = e.target.closest?.('[data-choices-skipped="1"], .choices-skip-active');
+                if (!wrapper) return;
+                e.preventDefault();
+                e.stopPropagation();
+                e.stopImmediatePropagation();
+            }, true);
+
+            function applyItemsToSelect(select, data) {
+                if (!select || !select.choicesInstance) return;
+
+                const row = select.closest('tr');
+                const entryIdInput = row?.querySelector('input[name="material_entry_id[]"]');
+                const selectedEntryId = norm(entryIdInput?.value || select.dataset.entryId || '');
+                const selectedVal = norm($(select).attr('data-selected') || select.value || '');
+                select.choicesInstance.clearStore();
+
+                const list = Array.isArray(data) ? data : [];
+                const formattedChoices = list.map(item => {
+                    const val = norm(item.p_name || String(item.id));
+                    return {
+                        value: val,
+                        label: item.p_name || 'Item #' + item.id,
+                        disabled: false,
+                        customProperties: {
+                            id: item.id ?? '',
+                            unit: item.unit ?? item.unit_id ?? '',
+                            price: item.price ?? '',
+                            source: item.source ?? '',
+                            p_year: item.p_year ?? item.pro_year ?? item.project_year ?? ''
+                        }
+                    };
+                });
+
+                const matchedChoice =
+                    (selectedEntryId !== ''
+                        ? formattedChoices.find(c => String(c.customProperties?.id ?? '') === selectedEntryId)
+                        : null) ||
+                    (selectedVal !== ''
+                        ? formattedChoices.find(c => norm(c.value) === selectedVal)
+                        : null);
+
+                const resolvedVal = matchedChoice ? matchedChoice.value : selectedVal;
+
+                if (resolvedVal !== '' && !matchedChoice) {
+                    formattedChoices.unshift({
+                        value: resolvedVal,
+                        label: resolvedVal,
+                        disabled: false,
+                        customProperties: {
+                            id: selectedEntryId
+                        }
+                    });
+                }
+
+                if (formattedChoices.length === 0) {
+                    select.choicesInstance.setChoices([{
                         value: '',
                         label: 'មិនមានទិន្នន័យ',
                         selected: true,
@@ -439,528 +681,357 @@
                     return;
                 }
 
-                const targetVal = selectedValue || (data.length === 1 ? String(data[0].value ?? data[0].id) : '');
-
-                const choices = data.map(item => {
-                    const val = String(item.value ?? item.id);
-                    return {
-                        value: val,
-                        label: item.label ?? item.name ?? ('#' + item.id),
-                        selected: targetVal !== '' && val === String(targetVal)
-                    };
-                });
-
-                choices.unshift({
+                formattedChoices.unshift({
                     value: '',
                     label: 'ជ្រើសរើស',
-                    selected: targetVal === '',
+                    selected: !resolvedVal,
                     disabled: true
                 });
 
-                instance.setChoices(choices, 'value', 'label', true);
+                select.choicesInstance.setChoices(formattedChoices, 'value', 'label', true);
 
-                if (targetVal !== '') {
-                    instance.setChoiceByValue(String(targetVal));
+                if (resolvedVal !== '') {
+                    select.choicesInstance.setChoiceByValue(resolvedVal);
+                }
+
+                if (entryIdInput && matchedChoice?.customProperties?.id) {
+                    entryIdInput.value = matchedChoice.customProperties.id;
+                }
+
+                const unitSelect = row?.querySelector('.unit-select');
+                if (unitSelect && unitSelect.dataset.initialUnit && !normUnit(unitSelect.choicesInstance?.getValue(
+                        true))) {
+                    setUnitChoice(unitSelect, unitSelect.dataset.initialUnit);
                 }
             }
 
-            function isSkipped(checkboxId) {
-                return Boolean(document.getElementById(checkboxId)?.checked);
-            }
-
-            function getActiveSubProjectId() {
-                if (isSkipped('skipSubProject') || !subProjectSelect) return '';
-                return subProjectSelect.value || '';
-            }
-
-            function getActiveCategoryId() {
-                if (isSkipped('skipCategory') || !categorySelect) return '';
-                return categorySelect.value || '';
-            }
-
-            function getActiveSubCategoryId() {
-                if (isSkipped('skipSubCategory') || !subCategorySelect) return '';
-                return subCategorySelect.value || '';
-            }
-
-            function getActiveDetailId() {
-                if (isSkipped('skipDetail') || !detailSelect) return '';
-                return detailSelect.value || '';
-            }
-
-            /**
-             * Reusable Skip Toggle Helper (syncs initial state + change listener)
-             */
-            function bindSkipToggle({
-                checkboxId,
-                selectEl,
-                getInstance,
-                onSkipChange
-            }) {
-                const checkbox = document.getElementById(checkboxId);
-                if (!checkbox || !selectEl) return;
-
-                function applyState(skipped, shouldNotify = false) {
-                    const instance = typeof getInstance === 'function' ? getInstance() : null;
-                    const container = selectEl.closest('.choices');
-
-                    if (skipped) {
-                        selectEl.value = '';
-                        if (instance) {
-                            instance.removeActiveItems();
-                            instance.disable();
-                        }
-                        selectEl.removeAttribute('required');
-                        selectEl.classList.add('skip-active');
-                        if (container) container.classList.add('choices-skip-active');
-                    } else {
-                        if (instance) instance.enable();
-                        selectEl.setAttribute('required', 'required');
-                        selectEl.classList.remove('skip-active');
-                        if (container) container.classList.remove('choices-skip-active');
-                    }
-
-                    if (shouldNotify && typeof onSkipChange === 'function') {
-                        onSkipChange(skipped);
-                    }
+            function fetchAndPopulateItems(allowFallback = true) {
+                const projectId = cboProject ? cboProject.value : '';
+                if (itemRequest) {
+                    itemRequest.abort();
+                    itemRequest = null;
                 }
-
-                applyState(checkbox.checked, false);
-
-                checkbox.addEventListener('change', function() {
-                    applyState(this.checked, true);
-                });
-            }
-
-            /**
-             * Load Sub-Projects for a Project
-             */
-            function loadSubProjects(projectId, preselectSubProject = '') {
-                resetChoicesDropdown(subProjectChoices);
+                if (fallbackItemRequest) {
+                    fallbackItemRequest.abort();
+                    fallbackItemRequest = null;
+                }
 
                 if (!projectId) {
-                    return $.Deferred().resolve([]).promise();
-                }
-
-                return $.ajax({
-                    url: window.materialReleaseConfig.getProjectRoute,
-                    type: "GET",
-                    data: {
-                        project_id: projectId
-                    },
-                    dataType: "json"
-                }).done(function(data) {
-                    populateChoicesDropdown(subProjectChoices, data, preselectSubProject);
-                });
-            }
-
-            /**
-             * Cascade Loaders for Category -> Sub Category -> Detail
-             */
-            function loadCategories(projectId, subProjectId = '', preselectCategory = '') {
-                resetChoicesDropdown(categoryChoices);
-                resetChoicesDropdown(subCategoryChoices);
-                resetChoicesDropdown(detailChoices);
-
-                if (!projectId) return $.Deferred().resolve([]).promise();
-
-                return $.ajax({
-                    url: window.materialReleaseConfig.getCategoryRoute,
-                    type: "GET",
-                    data: {
-                        project_id: projectId,
-                        sub_project_id: subProjectId
-                    },
-                    dataType: "json"
-                }).done(function(data) {
-                    populateChoicesDropdown(categoryChoices, data, isSkipped('skipCategory') ? '' :
-                        preselectCategory);
-                });
-            }
-
-            function loadSubCategories(categoryId = '', preselectSubCategory = '') {
-                resetChoicesDropdown(subCategoryChoices);
-                resetChoicesDropdown(detailChoices);
-
-                const projectId = cboProject ? cboProject.value : '';
-                const subProjectId = getActiveSubProjectId();
-
-                if (!projectId) return $.Deferred().resolve([]).promise();
-
-                return $.ajax({
-                    url: window.materialReleaseConfig.getSubCategoryRoute,
-                    type: "GET",
-                    data: {
-                        project_id: projectId,
-                        sub_project_id: subProjectId,
-                        category_id: categoryId
-                    },
-                    dataType: "json"
-                }).done(function(data) {
-                    populateChoicesDropdown(subCategoryChoices, data, isSkipped('skipSubCategory') ? '' :
-                        preselectSubCategory);
-                });
-            }
-
-            function loadDetails(subCategoryId = '', preselectDetail = '') {
-                resetChoicesDropdown(detailChoices);
-
-                const projectId = cboProject ? cboProject.value : '';
-                const subProjectId = getActiveSubProjectId();
-                const categoryId = getActiveCategoryId();
-
-                if (!projectId) return $.Deferred().resolve([]).promise();
-
-                return $.ajax({
-                    url: window.materialReleaseConfig.getDetailRoute,
-                    type: "GET",
-                    data: {
-                        project_id: projectId,
-                        sub_project_id: subProjectId,
-                        category_id: categoryId,
-                        sub_category_id: subCategoryId
-                    },
-                    dataType: "json"
-                }).done(function(data) {
-                    populateChoicesDropdown(detailChoices, data, isSkipped('skipDetail') ? '' :
-                        preselectDetail);
-                });
-            }
-
-            function refreshCascade(opts = {}) {
-                const projectId = cboProject ? cboProject.value : '';
-                const subProjectId = getActiveSubProjectId();
-                const preCat = opts.preselectCategory ?? '';
-                const preSubCat = opts.preselectSubCategory ?? '';
-                const preDetail = opts.preselectDetail ?? '';
-
-                if (!projectId) {
-                    resetChoicesDropdown(categoryChoices);
-                    resetChoicesDropdown(subCategoryChoices);
-                    resetChoicesDropdown(detailChoices);
-                    return $.Deferred().resolve().promise();
-                }
-
-                return loadCategories(projectId, subProjectId, preCat)
-                    .then(() => {
-                        const activeCat = getActiveCategoryId() || preCat;
-                        return loadSubCategories(activeCat, preSubCat);
-                    })
-                    .then(() => {
-                        const activeSubCat = getActiveSubCategoryId() || preSubCat;
-                        return loadDetails(activeSubCat, preDetail);
-                    });
-            }
-
-            function fetchAndPopulateItems(extraParams = {}) {
-                const projectId = cboProject ? cboProject.value : '';
-                const params = Object.assign({
-                    project_id: projectId,
-                    sub_project_id: getActiveSubProjectId(),
-                    category_id: getActiveCategoryId(),
-                    sub_category_id: getActiveSubCategoryId(),
-                    detail_id: getActiveDetailId(),
-                    release_id: window.materialReleaseConfig.releaseId
-                }, extraParams);
-
-                if (!projectId) {
+                    cachedItemsData = [];
                     $('.item-select').each(function() {
-                        if (this.choicesInstance) {
-                            resetChoicesDropdown(this.choicesInstance, 'មិនមានទិន្នន័យ');
-                        }
+                        applyItemsToSelect(this, []);
                     });
                     return;
                 }
 
-                $.ajax({
+                const params = {
+                    project_id: projectId,
+                    sub_project_id: skipSubProjectCheckbox?.checked ? '' : (subProjectSelect?.value || ''),
+                    category_id: skipCategoryCheckbox?.checked ? '' : (categorySelect?.value || ''),
+                    sub_category_id: skipSubCategoryCheckbox?.checked ? '' : (subCategorySelect?.value || ''),
+                    detail_id: skipDetailCheckbox?.checked ? '' : (detailSelect?.value || ''),
+                    release_id: window.materialReleaseConfig.releaseId
+                };
+
+                itemRequest = $.ajax({
                     url: window.materialReleaseConfig.getItemRoute,
                     type: "GET",
                     data: params,
                     dataType: "json",
-                    success: function(data) {
+                    success: function(res) {
+                        const list = Array.isArray(res) ? res : (res.data ?? []);
+
+                        if (list.length === 0 && allowFallback && (params.category_id || params
+                                .sub_category_id || params.detail_id)) {
+                            fallbackItemRequest = $.ajax({
+                                url: window.materialReleaseConfig.getItemRoute,
+                                type: "GET",
+                                data: {
+                                    project_id: projectId,
+                                    release_id: window.materialReleaseConfig.releaseId
+                                },
+                                dataType: "json",
+                                success: function(fallbackRes) {
+                                    cachedItemsData = Array.isArray(fallbackRes) ?
+                                        fallbackRes : (fallbackRes.data ?? []);
+                                    $('.item-select').each(function() {
+                                        applyItemsToSelect(this, cachedItemsData);
+                                    });
+                                }
+                            });
+                            return;
+                        }
+
+                        cachedItemsData = list;
                         $('.item-select').each(function() {
-                            const select = this;
-                            if (!select.choicesInstance) return;
-
-                            const selectedVal = $(select).attr('data-selected') || select
-                                .value || '';
-                            select.choicesInstance.clearStore();
-
-                            if (!Array.isArray(data) || data.length === 0) {
-                                select.choicesInstance.setChoices([{
-                                    value: '',
-                                    label: 'មិនមានទិន្នន័យ',
-                                    selected: true,
-                                    disabled: true
-                                }], 'value', 'label', true);
-                                return;
-                            }
-
-                            const formattedChoices = data.map(function(item) {
-                                const val = item.p_name || String(item.id);
-                                return {
-                                    value: val,
-                                    label: item.p_name || 'Item #' + item.id,
-                                    selected: String(val) === String(selectedVal),
-                                    disabled: false,
-                                    customProperties: {
-                                        unit: item.unit ?? item.unit_id ?? '',
-                                        price: item.price ?? '',
-                                        source: item.source ?? '',
-                                        p_year: item.p_year ?? item.pro_year ?? item
-                                            .project_year ?? ''
-                                    }
-                                };
-                            });
-
-                            formattedChoices.unshift({
-                                value: '',
-                                label: 'ជ្រើសរើស',
-                                selected: !selectedVal,
-                                disabled: true
-                            });
-
-                            select.choicesInstance.setChoices(formattedChoices, 'value',
-                                'label', true);
-
-                            if (selectedVal) {
-                                select.choicesInstance.setChoiceByValue(String(selectedVal));
-                                $(select).trigger('change');
-                            }
+                            applyItemsToSelect(this, cachedItemsData);
                         });
                     }
                 });
             }
 
-            /* Project Change Listener: Reload Sub-Projects, Cascade, and Items */
-            if (cboProject) {
+            function fetchSubProjects(projectId, selectedSubId = null, isInitialLoad = false) {
+                if (!subProjectChoices) return;
+
+                if (subProjectRequest) {
+                    subProjectRequest.abort();
+                    subProjectRequest = null;
+                }
+
+                if (!projectId) {
+                    setSkipAndDisable(skipSubProjectCheckbox, subProjectSelect, subProjectChoices, true);
+                    setSkipAndDisable(skipCategoryCheckbox, categorySelect, categoryChoices, true);
+                    setSkipAndDisable(skipSubCategoryCheckbox, subCategorySelect, subCategoryChoices, true);
+                    setSkipAndDisable(skipDetailCheckbox, detailSelect, detailChoices, true);
+                    return;
+                }
+
+                subProjectRequest = $.ajax({
+                    url: window.materialReleaseConfig.getProjectRoute,
+                    type: "GET",
+                    data: {
+                        project_id: projectId
+                    },
+                    dataType: "json",
+                    beforeSend: function() {
+                        suppressSubProjectChange = true;
+                        subProjectChoices.enable();
+                        subProjectChoices.clearStore();
+                        subProjectChoices.setChoices([{
+                            value: '',
+                            label: 'កំពុងផ្ទុក...',
+                            selected: true,
+                            disabled: true
+                        }], 'value', 'label', true);
+                        suppressSubProjectChange = false;
+                    },
+                    success: function(res) {
+                        const data = Array.isArray(res) ? res : (res.data ?? res.sub_projects ?? []);
+                        if (!Array.isArray(data) || data.length === 0) {
+                            setSkipAndDisable(skipSubProjectCheckbox, subProjectSelect,
+                                subProjectChoices, true);
+                            initialLoadDone = true;
+                            fetchAndPopulateItems();
+                            return;
+                        }
+
+                        const choices = data
+                            .map(item => ({
+                                value: cleanVal(item.value ?? item.id),
+                                label: norm(item.label ?? item.name ?? item.sub_project),
+                                customProperties: {
+                                    program_id: cleanVal(item.program_id),
+                                    program_sub_id: cleanVal(item.program_sub_id),
+                                    cluster_id: cleanVal(item.cluster_id),
+                                    account_sub_id: cleanVal(item.account_sub_id),
+                                    category: cleanVal(item.category),
+                                    sub_category: cleanVal(item.sub_category),
+                                    detail: cleanVal(item.detail)
+                                }
+                            }))
+                            .filter(item => item.value !== '');
+
+                        const hasInitialSubProject = !isNullOrEmpty(window.materialReleaseConfig
+                            .selectedSubProjectId);
+                        const hasInitialCategory = !isNullOrEmpty(window.materialReleaseConfig
+                            .selectedCategory);
+                        const hasInitialSubCategory = !isNullOrEmpty(window.materialReleaseConfig
+                            .selectedSubCategory);
+                        const hasInitialDetail = !isNullOrEmpty(window.materialReleaseConfig
+                            .selectedDetail);
+
+                        const targetVal = isInitialLoad ?
+                            (hasInitialSubProject ? cleanVal(window.materialReleaseConfig
+                                .selectedSubProjectId) : '') :
+                            cleanVal(selectedSubId);
+
+                        const matched = targetVal !== '' ?
+                            (choices.find(c => c.value === targetVal) ||
+                                choices.find(c => norm(c.label) === targetVal)) :
+                            null;
+
+                        syncFieldFromValue(
+                            skipSubProjectCheckbox,
+                            subProjectSelect,
+                            subProjectChoices,
+                            matched ? matched.value : '',
+                            choices
+                        );
+
+                        const props = (matched && matched.customProperties) ? matched.customProperties :
+                        {};
+                        $('#program_id').val(cleanVal(props.program_id));
+                        $('#program_sub_id').val(cleanVal(props.program_sub_id));
+                        $('#cluster_id').val(cleanVal(props.cluster_id));
+                        $('#account_sub_id').val(cleanVal(props.account_sub_id));
+
+                        const catRaw = isInitialLoad ?
+                            (hasInitialCategory ? cleanVal(window.materialReleaseConfig
+                                .selectedCategory) : '') :
+                            cleanVal(props.category);
+                        const subCatRaw = isInitialLoad ?
+                            (hasInitialSubCategory ? cleanVal(window.materialReleaseConfig
+                                .selectedSubCategory) : '') :
+                            cleanVal(props.sub_category);
+                        const detailRaw = isInitialLoad ?
+                            (hasInitialDetail ? cleanVal(window.materialReleaseConfig.selectedDetail) :
+                                '') :
+                            cleanVal(props.detail);
+
+                        syncFieldFromValue(skipCategoryCheckbox, categorySelect, categoryChoices,
+                            catRaw);
+                        syncFieldFromValue(skipSubCategoryCheckbox, subCategorySelect,
+                            subCategoryChoices, subCatRaw);
+                        syncFieldFromValue(skipDetailCheckbox, detailSelect, detailChoices, detailRaw);
+
+                        initialLoadDone = true;
+                        fetchAndPopulateItems();
+                    },
+                    error: function(xhr, status) {
+                        if (status === 'abort') return;
+                        setSkipAndDisable(skipSubProjectCheckbox, subProjectSelect, subProjectChoices,
+                            true);
+                        initialLoadDone = true;
+                        fetchAndPopulateItems();
+                    }
+                });
+            }
+
+            if (cboProject && cboProject.value) {
+                fetchSubProjects(cboProject.value, window.materialReleaseConfig.selectedSubProjectId, true);
+            } else {
+                setSkipAndDisable(skipSubProjectCheckbox, subProjectSelect, subProjectChoices, true);
+                setSkipAndDisable(skipCategoryCheckbox, categorySelect, categoryChoices, true);
+                setSkipAndDisable(skipSubCategoryCheckbox, subCategorySelect, subCategoryChoices, true);
+                setSkipAndDisable(skipDetailCheckbox, detailSelect, detailChoices, true);
+                initialLoadDone = true;
+            }
+
+            if (cboProject && subProjectSelect) {
                 cboProject.addEventListener('change', function() {
-                    const newProjectId = this.value;
+                    if (!initialLoadDone) return;
 
-                    // Clear initial edit preselections once user switches project
-                    window.materialReleaseConfig.initialSubProjectId = '';
-                    window.materialReleaseConfig.initialCategoryId = '';
-                    window.materialReleaseConfig.initialSubCategoryId = '';
-                    window.materialReleaseConfig.initialDetailId = '';
-
-                    // Clear old data-selected item values on project change so items drop cleanly
+                    $('#program_id').val('');
+                    $('#program_sub_id').val('');
+                    $('#cluster_id').val('');
+                    $('#account_sub_id').val('');
                     $('.item-select').removeAttr('data-selected');
 
-                    loadSubProjects(newProjectId, '').then(() => {
-                        return refreshCascade();
-                    }).then(() => {
-                        fetchAndPopulateItems();
-                    });
-                });
-            }
+                    setSkipAndDisable(skipCategoryCheckbox, categorySelect, categoryChoices, true);
+                    setSkipAndDisable(skipSubCategoryCheckbox, subCategorySelect, subCategoryChoices, true);
+                    setSkipAndDisable(skipDetailCheckbox, detailSelect, detailChoices, true);
 
-            /* Sub-Project Change Listener */
-            if (subProjectSelect) {
+                    fetchSubProjects(this.value, null, false);
+                });
+
                 subProjectSelect.addEventListener('change', function() {
-                    if (isSkipped('skipSubProject')) return;
-                    refreshCascade().then(() => fetchAndPopulateItems());
-                });
-            }
+                    if (suppressSubProjectChange || !subProjectChoices) return;
+                    const selected = subProjectChoices.getValue();
+                    if (!selected || !selected.value) {
+                        $('#program_id').val('');
+                        $('#program_sub_id').val('');
+                        $('#cluster_id').val('');
+                        $('#account_sub_id').val('');
+                        return;
+                    }
 
-            /* Initial Edit-Mode Auto-Drop */
-            if (cboProject && cboProject.value) {
-                const initialProjectId = cboProject.value;
-                const initialSubProjectId = isSkipped('skipSubProject') ? '' : window.materialReleaseConfig
-                    .initialSubProjectId;
-                const initialCategoryId = window.materialReleaseConfig.initialCategoryId;
-                const initialSubCategoryId = window.materialReleaseConfig.initialSubCategoryId;
-                const initialDetailId = window.materialReleaseConfig.initialDetailId;
+                    const props = selected.customProperties || {};
+                    $('#program_id').val(cleanVal(props.program_id));
+                    $('#program_sub_id').val(cleanVal(props.program_sub_id));
+                    $('#cluster_id').val(cleanVal(props.cluster_id));
+                    $('#account_sub_id').val(cleanVal(props.account_sub_id));
 
-                loadSubProjects(initialProjectId, initialSubProjectId).then(() => {
-                    return refreshCascade({
-                        preselectCategory: initialCategoryId,
-                        preselectSubCategory: initialSubCategoryId,
-                        preselectDetail: initialDetailId
-                    });
-                }).then(() => {
+                    syncFieldFromValue(skipCategoryCheckbox, categorySelect, categoryChoices, props
+                        .category);
+                    syncFieldFromValue(skipSubCategoryCheckbox, subCategorySelect, subCategoryChoices, props
+                        .sub_category);
+                    syncFieldFromValue(skipDetailCheckbox, detailSelect, detailChoices, props.detail);
                     fetchAndPopulateItems();
                 });
             }
 
-            /* Category, Sub-Category & Detail Change Listeners */
-            if (categorySelect) {
-                categorySelect.addEventListener('change', function() {
-                    if (isSkipped('skipCategory')) return;
-                    loadSubCategories(this.value)
-                        .then(() => loadDetails(getActiveSubCategoryId()))
-                        .then(() => fetchAndPopulateItems());
-                });
-            }
-
-            if (subCategorySelect) {
-                subCategorySelect.addEventListener('change', function() {
-                    if (isSkipped('skipSubCategory')) return;
-                    loadDetails(this.value)
-                        .then(() => fetchAndPopulateItems());
-                });
-            }
-
-            if (detailSelect) {
-                detailSelect.addEventListener('change', function() {
-                    if (isSkipped('skipDetail')) return;
-                    fetchAndPopulateItems();
-                });
-            }
-
-            /* Auto-fill Unit, Price, Source, and Project Year on Item Selection */
             $(document).on('change', '.item-select', function() {
                 const row = this.closest('tr');
-                if (!row) return;
+                if (!row || !this.choicesInstance) return;
+                const selectedObj = this.choicesInstance.getValue();
+                if (!selectedObj || !selectedObj.customProperties) return;
+                const props = selectedObj.customProperties;
 
-                const selectInstance = this.choicesInstance;
-                if (!selectInstance) return;
-
-                const selectedValue = selectInstance.getValue(true);
-                if (!selectedValue) return;
-
-                const activeChoice = selectInstance._store.choices.find(choice =>
-                    String(choice.value) === String(selectedValue) && choice.active
-                );
-
-                if (activeChoice && activeChoice.customProperties) {
-                    const props = activeChoice.customProperties;
-
-                    const priceInput = row.querySelector('input[name="price[]"]');
-                    if (priceInput && props.price !== undefined) {
-                        priceInput.value = props.price;
-                    }
-
-                    const unitSelect = row.querySelector('.unit-select');
-                    if (unitSelect && props.unit) {
-                        if (unitSelect.choicesInstance) {
-                            unitSelect.choicesInstance.setChoiceByValue(String(props.unit));
-                        } else {
-                            $(unitSelect).val(props.unit).trigger('change');
-                        }
-                    }
-
-                    const sourceInput = row.querySelector('input[name="source[]"]');
-                    if (sourceInput && props.source !== undefined) {
-                        sourceInput.value = props.source;
-                    }
-
-                    const proYearInput = row.querySelector('input[name="p_year[]"]');
-                    if (proYearInput && props.p_year !== undefined) {
-                        proYearInput.value = props.p_year;
-                    }
+                const entryIdInput = row.querySelector('input[name="material_entry_id[]"]');
+                if (entryIdInput && props.id) {
+                    entryIdInput.value = props.id;
+                    this.dataset.entryId = props.id;
                 }
+
+                const priceInput = row.querySelector('input[name="price[]"]');
+                if (priceInput && props.price !== undefined) priceInput.value = props.price;
+
+                const unitSelect = row.querySelector('.unit-select');
+                if (unitSelect && props.unit) {
+                    setUnitChoice(unitSelect, props.unit);
+                }
+
+                const sourceInput = row.querySelector('input[name="source[]"]');
+                if (sourceInput && props.source !== undefined) sourceInput.value = props.source;
+
+                const proYearInput = row.querySelector('input[name="p_year[]"]');
+                if (proYearInput && props.p_year !== undefined) proYearInput.value = props.p_year;
             });
 
-            /* Bind Skip Toggles for Sub-Project, Category, Sub-Category, and Detail */
-            bindSkipToggle({
-                checkboxId: 'skipSubProject',
-                selectEl: subProjectSelect,
-                getInstance: () => subProjectChoices,
-                onSkipChange: (skipped) => {
-                    const preSub = skipped ? '' : window.materialReleaseConfig.initialSubProjectId;
-                    loadSubProjects(cboProject?.value || '', preSub)
-                        .then(() => refreshCascade())
-                        .then(() => fetchAndPopulateItems());
-                }
-            });
-
-            bindSkipToggle({
-                checkboxId: 'skipCategory',
-                selectEl: categorySelect,
-                getInstance: () => categoryChoices,
-                onSkipChange: (skipped) => {
-                    if (skipped) {
-                        loadSubCategories('')
-                            .then(() => loadDetails(getActiveSubCategoryId()))
-                            .then(() => fetchAndPopulateItems());
-                    } else {
-                        const projectId = cboProject ? cboProject.value : '';
-                        loadCategories(projectId, getActiveSubProjectId(), window.materialReleaseConfig
-                                .initialCategoryId)
-                            .then(() => loadSubCategories(getActiveCategoryId(), window
-                                .materialReleaseConfig.initialSubCategoryId))
-                            .then(() => loadDetails(getActiveSubCategoryId(), window
-                                .materialReleaseConfig.initialDetailId))
-                            .then(() => fetchAndPopulateItems());
-                    }
-                }
-            });
-
-            bindSkipToggle({
-                checkboxId: 'skipSubCategory',
-                selectEl: subCategorySelect,
-                getInstance: () => subCategoryChoices,
-                onSkipChange: (skipped) => {
-                    if (skipped) {
-                        loadDetails('')
-                            .then(() => fetchAndPopulateItems());
-                    } else {
-                        loadSubCategories(getActiveCategoryId(), window.materialReleaseConfig
-                                .initialSubCategoryId)
-                            .then(() => loadDetails(getActiveSubCategoryId(), window
-                                .materialReleaseConfig.initialDetailId))
-                            .then(() => fetchAndPopulateItems());
-                    }
-                }
-            });
-
-            bindSkipToggle({
-                checkboxId: 'skipDetail',
-                selectEl: detailSelect,
-                getInstance: () => detailChoices,
-                onSkipChange: (skipped) => {
-                    if (!skipped) {
-                        loadDetails(getActiveSubCategoryId(), window.materialReleaseConfig
-                                .initialDetailId)
-                            .then(() => fetchAndPopulateItems());
-                    } else {
-                        fetchAndPopulateItems();
-                    }
-                }
-            });
-
-            /* Table Row Operations */
+            const tableBody = document.querySelector('#itemTable tbody');
             if (tableBody) {
+                Array.from(tableBody.rows).forEach(row => initRowChoices(row));
+
                 tableBody.addEventListener('click', function(e) {
                     if (e.target.classList.contains('addRow')) {
                         const newRow = document.createElement('tr');
                         newRow.innerHTML = `
-                        <td class="form-group">
-                            <select class="form-control item-select" name="p_name[]" required>
-                                <option value="">ជ្រើសរើស</option>
-                            </select>
-                        </td>
-                        <td class="form-group">
-                            <select class="form-control unit-select" name="unit[]" required>
-                                <option value="">ជ្រើសរើស</option>
-                                @foreach ($unitType as $item)
-                                    <option value="{{ $item->name }}">{{ $item->name }}</option>
-                                @endforeach
-                            </select>
-                        </td>
-                        <td class="form-group">
-                            <input type="number" min="0" name="quantity[]" class="form-control" required>
-                        </td>
-                        <td class="form-group">
-                            <input type="number" min="0" step="any" name="price[]" class="form-control" required>
-                        </td>
-                        <td class="form-group">
-                            <input type="text" name="source[]" class="form-control source-input" placeholder="{{ __('forms.source') }}">
-                        </td>
-                        <td class="form-group">
-                            <input type="text" name="p_year[]" class="form-control pro-year-input" placeholder="{{ __('forms.pro.year') }}">
-                        </td>
-                        <td class="text-center">
-                            <button type="button" class="btn btn-danger removeRow">-</button>
-                        </td>
-                    `;
+                            <td class="form-group">
+                                <input type="hidden" name="item_id[]" value="">
+                                <input type="hidden" name="material_entry_id[]" value="">
+                                <select class="form-control item-select" name="p_name[]" required>
+                                    <option value="">ជ្រើសរើស</option>
+                                </select>
+                            </td>
+                            <td class="form-group">
+                                <select class="form-control unit-select" name="unit[]" required>
+                                    <option value="">ជ្រើសរើស</option>
+                                    @foreach ($unitType as $item)
+                                        <option value="{{ $item->name }}">{{ $item->name }}</option>
+                                    @endforeach
+                                </select>
+                            </td>
+                            <td class="form-group">
+                                <input type="number" min="0" name="quantity[]" step="0.01" class="form-control" required>
+                            </td>
+                            <td class="form-group">
+                                <input type="number" min="0" step="any" name="price[]" class="form-control" required>
+                            </td>
+                            <td class="form-group">
+                                <input type="text" name="source[]" class="form-control source-input" placeholder="{{ __('forms.source') }}">
+                            </td>
+                            <td class="form-group">
+                                <input type="text" name="p_year[]" class="form-control pro-year-input" placeholder="{{ __('forms.pro.year') }}">
+                            </td>
+                            <td class="text-center">
+                                <button type="button" class="btn btn-danger removeRow">-</button>
+                            </td>
+                        `;
                         tableBody.appendChild(newRow);
                         initRowChoices(newRow);
-                        fetchAndPopulateItems();
+                        applyItemsToSelect(newRow.querySelector('.item-select'), cachedItemsData);
                     }
 
                     if (e.target.classList.contains('removeRow')) {
                         const row = e.target.closest('tr');
+                        const itemId = row?.querySelector('input[name="item_id[]"]')?.value;
+                        if (itemId && deletedIdsContainer) {
+                            const hiddenInput = document.createElement('input');
+                            hiddenInput.type = 'hidden';
+                            hiddenInput.name = 'deleted_ids[]';
+                            hiddenInput.value = itemId;
+                            deletedIdsContainer.appendChild(hiddenInput);
+                        }
                         row.querySelectorAll('select').forEach(select => {
                             if (select.choicesInstance) select.choicesInstance.destroy();
                         });
@@ -974,12 +1045,50 @@
                 const unitSelect = row.querySelector('.unit-select');
 
                 if (itemSelect && !itemSelect.choicesInstance) {
-                    itemSelect.choicesInstance = new Choices(itemSelect, defaultChoicesConfig);
+                    itemSelect.choicesInstance = new Choices(itemSelect, choicesBaseConfig);
                 }
 
                 if (unitSelect && !unitSelect.choicesInstance) {
-                    unitSelect.choicesInstance = new Choices(unitSelect, defaultChoicesConfig);
+                    const selectedOpt = unitSelect.querySelector('option[selected]');
+                    const preselectedUnit = selectedOpt ?
+                        (selectedOpt.value || selectedOpt.textContent) :
+                        (unitSelect.value || '');
+
+                    if (normUnit(preselectedUnit) !== '') {
+                        unitSelect.dataset.initialUnit = preselectedUnit.trim();
+                    }
+
+                    unitSelect.choicesInstance = new Choices(unitSelect, choicesBaseConfig);
+
+                    if (normUnit(preselectedUnit) !== '') {
+                        setUnitChoice(unitSelect, preselectedUnit);
+                    }
                 }
+            }
+
+            if (form) {
+                form.addEventListener('submit', function() {
+                    [
+                        [skipSubProjectCheckbox, subProjectSelect, subProjectChoices],
+                        [skipCategoryCheckbox, categorySelect, categoryChoices],
+                        [skipSubCategoryCheckbox, subCategorySelect, subCategoryChoices],
+                        [skipDetailCheckbox, detailSelect, detailChoices],
+                    ].forEach(([cb, el, ch]) => {
+                        if (!el) return;
+                        if (cb && cb.checked) {
+                            el.removeAttribute('required');
+                            if (ch) ch.removeActiveItems();
+                            el.value = '';
+                            el.disabled = true;
+                        }
+                    });
+
+                    if (form.checkValidity() && submitBtn) {
+                        submitBtn.disabled = true;
+                        submitBtn.innerHTML =
+                            '<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span> កំពុងរក្សាទុក...';
+                    }
+                });
             }
         });
     </script>
